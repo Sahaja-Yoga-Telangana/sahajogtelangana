@@ -7,6 +7,7 @@ import { Seeker } from "@/models/Seeker";
 import ErrorReporter from "@/validator/ErrorReporter";
 import { journeySupportSchema } from "@/validator/authValidationSchema";
 import { enforceJourneyRateLimit } from "@/lib/journeySecurity";
+import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
@@ -99,6 +100,23 @@ export async function POST(request: NextRequest) {
         },
       });
     }
+
+    const html = `
+      <h2>New Journey Support Request</h2>
+      <p>A seeker requested guidance from the Seeker Journey Hub.</p>
+      <table style="border-collapse:collapse;">
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Name</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${payload.name}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Email</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${normalizedEmail}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Phone</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${normalizedPhone}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>City</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${resolvedCity || "-"}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Preferred Mode</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${payload.preferredMode === "in_person" ? "In-person center" : "Online guidance"}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Meditation Experience</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${payload.isNewToMeditation ? "New to meditation" : "Already familiar with meditation"}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Recommended Center</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${String((journeySession as any)?.recommendedCenterName || "-")}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Notes</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${payload.notes || "-"}</td></tr>
+      </table>
+    `;
+
+    await sendAdminNotification("New Journey Support Request", html);
 
     return NextResponse.json({
       status: 200,

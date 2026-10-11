@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
 import { Seeker } from "@/models/Seeker";
 import { Center } from "@/models/Center";
-import { sendEmail } from "@/config/mail";
+import { sendAdminNotification } from "@/config/mail";
 import { inferGender } from "@/lib/gender-inference";
 
 export const dynamic = "force-dynamic";
@@ -102,9 +102,7 @@ export async function POST(request: NextRequest) {
       </div>
     `;
 
-    await sendEmail("sahajogtelangana@gmail.com", emailSubject, emailHtml).catch((err) => {
-      console.error("Failed to send center registration email:", err);
-    });
+    await sendAdminNotification(emailSubject, emailHtml);
 
     return NextResponse.json(
       { message: "Registration successful. We look forward to seeing you!" },

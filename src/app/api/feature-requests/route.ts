@@ -3,7 +3,7 @@ import { connect } from "@/database/mongo.config";
 import { getSessionFromRequest } from "@/lib/auth";
 import { User } from "@/models/User";
 import { FeatureRequest } from "@/models/FeatureRequest";
-import { sendEmail } from "@/config/mail";
+import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
@@ -49,15 +49,7 @@ export async function POST(request: NextRequest) {
     </table>
   `;
 
-  const messageId = await sendEmail(
-    "csemanish.official@gmail.com",
-    "New Feature Request",
-    html
-  );
-
-  if (!messageId) {
-    return NextResponse.json({ error: "Email failed to send" }, { status: 500 });
-  }
+  await sendAdminNotification("New Feature Request", html);
 
   return NextResponse.json({
     status: 201,

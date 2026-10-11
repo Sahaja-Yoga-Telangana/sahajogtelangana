@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
 import { EventRequest } from "@/models/EventRequest";
 import { getSessionFromRequest } from "@/lib/auth";
+import { sendAdminNotification } from "@/config/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,24 @@ export async function POST(request: NextRequest) {
       additionalNotes: additionalNotes || "",
       status: "Pending",
     });
+
+    const html = `
+      <h2>New Event Request</h2>
+      <p>An event request was submitted for admin review.</p>
+      <table style="border-collapse:collapse;">
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Requested By</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.name || "-"}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Email</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.email}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Event Name</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.eventName}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Type</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.eventType || "-"}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Proposed Date</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${new Date(eventRequest.proposedStartDate).toLocaleDateString()}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Time</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.time}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Location</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.location}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Description</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.description || "-"}</td></tr>
+        <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Notes</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${eventRequest.additionalNotes || "-"}</td></tr>
+      </table>
+    `;
+
+    await sendAdminNotification("New Event Request", html);
 
     return NextResponse.json(
       { message: "Event request submitted successfully. It will be reviewed by an admin.", data: { id: eventRequest._id } },

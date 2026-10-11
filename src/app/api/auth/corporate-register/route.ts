@@ -4,7 +4,7 @@ import { CorporateRegister } from "@/models/CorporateRegister";
 import { corporateRegisterSchema } from "@/validator/authValidationSchema";
 import vine, { errors } from "@vinejs/vine";
 import ErrorReporter from "@/validator/ErrorReporter";
-import { sendEmail } from "@/config/mail";
+import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
 
 interface CorporateRegisterPayload {
@@ -51,15 +51,7 @@ export async function POST(request: NextRequest) {
         </table>
       `;
 
-      const messageId = await sendEmail(
-        "csemanish.official@gmail.com",
-        "New Corporate Registration",
-        html
-      );
-
-      if (!messageId) {
-        return NextResponse.json({ error: "Email failed to send" }, { status: 500 });
-      }
+      await sendAdminNotification("New Corporate Program Request", html);
 
       return NextResponse.json(
         { status: 200, msg: "Corporate registration successful!" },

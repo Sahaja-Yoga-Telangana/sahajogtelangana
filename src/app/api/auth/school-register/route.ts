@@ -4,7 +4,7 @@ import { SchoolRegister } from "@/models/SchoolRegister";
 import { schoolRegisterSchema } from "@/validator/authValidationSchema";
 import vine, { errors } from "@vinejs/vine";
 import ErrorReporter from "@/validator/ErrorReporter";
-import { sendEmail } from "@/config/mail";
+import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
 
 interface SchoolRegisterPayload {
@@ -51,15 +51,7 @@ export async function POST(request: NextRequest) {
         </table>
       `;
 
-      const messageId = await sendEmail(
-        "csemanish.official@gmail.com",
-        "New School Registration",
-        html
-      );
-
-      if (!messageId) {
-        return NextResponse.json({ error: "Email failed to send" }, { status: 500 });
-      }
+      await sendAdminNotification("New School Program Request", html);
 
       return NextResponse.json(
         { status: 200, msg: "School registration successful!" },

@@ -5,6 +5,7 @@ class Env {
   static SMTP_PASSWORD: string = process.env.SMTP_PASSWORD!;
   static SMTP_SECURE: string = process.env.SMTP_SECURE!;
   static EMAIL_FROM: string = process.env.EMAIL_FROM!;
+  static ADMIN_NOTIFICATION_EMAILS: string = process.env.ADMIN_NOTIFICATION_EMAILS!;
   static SECRET_KEY: string = process.env.NEXTAUTH_SECRET!;
   static APP_URL: string = process.env.APP_URL!;
 }

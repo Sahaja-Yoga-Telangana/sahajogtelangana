@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
 import { getSessionFromRequest } from "@/lib/auth";
 import { VolunteerRequest } from "@/models/VolunteerRequest";
+import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
@@ -38,6 +39,22 @@ export async function POST(request: NextRequest) {
     },
     { upsert: true, new: true }
   );
+
+  const html = `
+    <h2>New Volunteer Request</h2>
+    <p>A volunteer interest request was submitted for admin review.</p>
+    <table style="border-collapse:collapse;">
+      <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Name</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${volunteerRequest.name || "-"}</td></tr>
+      <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Email</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${volunteerRequest.email}</td></tr>
+      <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Phone</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${volunteerRequest.phone}</td></tr>
+      <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>City</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${volunteerRequest.city}</td></tr>
+      <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Interests</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${volunteerRequest.interests.join(", ") || "-"}</td></tr>
+      <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Availability</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${volunteerRequest.availability}</td></tr>
+      <tr><td style="padding:6px 10px;border:1px solid #ddd;"><strong>Experience</strong></td><td style="padding:6px 10px;border:1px solid #ddd;">${volunteerRequest.experience || "-"}</td></tr>
+    </table>
+  `;
+
+  await sendAdminNotification("New Volunteer Request", html);
 
   return NextResponse.json(
     { status: 200, message: "Your volunteer request has been shared with the admin team.", data: volunteerRequest },

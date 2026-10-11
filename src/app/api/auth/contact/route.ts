@@ -4,7 +4,7 @@ import { Contact } from "@/models/Contact";
 import { contactSchema } from "@/validator/authValidationSchema";
 import vine, { errors } from "@vinejs/vine";
 import ErrorReporter from "@/validator/ErrorReporter";
-import { sendEmail } from "@/config/mail";
+import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
 
 interface ContactFormPayload {
@@ -37,15 +37,7 @@ export async function POST(request: NextRequest) {
         </table>
       `;
 
-      const messageId = await sendEmail(
-        "csemanish.official@gmail.com",
-        "New Contact Form Submission",
-        html
-      );
-
-      if (!messageId) {
-        return NextResponse.json({ error: "Email failed to send" }, { status: 500 });
-      }
+      await sendAdminNotification("New Contact Form Submission", html);
 
       return NextResponse.json(
         { status: 200, msg: "Contact form submitted successfully!" },
