@@ -16,6 +16,12 @@ feature because the app has it.
 - `axios` for HTTP calls
 - `react-icons/fi` (Feather icons)
 
+## Sheet scanning
+`POST /api/ocr` reads seekers from a photo or PDF with AI (OpenRouter free vision models first, then
+Gemini, which is also tried when OpenRouter finds nobody). Keys: `OPENROUTER_API_KEY`, `GEMINI_API_KEY`.
+Sign-in required (it spends AI quota); bodies over ~4.4 MB get 413. Missing names/cities stay blank
+for the person to fill in. Browser helpers: `src/lib/scanClient.ts` (shrinks photos to 2000px).
+
 ## Sign-up details
 Registration (`registerSchema`, web and `/api/auth/mobile-register`) accepts optional `city`, `language`
 and `meditationExperienceLevel`. `GET/PATCH /api/me` read and update them (PATCH only changes the
@@ -90,8 +96,8 @@ All under `/api/auth/admin/`: `analytics`, `users`, `seekers`, `volunteers`, `vo
 | `/volunteer` | Volunteer interest form |
 | `/seeker-registration` | Public seeker registration |
 | `/add-seeker` | Manual batch entry, any signed-in user |
-| `/add-seeker/upload` | CSV/PDF import with edit modal |
-| `/add-seeker/scan` | Camera OCR scan with edit modal |
+| `/add-seeker/upload` | Scan or upload: photo/PDF read by `/api/ocr`, CSV parsed; edit, then save. Falls back to "send to the team" (`/api/document-uploads`) |
+| `/add-seeker/scan` | Redirects to `/add-seeker/upload` |
 | `/dashboard` | User profile edit |
 | `/corporate-register` | Corporate program registration |
 | `/school-programs` | School program registration |

@@ -3,9 +3,10 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { FiUploadCloud, FiEdit3, FiTrash2, FiPlus, FiCheck, FiAlertCircle, FiFileText } from 'react-icons/fi';
+import { FiUploadCloud, FiEdit3, FiTrash2, FiPlus, FiCheck, FiAlertCircle, FiFileText, FiCamera, FiSend } from 'react-icons/fi';
 import YogiDashboardShell from '@/components/YogiDashboardShell';
 import CityPicker from '@/components/CityPicker';
+import { extractSeekers, MAX_PDF_BYTES, readAsDataUrl, shrinkImage } from '@/lib/scanClient';
 
 type SeekerEntry = {
   id: string;
@@ -74,6 +75,10 @@ export default function UploadSeekersPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  // A photo/PDF we couldn't read: offer to send it to the team instead.
+  const [pendingDoc, setPendingDoc] = useState<{ fileName: string; fileData: string; fileType: 'image' | 'pdf' } | null>(null);
+  const [sendingDoc, setSendingDoc] = useState(false);
 
   const [seekers, setSeekers] = useState<SeekerEntry[]>([]);
   const [fileName, setFileName] = useState('');
@@ -94,44 +99,98 @@ export default function UploadSeekersPage() {
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
     if (!file) return;
 
-    setFileName(file.name);
-    setIsLoading(true);
+    const lower = file.name.toLowerCase();
+    const isCsv = lower.endsWith('.csv') || file.type === 'text/csv';
+    const isPdf = lower.endsWith('.pdf') || file.type === 'application/pdf';
+    const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/.test(lower);
+
+    setFileName(file.name || 'Photo');
     setMessage('');
+    setPendingDoc(null);
 
+    if (!isCsv && !isPdf && !isImage) {
+      setMessageType('error');
+      setMessage('Please choose a photo, a PDF or a CSV file.');
+      return;
+    }
+    if (isPdf && file.size > MAX_PDF_BYTES) {
+      setMessageType('error');
+      setMessage('This PDF is larger than 3 MB. Please take photos of the pages instead.');
+      return;
+    }
+
+    setIsLoading(true);
+    let fileData = '';
     try {
-      const text = await file.text();
-
-      if (file.name.toLowerCase().endsWith('.csv')) {
-        const parsed = parseCsvRows(text);
+      if (isCsv) {
+        const parsed = parseCsvRows(await file.text());
         if (parsed.length === 0) {
           setMessageType('error');
-          setMessage('No valid seeker records found in the file.');
+          setMessage('No seekers found in the file. The first row should have headers such as Name, Phone, City.');
         } else {
-          setSeekers(parsed);
+          setSeekers((prev) => [...parsed, ...prev]);
           setMessageType('success');
-          setMessage(`Loaded ${parsed.length} seekers from file.`);
+          setMessage(`Loaded ${parsed.length} seekers. Check them below, then register.`);
         }
-      } else {
-        // Mock extraction for non-CSV (PDF, TXT, etc.)
-        const mockData: SeekerEntry[] = [
-          { id: 'mock-1', name: 'Koteswar Rao', phone: '9848022334', city: 'Hyderabad', email: 'kotesh@yahoo.com', preferredLanguage: 'Telugu', notes: 'Extracted from ' + file.name },
-          { id: 'mock-2', name: 'Manish Patra', phone: '7766554432', city: 'Bhubaneswar', email: 'manish.patra@gmail.com', preferredLanguage: 'Odia', notes: 'Extracted from ' + file.name },
-          { id: 'mock-3', name: 'Anjali Sharma', phone: '9988998811', city: 'Secunderabad', email: '', preferredLanguage: 'Hindi', notes: 'Extracted from ' + file.name },
-        ];
-        setSeekers(mockData);
-        setMessageType('success');
-        setMessage(`Extracted ${mockData.length} seekers from ${file.name}.`);
+        return;
       }
-    } catch {
+
+      const fileType = isPdf ? 'pdf' : 'image';
+      fileData = isPdf ? await readAsDataUrl(file) : await shrinkImage(file);
+      const found = await extractSeekers(fileData, fileType);
+      if (found.length === 0) {
+        setPendingDoc({ fileName: file.name || `scan-${Date.now()}.jpg`, fileData, fileType });
+        setMessageType('error');
+        setMessage('We could not find any names or phone numbers on this sheet. Try a clearer, well-lit photo, or send it to the team to type in.');
+      } else {
+        setSeekers((prev) => [...found, ...prev]);
+        const incomplete = found.filter((s) => !s.name.trim() || !s.phone.trim() || !s.city.trim()).length;
+        setMessageType('success');
+        setMessage(
+          `Found ${found.length} seeker${found.length !== 1 ? 's' : ''}. Please check the details${
+            incomplete ? ` and fill in what's missing for ${incomplete}` : ''
+          }, then register.`
+        );
+      }
+    } catch (err: any) {
+      if (fileData) {
+        setPendingDoc({ fileName: file.name || `scan-${Date.now()}.jpg`, fileData, fileType: isPdf ? 'pdf' : 'image' });
+      }
       setMessageType('error');
-      setMessage('Failed to parse the file. Please check the format.');
+      setMessage(`${err?.message || 'We could not read this file.'} You can try again or send it to the team to type in.`);
     } finally {
       setIsLoading(false);
     }
+  };
 
-    if (fileInputRef.current) fileInputRef.current.value = '';
+  const handleSendForReview = async () => {
+    if (!pendingDoc) return;
+    setSendingDoc(true);
+    try {
+      const res = await fetch('/api/document-uploads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingDoc),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.status === 201) {
+        setPendingDoc(null);
+        setMessageType('success');
+        setMessage(data?.message || 'Sent. The team will add these seekers within 24 hours.');
+      } else {
+        setMessageType('error');
+        setMessage(data?.error || data?.message || 'Could not send the file.');
+      }
+    } catch {
+      setMessageType('error');
+      setMessage('Could not send the file.');
+    } finally {
+      setSendingDoc(false);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -229,9 +288,9 @@ export default function UploadSeekersPage() {
                   <FiFileText className="text-[color:var(--primary)]" size={24} />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-semibold text-[color:var(--ink)]">Upload Document</h1>
+                  <h1 className="text-2xl font-semibold text-[color:var(--ink)]">Scan or upload seekers</h1>
                   <p className="text-sm text-[color:var(--muted)] mt-1">
-                    Import seekers from a CSV file or upload a document for AI extraction.
+                    Take a photo of a registration sheet, or upload a photo, PDF or CSV. We read the names and numbers; you check them before saving.
                   </p>
                 </div>
               </div>
@@ -253,33 +312,50 @@ export default function UploadSeekersPage() {
                 </div>
               )}
 
-              {/* File Upload Area */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="cursor-pointer border-2 border-dashed border-[color:var(--border)] rounded-2xl p-10 text-center transition-colors hover:border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)]"
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".csv,.xlsx,.xls,.pdf,.txt"
-                  onChange={handleFile}
-                  className="hidden"
-                />
-                <div className="flex flex-col items-center gap-3">
-                  <FiUploadCloud className="text-[color:var(--primary)]" size={40} />
-                  <p className="font-medium text-[color:var(--ink)]">
-                    {fileName || 'Choose a file to upload'}
-                  </p>
-                  <p className="text-sm text-[color:var(--muted)]">
-                    Supports CSV (with Name/Phone headers), Excel, PDF, and text files.
-                  </p>
-                </div>
+              {/* Take a photo / choose a file */}
+              <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFile} className="hidden" />
+              <input ref={fileInputRef} type="file" accept="image/*,.pdf,.csv" onChange={handleFile} className="hidden" />
+              <div className="grid gap-4 md:grid-cols-2">
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[color:var(--border)] p-8 text-center transition-colors hover:border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)] disabled:opacity-60"
+                >
+                  <FiCamera className="text-[color:var(--primary)]" size={36} />
+                  <p className="font-medium text-[color:var(--ink)]">Take a photo</p>
+                  <p className="text-sm text-[color:var(--muted)]">Photograph a registration sheet</p>
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[color:var(--border)] p-8 text-center transition-colors hover:border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)] disabled:opacity-60"
+                >
+                  <FiUploadCloud className="text-[color:var(--primary)]" size={36} />
+                  <p className="font-medium text-[color:var(--ink)]">{fileName || 'Choose a file'}</p>
+                  <p className="text-sm text-[color:var(--muted)]">Photo, PDF (up to 3 MB) or CSV with Name/Phone/City headers</p>
+                </button>
               </div>
+
+              {pendingDoc && !isLoading && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleSendForReview}
+                    disabled={sendingDoc}
+                    className="inline-flex items-center gap-2 rounded-full border border-[color:var(--border)] px-5 py-2.5 text-sm font-semibold text-[color:var(--ink)] hover:bg-[color:var(--surface-2)] disabled:opacity-60"
+                  >
+                    <FiSend size={14} />
+                    {sendingDoc ? 'Sending…' : 'Send to the team to type in'}
+                  </button>
+                </div>
+              )}
 
               {isLoading && (
                 <div className="mt-6 flex items-center justify-center gap-3 rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_50%,transparent)] p-8">
                   <div className="h-6 w-6 animate-spin rounded-full border-2 border-[color:var(--primary)] border-t-transparent" />
-                  <p className="text-sm text-[color:var(--muted)]">Processing file...</p>
+                  <p className="text-sm text-[color:var(--muted)]">Reading the sheet… this can take up to a minute.</p>
                 </div>
               )}
 

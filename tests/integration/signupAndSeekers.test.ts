@@ -96,3 +96,18 @@ describe('adding seekers', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('sheet scanning (/api/ocr)', () => {
+  it('refuses guests, so strangers cannot spend the AI quota', async () => {
+    const { POST } = await import('@/app/api/ocr/route');
+    const res = await POST(json('http://localhost/api/ocr', 'POST', { image: 'data:image/jpeg;base64,AAAA' }));
+    expect(res.status).toBe(401);
+  });
+
+  it('refuses files too large for the server with a clear message', async () => {
+    mockSession = { id: '000000000000000000000001', email: 'u@test.dev', role: 'User' };
+    const { POST } = await import('@/app/api/ocr/route');
+    const res = await POST(json('http://localhost/api/ocr', 'POST', { image: 'data:image/jpeg;base64,' + 'A'.repeat(4_500_000) }));
+    expect(res.status).toBe(413);
+  });
+});

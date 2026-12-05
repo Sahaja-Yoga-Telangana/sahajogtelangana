@@ -1,4 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/lib/auth";
+
+// Reading a sheet can take several AI attempts.
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
+
+// Vercel rejects request bodies over 4.5 MB; keep a clear message just under that.
+const MAX_IMAGE_CHARS = 4_400_000;
 
 const OCR_PROMPT = `You are an OCR scanner for Sahaja Yoga seeker registration sheets and handwriting sheets.
 Extract all contact/seeker records from the provided image into a JSON array of objects.
@@ -106,14 +114,14 @@ function parseSeekersFromAiResponse(text: string): { seekers: any[]; success: bo
         if (cols.length >= 2) {
           const name = nameIdx !== -1 ? cols[nameIdx] : cols[1];
           const phone = phoneIdx !== -1 ? cols[phoneIdx] : cols[2];
-          const city = cityIdx !== -1 ? cols[cityIdx] : "Hyderabad";
+          const city = cityIdx !== -1 ? cols[cityIdx] : "";
           const preferredLanguage = langIdx !== -1 ? cols[langIdx] : "Telugu";
 
           if (name && (phone || name.length > 2)) {
             seekers.push({
               name: name.replace(/^[*_#\s]+|[*_#\s]+$/g, ""),
               phone: phone ? phone.replace(/\D/g, "") : "",
-              city: city ? city.replace(/^[*_#\s]+|[*_#\s]+$/g, "") : "Hyderabad",
+              city: city ? city.replace(/^[*_#\s]+|[*_#\s]+$/g, "") : "",
               preferredLanguage: preferredLanguage || "Telugu",
               notes: "OCR Scanned",
             });
@@ -146,7 +154,7 @@ function parseSeekersFromAiResponse(text: string): { seekers: any[]; success: bo
     }
 
     if (!currentSeeker) {
-      currentSeeker = { name: "", phone: "", city: "Hyderabad", preferredLanguage: "Telugu", notes: "OCR Scanned" };
+      currentSeeker = { name: "", phone: "", city: "", preferredLanguage: "", notes: "OCR Scanned" };
     }
 
     if (nameMatch) {
@@ -335,9 +343,21 @@ async function tryOpenRouter(apiKey: string, dataUri: string): Promise<{ seekers
 
 export async function POST(request: NextRequest) {
   try {
+    // Only signed-in users may scan: each scan spends AI quota.
+    const session = await getSessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ status: 401, message: "Please sign in to scan seekers." }, { status: 401 });
+    }
+
     const { image, fileType } = await request.json();
-    if (!image) {
+    if (!image || typeof image !== "string") {
       return NextResponse.json({ status: 400, message: "No image data provided" }, { status: 400 });
+    }
+    if (image.length > MAX_IMAGE_CHARS) {
+      return NextResponse.json(
+        { status: 413, message: "This file is too large to scan. Please use a smaller photo or a PDF under 3 MB." },
+        { status: 413 }
+      );
     }
 
     // Extract raw base64 data and mime type
@@ -382,12 +402,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 2. Try Gemini (if OpenRouter was not configured or errored)
-    if (!providerSucceeded && geminiKey) {
+    // 2. Try Gemini if OpenRouter was not configured, errored, or found nobody (the free router
+    //    sometimes answers with an empty list for a perfectly readable sheet).
+    if ((!providerSucceeded || rawSeekers.length === 0) && geminiKey) {
       try {
         console.log(`Attempting OCR with Google Gemini API... (isPdf=${isPdf}, mimeType=${mimeType})`);
         const res = await tryGemini(geminiKey, base64Data, mimeType, isPdf);
-        if (res.success) {
+        if (res.success && (res.seekers.length > 0 || !providerSucceeded)) {
           rawSeekers = res.seekers;
           providerUsed = "Google Gemini";
           providerSucceeded = true;
@@ -412,7 +433,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Clean, format, and assign unique IDs to each seeker
-    const formattedSeekers = rawSeekers.map((s: any, index: number) => {
+    const formattedSeekers = rawSeekers
+      .filter((s: any) => s && typeof s === "object" && (String(s.name || "").trim() || String(s.phone || "").trim()))
+      .map((s: any, index: number) => {
       let cleanPhone = String(s.phone || "").replace(/\D/g, "");
       if (cleanPhone.length === 12 && cleanPhone.startsWith("91")) {
         cleanPhone = cleanPhone.substring(2);
@@ -422,14 +445,14 @@ export async function POST(request: NextRequest) {
 
       return {
         id: `ocr-${Date.now()}-${index}`,
-        name: String(s.name || "").trim() || "Unknown Seeker",
+        name: String(s.name || "").trim(),
         phone: cleanPhone,
-        city: String(s.city || "").trim() || "Hyderabad",
+        city: String(s.city || "").trim(),
         email: String(s.email || "").trim(),
         preferredLanguage: String(s.preferredLanguage || "").trim() || "English",
         notes: String(s.notes || "").trim() || `Scanned via ${providerUsed}`,
       };
-    });
+      });
 
     return NextResponse.json(
       {
