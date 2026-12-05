@@ -1,7 +1,6 @@
+import { getRequiredSession } from "@/lib/auth";
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/options';
 import { User } from '@/models/User';
 import OtpSession from '@/models/OtpSession';
 
@@ -15,7 +14,7 @@ async function connectDB() {
 export async function POST(request: NextRequest) {
   try {
     await connectDB();
-    const session = await getServerSession(authOptions);
+    const session = await getRequiredSession();
 
     if (!session?.user?.email) {
       return NextResponse.json(

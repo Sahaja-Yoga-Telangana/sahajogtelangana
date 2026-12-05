@@ -1,6 +1,5 @@
+import { getRequiredSession } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions, CustomSession } from "@/app/api/auth/[...nextauth]/options";
 import { connect } from "@/database/mongo.config";
 import { Center } from "@/models/Center";
 import { centerSchema } from "@/validator/authValidationSchema";
@@ -15,7 +14,7 @@ export const dynamic = "force-dynamic";
 type RouteContext = { params: { id: string } };
 
 async function assertAdmin() {
-  const session = (await getServerSession(authOptions)) as CustomSession | null;
+  const session = await getRequiredSession();
   return !!session && session.user?.role === "Admin";
 }
 

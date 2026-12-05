@@ -1,8 +1,7 @@
+import { getRequiredSession } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { getServerSession } from "next-auth";
 import { connect } from "@/database/mongo.config";
-import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import { SpeakerAssignment } from "@/models/SpeakerAssignment";
 import { TourSession } from "@/models/TourSession";
 
@@ -101,7 +100,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Allow if: logged-in admin/volunteer, OR phone matches the assignment (self-release)
-    const session = await getServerSession(authOptions);
+    const session = await getRequiredSession();
     const user = (session?.user as any) || {};
     const role = String(user.role || "").toLowerCase();
     const isAdminOrVolunteer = ["admin", "volunteer"].includes(role);

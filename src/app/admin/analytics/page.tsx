@@ -1,15 +1,7 @@
-import { connect } from '@/database/mongo.config';
-import { EventRegistration } from '@/models/EventRegistration';
-import { Seeker } from '@/models/Seeker';
-import { Center } from '@/models/Center';
-import { CenterConnection } from '@/models/CenterConnection';
-import { EventSubscription } from '@/models/EventSubscription';
-import { Event } from '@/models/Event';
+import { getAdminAnalytics } from '@/lib/adminAnalytics';
 
 export default async function AnalyticsPage() {
-  await connect();
-
-  const [
+  const {
     totalRegistrations,
     totalSeekers,
     totalCenters,
@@ -19,26 +11,8 @@ export default async function AnalyticsPage() {
     upcomingEvents,
     registrationsByEvent,
     seekersBySource,
-  ] = await Promise.all([
-    EventRegistration.countDocuments(),
-    Seeker.countDocuments(),
-    Center.countDocuments(),
-    CenterConnection.countDocuments({ connectionType: 'saved' }),
-    CenterConnection.countDocuments({ connectionType: 'joined' }),
-    EventSubscription.countDocuments({ isActive: true }),
-    Event.countDocuments({ date: { $gte: new Date() }, isActive: true }),
-    EventRegistration.aggregate([
-      { $group: { _id: '$eventTitle', count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $limit: 5 },
-    ]),
-    Seeker.aggregate([
-      { $group: { _id: '$source', count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-    ]),
-  ]);
-
-  const conversionRate = totalSeekers > 0 ? Math.round((totalJoinedCenters / totalSeekers) * 100) : 0;
+    conversionRate,
+  } = await getAdminAnalytics();
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -65,10 +39,10 @@ export default async function AnalyticsPage() {
         <div className="admin-card p-6">
           <h2 className="text-2xl font-semibold text-[color:var(--ink)]">Top events by registrations</h2>
           <div className="mt-5 space-y-4">
-            {registrationsByEvent.map((entry: any) => (
-              <div key={entry._id} className="rounded-[20px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4">
+            {registrationsByEvent.map((entry) => (
+              <div key={entry.label} className="rounded-[20px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4">
                 <div className="flex items-center justify-between gap-4">
-                  <p className="font-semibold text-[color:var(--ink)]">{entry._id}</p>
+                  <p className="font-semibold text-[color:var(--ink)]">{entry.label}</p>
                   <span className="text-sm text-[color:var(--muted)]">{entry.count} registrations</span>
                 </div>
               </div>
@@ -79,10 +53,10 @@ export default async function AnalyticsPage() {
         <div className="admin-card p-6">
           <h2 className="text-2xl font-semibold text-[color:var(--ink)]">Seekers by source</h2>
           <div className="mt-5 space-y-4">
-            {seekersBySource.map((entry: any) => (
-              <div key={entry._id || 'Unknown'} className="rounded-[20px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4">
+            {seekersBySource.map((entry) => (
+              <div key={entry.label} className="rounded-[20px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4">
                 <div className="flex items-center justify-between gap-4">
-                  <p className="font-semibold text-[color:var(--ink)]">{entry._id || 'Unknown'}</p>
+                  <p className="font-semibold text-[color:var(--ink)]">{entry.label}</p>
                   <span className="text-sm text-[color:var(--muted)]">{entry.count} seekers</span>
                 </div>
               </div>

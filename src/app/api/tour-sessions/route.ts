@@ -1,7 +1,6 @@
+import { getRequiredSession } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import { connect } from "@/database/mongo.config";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +10,7 @@ function clean(value: unknown, maxLength = 200) {
 }
 
 async function requireVolunteerOrAdmin() {
-  const session = await getServerSession(authOptions);
+  const session = await getRequiredSession();
   const user = (session?.user as any) || {};
   const role = String(user.role || "").toLowerCase();
   if (!["admin", "volunteer"].includes(role)) {

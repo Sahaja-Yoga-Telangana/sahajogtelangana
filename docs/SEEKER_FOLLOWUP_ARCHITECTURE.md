@@ -1,5 +1,7 @@
 # Seeker Follow-Up System: Engineering Design Document
 
+> **Historical planning document**, kept for background. It may not match the current code. For how things work now, see [AGENTS.md](../AGENTS.md) (updated 2026-12-05).
+
 > **Author:** System Architecture Review  
 > **Date:** 2026-07-18  
 > **Status:** Approved Design — Ready for Implementation  

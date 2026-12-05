@@ -1,11 +1,10 @@
+import { getRequiredSession } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
 import { Center } from "@/models/Center";
 import { centerSchema } from "@/validator/authValidationSchema";
 import vine, { errors } from "@vinejs/vine";
 import ErrorReporter from "@/validator/ErrorReporter";
-import { getServerSession } from "next-auth";
-import { authOptions, CustomSession } from "@/app/api/auth/[...nextauth]/options";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +23,7 @@ interface CenterFormPayload {
 export async function POST(request: NextRequest) {
   await connect();
 
-  const session = (await getServerSession(authOptions)) as CustomSession | null;
+  const session = await getRequiredSession();
   if (!session || session.user?.role !== "Admin") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
@@ -58,7 +57,7 @@ export const revalidate = 60;
 export async function GET(request: NextRequest) {
   await connect();
 
-  const session = (await getServerSession(authOptions)) as CustomSession | null;
+  const session = await getRequiredSession();
   if (!session || session.user?.role !== "Admin") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }

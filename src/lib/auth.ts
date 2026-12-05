@@ -93,13 +93,17 @@ export async function getRequiredSession() {
     return session;
   }
 
-  if (!session.user.id) {
+  // The role inside a cookie or app token is a snapshot from sign-in (app tokens last 30 days).
+  // Read it fresh so promotions apply at once and a demoted admin loses admin access at once.
+  try {
     await connect();
     const user = (await User.findOne({ email: exactEmailMatch(session.user.email) }, { _id: 1, role: 1 }).lean()) as any;
     if (user) {
-      session.user.id = String(user._id);
-      session.user.role = session.user.role || user.role || "User";
+      session.user.id = session.user.id || String(user._id);
+      session.user.role = user.role || "User";
     }
+  } catch (error) {
+    console.error("Could not refresh the signed-in user's role:", error);
   }
 
   return session;
@@ -118,16 +122,22 @@ export async function requireAdminSession() {
 // Mobile JWT Auth Helpers
 // ============================================================
 
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || "supersecret";
+// Never fall back to a guessable secret in production: anyone could forge an admin token.
+function jwtSecret(): string {
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") throw new Error("NEXTAUTH_SECRET is not set");
+  return "dev-only-secret";
+}
 const JWT_EXPIRY = "30d";
 
 export function signMobileToken(payload: { id: string; email: string; name?: string | null; role: string }): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRY });
+  return jwt.sign(payload, jwtSecret(), { expiresIn: JWT_EXPIRY });
 }
 
 export function verifyMobileToken(token: string): { id: string; email: string; name?: string; role: string } | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as any;
+    return jwt.verify(token, jwtSecret()) as any;
   } catch {
     return null;
   }

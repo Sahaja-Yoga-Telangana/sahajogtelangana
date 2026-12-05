@@ -1,5 +1,7 @@
 # SahajaYogaTelangana — Saadhak App: Comprehensive Requirements Document
 
+> **Historical planning document**, kept for background. It may not match the current code. For how things work now, see [AGENTS.md](../AGENTS.md) (updated 2026-12-05).
+
 **Version:** 2.0  
 **Date:** 2 September 2026  
 **Prepared for:** Development Team  

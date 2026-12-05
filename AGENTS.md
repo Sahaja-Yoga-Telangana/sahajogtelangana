@@ -1,4 +1,8 @@
-# SahajaYogaOdisha — Project Context
+# Sahaja Yoga Telangana website (sahajogtelangana) — Project Context
+
+This Next.js app is both the public website (www.sahajayogatelangana.org) and the backend API for the
+mobile app in `../app`. Keep the website and the app at the same feature level: never remove a website
+feature because the app has it.
 
 ## Tech Stack
 - Next.js (App Router, pages under `src/app/(auth)/` for authenticated routes)
@@ -15,14 +19,45 @@
 ## Role System
 | Role | Description |
 |------|-------------|
-| `Yogi` | Basic authenticated user |
-| `Volunteer` | Can add seekers, access dashboard |
-| `Admin` | Full access, admin panel |
+| `User` | Signed-in seeker. Sees and registers for seeker events only |
+| `Yogi` | Sahaja Yogi. Sees all events, yogi dashboard |
+| `Volunteer` | Yogi features + adds seekers, creates events and manages their own |
+| `Admin` | Full access, admin panel, manages every event |
+
+Roles live in `src/lib/roles.ts` (`USER_ROLES`, `normalizeRole`, `hasFeatureAccess`).
+
+### Authentication (website and app share the same API)
+- `getRequiredSession()` in `src/lib/auth.ts` accepts either the NextAuth browser cookie or the app's
+  `Authorization: Bearer <token>` (signed with `NEXTAUTH_SECRET`; no fallback secret in production).
+- It reads the user's **role fresh from the database** on every call, so promotions and demotions apply
+  immediately even though app tokens last 30 days.
+- `requireAdminSession()` = `getRequiredSession()` + role `Admin`. Every `/api/auth/admin/*` route uses one
+  of these two helpers, so all admin routes work from the app. Do not call `getServerSession` directly in a
+  route: it only sees browser cookies.
+- There is no self-service way to create an admin. Promote people from Admin → Users (website or app).
+  The old `/create-admin`, `/api/auth/create-admin`, `/api/auth/admin/signup` and `/api/auth/debug` were
+  removed on 2026-12-05 because anyone could call them.
 
 ### Access Control
-- `hasFeatureAccess()` in `src/types/index.ts` checks roles (case-insensitive)
 - Middleware at `src/middleware.ts` protects `/add-seeker` and `/dashboard/*` for Yogi/Volunteer/Admin
-- `YogiDashboardShell` sidebar filters nav items by role
+- `YogiDashboardShell` sidebar filters nav items by role (Admin/Volunteer also get "Manage events")
+
+## Events
+Rules live in `src/lib/eventAccess.ts` (the app has a matching copy in `app/src/lib/eventAccess.ts`).
+- `audience`: `seekers` (open to everyone) or `yogis` (Sahaja Yogis only). Legacy events without it:
+  `public_program` counts as seekers, other types as yogis.
+- `state`: an Indian state or `Online`. Legacy events count as Telangana. Online events show under every state.
+- Guests and `User`s only see/register for seeker events; Yogi/Volunteer/Admin see both.
+- Admin and Volunteer create events; Admins manage any event, Volunteers only their own (`createdBy`).
+- The public website lists Telangana + Online events only (`&state=Telangana`); the app filters by state.
+- Subscriber emails (`/api/events/[id]/notify`) only go out for seeker events in Telangana or Online.
+
+## Admin API (used by the website's /admin pages and the app's Admin screens)
+All under `/api/auth/admin/`: `analytics`, `users`, `seekers`, `volunteers`, `volunteer-requests`,
+`volunteer-assessments`, `event-requests`, `feature-requests`, `testimonials`, `messages`, `centers`,
+`school-programs`, `corporate-requests`, `document-uploads`, `outreach`. Registrations: `GET /api/event-registrations`.
+- `seekers` PATCH and `volunteers/[id]` PATCH overwrite every field they know about: always send the full record back.
+- `src/lib/adminAnalytics.ts` is shared by `/admin/analytics` and `GET /api/auth/admin/analytics`.
 
 ## City / District System (New)
 ### Dataset
@@ -126,12 +161,20 @@ Full spec: `docs/UI_REVAMP_PLAN.md`. Token source of truth: `src/app/globals.css
 - `btn btn-primary` for primary buttons (`.btn` system, not `admin-btn-primary`)
 - `rounded-[var(--radius-*)]` for card containers
 
-## Build / Run
+## Build / Run / Test
 ```bash
 npm run dev        # Development
 npx next build     # Production build
-npx next build 2>&1 | tail -40  # Build with error checking
+npx vitest run     # Unit + integration tests (mongodb-memory-server, no real database)
 ```
+Use Node 24 (`/opt/homebrew/bin/node`); the nvm default on this machine is Node 16, which can't run Vitest.
+Integration tests in `tests/integration/` mock `next/headers` / `getRequiredSession` to act as a given user.
+
+## Deploy
+- Production: `vercel deploy --prod --yes` (Vercel project `sahajogtelangana`). Pushing to `mainline`
+  only makes a preview deploy. Deploy only when asked.
+- Local servers can't use a local mongod (`src/database/mongo.config.ts` forces TLS); for end-to-end
+  testing use a throwaway database on the Atlas cluster, never the production one.
 
 ## Pre-existing Build Warnings (safe to ignore)
 - `/api/auth/mobile-session` dynamic server error (uses `request.cookies`)

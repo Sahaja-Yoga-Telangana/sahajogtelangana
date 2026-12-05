@@ -1,5 +1,7 @@
 # Sahaja Yoga Telangana — UI/UX Revamp Master Plan
 
+> **Historical planning document**, kept for background. It may not match the current code. The design system it describes was applied (phases P0–P6). For how things work now, see [AGENTS.md](../AGENTS.md) (updated 2026-12-05).
+
 **Status:** Draft v1 — awaiting approval
 **Scope:** Full-site design-system revamp + page-by-page redesign
 **Aesthetic direction:** "Warm Editorial Serenity" — a modern temple of calm
