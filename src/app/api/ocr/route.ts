@@ -387,34 +387,34 @@ export async function POST(request: NextRequest) {
     let providerSucceeded = false;
     const errors: string[] = [];
 
-    // 1. Try OpenRouter (Multi-model Vision Router) — skip for PDFs (not supported)
-    if (openrouterKey && !isPdf) {
-      try {
-        console.log("Attempting OCR with OpenRouter Vision router...");
-        const res = await tryOpenRouter(openrouterKey, dataUri);
-        if (res.success) {
-          rawSeekers = res.seekers;
-          providerUsed = "OpenRouter Vision";
-          providerSucceeded = true;
-        }
-      } catch (err: any) {
-        errors.push(`OpenRouter: ${err.message}`);
-      }
-    }
-
-    // 2. Try Gemini if OpenRouter was not configured, errored, or found nobody (the free router
-    //    sometimes answers with an empty list for a perfectly readable sheet).
-    if ((!providerSucceeded || rawSeekers.length === 0) && geminiKey) {
+    // 1. Gemini first: with billing on it is the most reliable reader (handwriting, Telugu) and reads PDFs.
+    if (geminiKey) {
       try {
         console.log(`Attempting OCR with Google Gemini API... (isPdf=${isPdf}, mimeType=${mimeType})`);
         const res = await tryGemini(geminiKey, base64Data, mimeType, isPdf);
-        if (res.success && (res.seekers.length > 0 || !providerSucceeded)) {
+        if (res.success) {
           rawSeekers = res.seekers;
           providerUsed = "Google Gemini";
           providerSucceeded = true;
         }
       } catch (err: any) {
         errors.push(`Gemini: ${err.message}`);
+      }
+    }
+
+    // 2. Free OpenRouter vision models as a backup when Gemini is missing, failed, or found nobody.
+    //    They can't read PDFs.
+    if ((!providerSucceeded || rawSeekers.length === 0) && openrouterKey && !isPdf) {
+      try {
+        console.log("Attempting OCR with OpenRouter Vision router...");
+        const res = await tryOpenRouter(openrouterKey, dataUri);
+        if (res.success && (res.seekers.length > 0 || !providerSucceeded)) {
+          rawSeekers = res.seekers;
+          providerUsed = "OpenRouter Vision";
+          providerSucceeded = true;
+        }
+      } catch (err: any) {
+        errors.push(`OpenRouter: ${err.message}`);
       }
     }
 

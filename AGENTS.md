@@ -17,8 +17,8 @@ feature because the app has it.
 - `react-icons/fi` (Feather icons)
 
 ## Sheet scanning
-`POST /api/ocr` reads seekers from a photo or PDF with AI (OpenRouter free vision models first, then
-Gemini, which is also tried when OpenRouter finds nobody). Keys: `OPENROUTER_API_KEY`, `GEMINI_API_KEY`.
+`POST /api/ocr` reads seekers from a photo or PDF with AI: Gemini first (paid tier recommended), then
+the free OpenRouter vision models when Gemini is missing, fails or finds nobody (images only). Keys: `OPENROUTER_API_KEY`, `GEMINI_API_KEY`.
 Sign-in required (it spends AI quota); bodies over ~4.4 MB get 413. Missing names/cities stay blank
 for the person to fill in. Browser helpers: `src/lib/scanClient.ts` (shrinks photos to 2000px).
 
