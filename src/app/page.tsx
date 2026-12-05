@@ -9,6 +9,8 @@ import { FOOTER_CONTACT_INFO } from "../../constants";
 import { connect } from "@/database/mongo.config";
 import { Testimonial } from "@/models/Testimonial";
 import { Event } from "@/models/Event";
+import { audienceFilter, resolveAudience, stateFilter } from "@/lib/eventAccess";
+import { DEFAULT_EVENT_STATE } from "@/lib/indianStates";
 import { AppEvent } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
@@ -47,13 +49,20 @@ export default async function Home() {
 
   try {
     const currentDate = new Date();
+    const viewerRole = (session as any)?.user?.role as string | undefined;
     const events = await Event.find({
-      isActive: true,
-      $or: [
-        { endDate: { $gte: currentDate } },
-        { endDate: { $exists: false }, date: { $gte: currentDate } },
-        { endDate: null, date: { $gte: currentDate } },
-      ],
+      $and: [
+        { isActive: true },
+        {
+          $or: [
+            { endDate: { $gte: currentDate } },
+            { endDate: { $exists: false }, date: { $gte: currentDate } },
+            { endDate: null, date: { $gte: currentDate } },
+          ],
+        },
+        stateFilter(DEFAULT_EVENT_STATE),
+        audienceFilter(viewerRole),
+      ].filter(Boolean) as Record<string, unknown>[],
     })
       .sort({ date: 1 })
       .limit(8)
@@ -75,6 +84,7 @@ export default async function Home() {
       image: event.image ?? '',
       qrImage: event.qrImage ?? '',
       isActive: event.isActive ?? true,
+      audience: resolveAudience(event),
     }));
   } catch (error) {
     console.error("Error loading banner events:", error);

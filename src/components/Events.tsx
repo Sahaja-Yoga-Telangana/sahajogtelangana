@@ -13,7 +13,7 @@ export default function Events() {
     const fetchEvents = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/events?limit=12');
+        const response = await fetch('/api/events?limit=12&state=Telangana');
         const data = await response.json();
         if (data?.status === 200 && data?.data?.length > 0) {
           setEvents(data.data);

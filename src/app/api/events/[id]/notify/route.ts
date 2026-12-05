@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions, CustomSession } from "@/app/api/auth/[...nextauth]/options";
+import { canManageEvent, getEventActor, resolveAudience, resolveState } from "@/lib/eventAccess";
+import { DEFAULT_EVENT_STATE, ONLINE_STATE } from "@/lib/indianStates";
 import { connect } from "@/database/mongo.config";
 import { Event } from "@/models/Event";
 import { notifyEventSubscribers } from "@/lib/eventNotifications";
@@ -11,8 +11,8 @@ type RouteContext = { params: { id: string } };
 export async function POST(request: NextRequest, { params }: RouteContext) {
   await connect();
 
-  const session = (await getServerSession(authOptions)) as CustomSession | null;
-  if (!session || session.user?.role !== "Admin") {
+  const actor = await getEventActor();
+  if (!actor) {
     return NextResponse.json({ status: 403, message: "Unauthorized" }, { status: 403 });
   }
 
@@ -21,6 +21,21 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
     if (!event) {
       return NextResponse.json({ status: 404, message: "Event not found" }, { status: 404 });
+    }
+
+    // Admins, or the volunteer who created the event.
+    if (!canManageEvent(actor, event)) {
+      return NextResponse.json({ status: 403, message: "Unauthorized" }, { status: 403 });
+    }
+
+    // Subscribers sign up on the public Telangana website, so they only hear about
+    // events that are open to seekers and happen in Telangana or online.
+    const eventState = resolveState(event);
+    if (resolveAudience(event) !== "seekers" || (eventState !== DEFAULT_EVENT_STATE && eventState !== ONLINE_STATE)) {
+      return NextResponse.json(
+        { status: 200, message: "Event saved. Subscriber emails are only sent for Telangana events open to seekers." },
+        { status: 200 }
+      );
     }
 
     const eventDate = new Date(event.date);

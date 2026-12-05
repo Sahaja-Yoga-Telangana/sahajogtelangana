@@ -4,6 +4,7 @@ import { EventRegistration } from "@/models/EventRegistration";
 import { Event } from "@/models/Event";
 import mongoose from "mongoose";
 import { requireAdminSession } from "@/lib/auth";
+import { canAttendEvent, getEventActor } from "@/lib/eventAccess";
 import { groupRegistrationsByReceipt } from "@/lib/eventRegistrationGroups";
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,9 @@ export async function POST(request: NextRequest) {
   try {
     // Parse request body
     const body = await request.json();
+    // Seekers (and guests) can register for seeker events without logging in;
+    // "Sahaja Yogis only" events need a signed-in Yogi, Volunteer or Admin.
+    const actor = await getEventActor();
     
     // Check if this is a bulk registration or single registration
     if (body.participants && Array.isArray(body.participants)) {
@@ -27,6 +31,13 @@ export async function POST(request: NextRequest) {
           status: 404,
           message: "Event not found",
         }, { status: 404 });
+      }
+
+      if (!canAttendEvent(actor?.role, event)) {
+        return NextResponse.json({
+          status: 403,
+          message: "This event is for Sahaja Yogis only. Please log in with your Sahaja Yogi account to register.",
+        }, { status: 403 });
       }
 
       const pricing = {
@@ -157,6 +168,13 @@ export async function POST(request: NextRequest) {
           status: 404,
           message: "Event not found",
         }, { status: 404 });
+      }
+
+      if (!canAttendEvent(actor?.role, event)) {
+        return NextResponse.json({
+          status: 403,
+          message: "This event is for Sahaja Yogis only. Please log in with your Sahaja Yogi account to register.",
+        }, { status: 403 });
       }
 
       const pricing = {

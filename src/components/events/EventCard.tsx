@@ -57,6 +57,11 @@ export default function EventCard({
               {eventTypeLabel}
             </span>
           ) : null}
+          {event.audience === 'yogis' ? (
+            <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--accent)] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--accent)]">
+              Sahaja Yogis only
+            </span>
+          ) : null}
           <span className="inline-flex items-center gap-2 rounded-full bg-[color:var(--surface-2)] px-3 py-1.5">
             <FiCalendar className="h-4 w-4" aria-hidden="true" />
             <span className="numeric-font">{getEventDateLabel(event.date, event.endDate, locale)}</span>

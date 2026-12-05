@@ -3,6 +3,9 @@ import { connect } from "@/database/mongo.config";
 import { requireAdminSession } from "@/lib/auth";
 import { EventRequest } from "@/models/EventRequest";
 import { Event } from "@/models/Event";
+import { isEventType } from "@/lib/eventTypes";
+import { DEFAULT_EVENT_STATE, isEventState } from "@/lib/indianStates";
+import { defaultAudienceFor, isEventAudience } from "@/lib/eventAccess";
 export const dynamic = "force-dynamic";
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
@@ -33,8 +36,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       ? `${eventRequest.description}\n\nAdditional notes: ${eventRequest.additionalNotes}`
       : eventRequest.description;
 
+    // The app sends labels ("Flower Offering"), the website sends slugs ("flower_offering").
+    const typeSlug = String(eventRequest.eventType || "").trim().toLowerCase().replace(/\s+/g, "_");
+    const requestedType = isEventType(typeSlug) ? typeSlug : "public_program";
     const event = await Event.create({
       title: eventRequest.eventName,
+      eventType: requestedType,
+      state: isEventState(eventRequest.state) ? eventRequest.state : DEFAULT_EVENT_STATE,
+      audience: isEventAudience(eventRequest.audience) ? eventRequest.audience : defaultAudienceFor(requestedType),
       description,
       date: eventRequest.proposedStartDate,
       endDate: eventRequest.proposedEndDate || undefined,

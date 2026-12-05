@@ -1,5 +1,26 @@
 import mongoose, { Schema } from "mongoose";
 import { EVENT_TYPES } from "@/lib/eventTypes";
+import { EVENT_STATES } from "@/lib/indianStates";
+
+// Older events have no state/audience; readers resolve them via lib/eventAccess.
+const stateField: any = {
+  type: Schema.Types.String,
+  enum: EVENT_STATES,
+  required: false,
+  trim: true,
+};
+
+const audienceField: any = {
+  type: Schema.Types.String,
+  enum: ["seekers", "yogis"],
+  required: false,
+};
+
+const createdByField: any = {
+  type: Schema.Types.ObjectId,
+  ref: "User",
+  required: false,
+};
 
 const eventTypeField: any = {
   type: Schema.Types.String,
@@ -78,6 +99,14 @@ const eventSchema = new Schema({
     type: Schema.Types.Boolean,
     default: true,
   },
+  state: stateField,
+  audience: audienceField,
+  createdBy: createdByField,
+  createdByName: {
+    type: Schema.Types.String,
+    required: false,
+    trim: true,
+  },
   subscriberNotificationSentAt: {
     type: Schema.Types.Date,
     required: false,
@@ -101,6 +130,10 @@ if (existingEventModel) {
     price25AndAbove: { type: Schema.Types.Number, required: false, default: 2600 },
     qrImage: { type: Schema.Types.String, required: false, trim: true },
     subscriberNotificationSentAt: { type: Schema.Types.Date, required: false },
+    state: stateField,
+    audience: audienceField,
+    createdBy: createdByField,
+    createdByName: { type: Schema.Types.String, required: false, trim: true },
   });
 }
 

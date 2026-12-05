@@ -4,7 +4,7 @@ import { site } from '@/lib/seo';
 async function getEvents() {
   try {
     const baseUrl = (process.env.APP_URL || site.url).replace(/\/$/, '');
-    const res = await fetch(`${baseUrl}/api/events`, {
+    const res = await fetch(`${baseUrl}/api/events?limit=100&state=Telangana`, {
       next: { revalidate: 300 },
     });
 

@@ -20,6 +20,10 @@ export type AppEvent = {
   qrImage?: string;
   isActive?: boolean;
   subscriberNotificationSentAt?: string | Date | null;
+  state?: string;
+  audience?: 'seekers' | 'yogis';
+  createdBy?: string | null;
+  createdByName?: string | null;
 };
 
 function formatEventDate(value: Date, locale: Locale = 'en') {

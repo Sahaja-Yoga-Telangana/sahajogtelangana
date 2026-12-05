@@ -6,6 +6,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import {
   MdDashboard,
   MdEventNote,
+  MdEvent,
   MdGroups,
   MdMap,
   MdPersonAddAlt1,
@@ -55,6 +56,14 @@ const navItems: NavItem[] = [
     href: '/tour-management',
     description: 'Manage Self Realization Tour sessions and speakers.',
     icon: <MdMap size={20} />,
+    roles: ['Admin', 'Volunteer'],
+  },
+  {
+    key: 'manage-events',
+    name: 'Manage events',
+    href: '/dashboard/events',
+    description: 'Create events for any state and edit the ones you created.',
+    icon: <MdEvent size={20} />,
     roles: ['Admin', 'Volunteer'],
   },
   {
@@ -166,6 +175,10 @@ function getActiveKey(pathname: string, hash = '') {
     return 'tour-sessions';
   }
 
+  if (pathname === '/dashboard/events') {
+    return 'manage-events';
+  }
+
   return 'dashboard';
 }
 
@@ -272,6 +285,8 @@ function getNavLabel(t: ReturnType<typeof useTranslations>, key: string) {
       return t('dashboard.volunteer');
     case 'tour-sessions':
       return 'Tour Sessions';
+    case 'manage-events':
+      return 'Manage events';
     default:
       return t('nav.dashboard');
   }
@@ -291,6 +306,8 @@ function getNavDescription(t: ReturnType<typeof useTranslations>, key: string) {
       return t('dashboard.volunteer_desc');
     case 'tour-sessions':
       return 'Manage tour sessions and speaker capacity.';
+    case 'manage-events':
+      return 'Create events and edit the ones you created.';
     default:
       return t('dashboard.dashboard_desc');
   }

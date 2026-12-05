@@ -7,6 +7,14 @@ import 'react-datepicker/dist/react-datepicker.css';
 import ImageUpload from './ImageUpload';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { EVENT_TYPES, EVENT_TYPE_LABELS, EventType, isEventType } from '@/lib/eventTypes';
+import { EVENT_STATES } from '@/lib/indianStates';
+
+export type EventAudienceValue = 'seekers' | 'yogis';
+
+const AUDIENCE_OPTIONS: { value: EventAudienceValue; label: string; hint: string }[] = [
+  { value: 'seekers', label: 'Open to seekers', hint: 'Anyone can see and register, no login needed. Sahaja Yogis can attend too.' },
+  { value: 'yogis', label: 'Sahaja Yogis only', hint: 'Only signed-in Sahaja Yogis, volunteers and admins can see and register.' },
+];
 
 export type EventFormValues = {
   title: string;
@@ -23,6 +31,8 @@ export type EventFormValues = {
   price25AndAbove: number;
   image: string;
   qrImage: string;
+  state: string;
+  audience: EventAudienceValue;
 };
 
 export default function EventForm({
@@ -61,6 +71,8 @@ export default function EventForm({
     setFormData((prev) => ({
       ...prev,
       eventType: value,
+      // Public programs are for seekers; pujas/havans default to Sahaja Yogis. Can be changed below.
+      audience: value === 'public_program' ? 'seekers' : 'yogis',
       ...(value === 'public_program'
         ? {
             priceBelow12: 0,
@@ -110,6 +122,54 @@ export default function EventForm({
                 </option>
               ))}
             </select>
+          </Field>
+
+          <Field label="Who is this event for?">
+            <div className="grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="Who is this event for?">
+              {AUDIENCE_OPTIONS.map((option) => {
+                const selected = formData.audience === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-[var(--radius-sm)] border px-4 py-3 transition-colors ${
+                      selected
+                        ? 'border-[color:var(--primary)] bg-[color:var(--surface-2)]'
+                        : 'border-[color:var(--border)] hover:border-[color:var(--border-strong)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-semibold text-[color:var(--ink)]">
+                      <input
+                        type="radio"
+                        name="event-audience"
+                        value={option.value}
+                        checked={selected}
+                        onChange={() => setFormData((prev) => ({ ...prev, audience: option.value }))}
+                      />
+                      {option.label}
+                    </span>
+                    <span className="text-xs leading-5 text-[color:var(--muted)]">{option.hint}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </Field>
+
+          <Field label="State">
+            <select
+              value={formData.state}
+              onChange={(e) => setFormData((prev) => ({ ...prev, state: e.target.value }))}
+              className="admin-input"
+              required
+            >
+              {EVENT_STATES.map((state) => (
+                <option key={state} value={state}>
+                  {state}
+                </option>
+              ))}
+            </select>
+            <p className="mt-2 text-xs text-[color:var(--muted)]">
+              This website lists Telangana and online events. The app lets people filter events by any state.
+            </p>
           </Field>
 
           <div className="grid gap-5 md:grid-cols-2">

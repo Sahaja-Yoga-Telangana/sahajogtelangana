@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connect } from "@/database/mongo.config";
 import { Event } from "@/models/Event";
-import { getServerSession } from "next-auth";
-import { authOptions, CustomSession } from "@/app/api/auth/[...nextauth]/options";
+import {
+  canAttendEvent,
+  canManageEvent,
+  getEventActor,
+  sanitizeEventInput,
+  serializeEvent,
+} from "@/lib/eventAccess";
 export const dynamic = "force-dynamic";
 
 connect();
+
+type RouteContext = { params: { id: string } };
 
 function buildUpcomingBoundary() {
   const currentDate = new Date();
@@ -24,128 +32,127 @@ function isUpcomingEvent(event: { date: string | Date; endDate?: string | Date |
   return !Number.isNaN(startDate.getTime()) && startDate >= currentDayStart;
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+function notFound() {
+  return NextResponse.json({ status: 404, message: "Event not found" }, { status: 404 });
+}
+
+async function findEvent(id: string) {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  return Event.findById(id);
+}
+
+export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
-    const session = await getServerSession(authOptions) as CustomSession | null;
-    const event = await Event.findById(params.id);
+    const actor = await getEventActor();
+    const event = await findEvent(params.id);
+    if (!event) return notFound();
 
-    if (!event) {
-      return NextResponse.json({
-        status: 404,
-        message: 'Event not found',
-      }, { status: 404 });
-    }
+    // Owners and admins can always open their events (including past/inactive ones).
+    if (!canManageEvent(actor, event)) {
+      if (!canAttendEvent(actor?.role, event)) {
+        // Signed-in seekers get a clear reason; guests get a plain 404 so the event isn't advertised.
+        if (actor) {
+          return NextResponse.json({
+            status: 403,
+            message: "This event is for Sahaja Yogis only.",
+          }, { status: 403 });
+        }
+        return notFound();
+      }
 
-    if (!session?.user) {
-      const currentDayStart = buildUpcomingBoundary();
-      const isAllowedForGuest =
-        event.isActive !== false
-        && event.eventType === 'public_program'
-        && isUpcomingEvent(event, currentDayStart);
-
-      if (!isAllowedForGuest) {
-        return NextResponse.json({
-          status: 404,
-          message: 'Event not found',
-        }, { status: 404 });
+      // Guests only see active, upcoming events. Signed-in users can still open
+      // past events (e.g. for receipts), as before.
+      const isAllowedPublicly =
+        event.isActive !== false && isUpcomingEvent(event, buildUpcomingBoundary());
+      if (!actor && !isAllowedPublicly) {
+        return notFound();
       }
     }
 
     return NextResponse.json({
       status: 200,
-      message: 'Event fetched successfully',
-      data: event,
+      message: "Event fetched successfully",
+      data: serializeEvent(event),
     }, { status: 200 });
   } catch (error) {
-    console.error('Error fetching event:', error);
+    console.error("Error fetching event:", error);
     return NextResponse.json({
       status: 500,
-      message: 'Unable to fetch event right now.',
+      message: "Unable to fetch event right now.",
     }, { status: 500 });
   }
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+/** PUT — Admins can edit any event; Volunteers only events they created. */
+export async function PUT(request: NextRequest, { params }: RouteContext) {
   try {
-    const session = await getServerSession(authOptions) as CustomSession | null;
-    if (!session || session.user?.role !== 'Admin') {
+    const actor = await getEventActor();
+    const existing = await findEvent(params.id);
+    if (!existing) return notFound();
+
+    if (!canManageEvent(actor, existing)) {
       return NextResponse.json({
         status: 403,
-        message: 'Unauthorized: Only admins can update events',
+        message: "Unauthorized: You can only edit events you created",
       }, { status: 403 });
     }
 
     const body = await request.json();
-    const normalizedBody = {
-      ...body,
-      eventType: body.eventType || 'public_program',
-      endDate: body.endDate || undefined,
-    };
+    const result = sanitizeEventInput(body, { isCreate: false });
+    if ("error" in result) {
+      return NextResponse.json({ status: 400, message: result.error }, { status: 400 });
+    }
 
     const updatedEvent = await Event.findByIdAndUpdate(
       params.id,
-      { $set: normalizedBody },
+      { $set: result.data },
       { new: true, runValidators: true }
     );
 
-    if (!updatedEvent) {
-      return NextResponse.json({
-        status: 404,
-        message: 'Event not found',
-      }, { status: 404 });
-    }
+    if (!updatedEvent) return notFound();
 
     return NextResponse.json({
       status: 200,
-      message: 'Event updated successfully',
-      data: updatedEvent,
+      message: "Event updated successfully",
+      data: serializeEvent(updatedEvent),
     }, { status: 200 });
-  } catch (error) {
-    console.error('Error updating event:', error);
+  } catch (error: any) {
+    console.error("Error updating event:", error);
+    if (error?.name === "ValidationError") {
+      return NextResponse.json({ status: 400, message: error.message }, { status: 400 });
+    }
     return NextResponse.json({
       status: 500,
-      message: 'Unable to update event right now.',
+      message: "Unable to update event right now.",
     }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+/** DELETE — Admins can delete any event; Volunteers only events they created. */
+export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   try {
-    const session = await getServerSession(authOptions) as CustomSession | null;
-    if (!session || session.user?.role !== 'Admin') {
+    const actor = await getEventActor();
+    const existing = await findEvent(params.id);
+    if (!existing) return notFound();
+
+    if (!canManageEvent(actor, existing)) {
       return NextResponse.json({
         status: 403,
-        message: 'Unauthorized: Only admins can delete events',
+        message: "Unauthorized: You can only delete events you created",
       }, { status: 403 });
     }
 
-    const deletedEvent = await Event.findByIdAndDelete(params.id);
-
-    if (!deletedEvent) {
-      return NextResponse.json({
-        status: 404,
-        message: 'Event not found',
-      }, { status: 404 });
-    }
+    await Event.findByIdAndDelete(params.id);
 
     return NextResponse.json({
       status: 200,
-      message: 'Event deleted successfully',
+      message: "Event deleted successfully",
     }, { status: 200 });
   } catch (error) {
-    console.error('Error deleting event:', error);
+    console.error("Error deleting event:", error);
     return NextResponse.json({
       status: 500,
-      message: 'Unable to delete event right now.',
+      message: "Unable to delete event right now.",
     }, { status: 500 });
   }
 }

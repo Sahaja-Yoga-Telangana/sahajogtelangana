@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
 import { Event } from "@/models/Event";
-import { getServerSession } from "next-auth";
-import { authOptions, CustomSession } from "@/app/api/auth/[...nextauth]/options";
+import {
+  audienceFilter,
+  canCreateEvents,
+  getEventActor,
+  sanitizeEventInput,
+  serializeEvent,
+  stateFilter,
+} from "@/lib/eventAccess";
 
 export const dynamic = "force-dynamic";
 
 export const revalidate = 60;
+
+const MAX_LIMIT = 500;
 
 connect();
 
@@ -18,93 +26,115 @@ function buildUpcomingQueryBoundary() {
 }
 
 function upcomingEventQuery(currentDayStart: Date) {
-  return [
-    { endDate: { $gte: currentDayStart } },
-    { endDate: { $exists: false }, date: { $gte: currentDayStart } },
-    { endDate: null, date: { $gte: currentDayStart } },
-  ];
+  return {
+    $or: [
+      { endDate: { $gte: currentDayStart } },
+      { endDate: { $exists: false }, date: { $gte: currentDayStart } },
+      { endDate: null, date: { $gte: currentDayStart } },
+    ],
+  };
 }
 
+/**
+ * GET /api/events
+ *   ?limit=10           max events (capped at 500)
+ *   &state=Telangana    only events in this state (+ online events); omit for all states
+ *   &mine=true          only events created by the caller (Admin/Volunteer)
+ *   &includePast=true   include finished events (Admin, or own events with mine=true)
+ *   &includeInactive=true
+ *
+ * Seekers and guests only see "seekers" events; Yogi/Volunteer/Admin see all.
+ */
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions) as CustomSession | null;
-    const isLoggedIn = !!session?.user;
+    const actor = await getEventActor();
     const currentDayStart = buildUpcomingQueryBoundary();
 
     const { searchParams } = request.nextUrl;
-    const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!, 10) : 10;
-    const includePast = searchParams.get('includePast') === 'true';
-    const includeInactive = searchParams.get('includeInactive') === 'true';
-    const query: Record<string, any> = {};
+    const parsedLimit = parseInt(searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, MAX_LIMIT) : 10;
+    const includePast = searchParams.get("includePast") === "true";
+    const includeInactive = searchParams.get("includeInactive") === "true";
+    const mine = searchParams.get("mine") === "true";
+    const state = searchParams.get("state")?.trim() || null;
 
-    if (includePast || includeInactive) {
-      if (!session || session.user?.role !== 'Admin') {
-        return NextResponse.json({
-          status: 403,
-          message: 'Unauthorized',
-        }, { status: 403 });
-      }
+    const isAdmin = actor?.role === "Admin";
+    const canListOwn = mine && canCreateEvents(actor?.role);
+
+    if (mine && !canListOwn) {
+      return NextResponse.json({ status: 403, message: "Unauthorized" }, { status: 403 });
     }
 
-    if (!includeInactive) {
-      query.isActive = true;
+    if ((includePast || includeInactive) && !isAdmin && !canListOwn) {
+      return NextResponse.json({ status: 403, message: "Unauthorized" }, { status: 403 });
     }
 
-    if (!isLoggedIn) {
-      query.eventType = 'public_program';
-    }
+    const clauses: Record<string, unknown>[] = [];
 
-    if (!includePast) {
-      query.$or = upcomingEventQuery(currentDayStart);
-    }
+    if (!includeInactive) clauses.push({ isActive: true });
+    if (!includePast) clauses.push(upcomingEventQuery(currentDayStart));
+    if (canListOwn && actor) clauses.push({ createdBy: actor.id });
 
-    const events = await Event.find(query)
-      .sort({ date: 1 })
-      .limit(limit);
+    const audience = audienceFilter(actor?.role);
+    if (audience) clauses.push(audience);
+
+    const byState = stateFilter(state);
+    if (byState) clauses.push(byState);
+
+    const query = clauses.length ? { $and: clauses } : {};
+
+    const events = await Event.find(query).sort({ date: 1 }).limit(limit);
 
     return NextResponse.json({
       status: 200,
-      message: 'Events fetched successfully',
-      data: events,
+      message: "Events fetched successfully",
+      data: events.map(serializeEvent),
     }, { status: 200 });
   } catch (error) {
-    console.error('Error fetching events:', error);
+    console.error("Error fetching events:", error);
     return NextResponse.json({
       status: 500,
-      message: 'Unable to fetch events right now.',
+      message: "Unable to fetch events right now.",
     }, { status: 500 });
   }
 }
 
+/** POST /api/events — Admins and Volunteers can create events. */
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions) as CustomSession | null;
-    if (!session || session.user?.role !== 'Admin') {
+    const actor = await getEventActor();
+    if (!actor || !canCreateEvents(actor.role)) {
       return NextResponse.json({
         status: 403,
-        message: 'Unauthorized: Only admins can create events',
+        message: "Unauthorized: Only admins and volunteers can create events",
       }, { status: 403 });
     }
 
     const body = await request.json();
-    const normalizedBody = {
-      ...body,
-      eventType: body.eventType || 'public_program',
-      endDate: body.endDate || undefined,
-    };
+    const result = sanitizeEventInput(body, { isCreate: true });
+    if ("error" in result) {
+      return NextResponse.json({ status: 400, message: result.error }, { status: 400 });
+    }
 
-    const newEvent = await Event.create(normalizedBody);
+    const newEvent = await Event.create({
+      ...result.data,
+      createdBy: actor.id,
+      createdByName: actor.name || actor.email,
+    });
 
     return NextResponse.json({
       status: 201,
-      message: 'Event created successfully',
-      data: newEvent,
+      message: "Event created successfully",
+      data: serializeEvent(newEvent),
     }, { status: 201 });
-  } catch (error) {
-    console.error('Error creating event:', error);
+  } catch (error: any) {
+    console.error("Error creating event:", error);
+    if (error?.name === "ValidationError") {
+      return NextResponse.json({ status: 400, message: error.message }, { status: 400 });
+    }
     return NextResponse.json({
       status: 500,
-      message: 'Unable to create event right now.',
+      message: "Unable to create event right now.",
     }, { status: 500 });
   }
 }

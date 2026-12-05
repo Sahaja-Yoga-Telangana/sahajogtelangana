@@ -21,7 +21,7 @@ export default function EventsPage() {
 
     const fetchEvents = async () => {
       try {
-        const response = await fetch('/api/events?limit=24');
+        const response = await fetch('/api/events?limit=24&state=Telangana');
         const data = await response.json();
         if (data?.status === 200) {
           setEvents(data.data);

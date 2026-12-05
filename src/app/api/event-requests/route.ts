@@ -16,7 +16,25 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { eventName, description, eventType, proposedStartDate, time, location, additionalNotes } = body;
+    const {
+      eventName,
+      description,
+      eventType,
+      proposedStartDate,
+      proposedEndDate,
+      time,
+      location,
+      googleMapLink,
+      contactDetails,
+      priceBelow12,
+      price12To24,
+      price25AndAbove,
+      image,
+      qrImage,
+      state,
+      audience,
+      additionalNotes,
+    } = body;
 
     if (!eventName || !proposedStartDate || !time || !location) {
       return NextResponse.json({ error: "Event name, date, time, and location are required." }, { status: 400 });
@@ -28,9 +46,19 @@ export async function POST(request: NextRequest) {
       eventName,
       description: description || "",
       eventType: eventType || "",
+      state: state || "",
+      audience: audience || "",
       proposedStartDate: new Date(proposedStartDate),
+      ...(proposedEndDate ? { proposedEndDate: new Date(proposedEndDate) } : {}),
       time,
       location,
+      googleMapLink: googleMapLink || "",
+      contactDetails: contactDetails || "",
+      ...(priceBelow12 !== undefined ? { priceBelow12: Number(priceBelow12) || 0 } : {}),
+      ...(price12To24 !== undefined ? { price12To24: Number(price12To24) || 0 } : {}),
+      ...(price25AndAbove !== undefined ? { price25AndAbove: Number(price25AndAbove) || 0 } : {}),
+      image: image || "",
+      qrImage: qrImage || "",
       additionalNotes: additionalNotes || "",
       status: "Pending",
     });

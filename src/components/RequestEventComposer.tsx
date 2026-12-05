@@ -18,6 +18,8 @@ const initialFormData: EventFormValues = {
   price25AndAbove: 0,
   image: '',
   qrImage: '',
+  state: 'Telangana',
+  audience: 'seekers',
 };
 
 export default function RequestEventComposer({
@@ -64,6 +66,8 @@ export default function RequestEventComposer({
           price25AndAbove: formData.price25AndAbove,
           image: formData.image,
           qrImage: formData.qrImage,
+          state: formData.state,
+          audience: formData.audience,
           additionalNotes,
         }),
       });

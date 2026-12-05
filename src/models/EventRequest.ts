@@ -82,6 +82,22 @@ const eventRequestSchema = new Schema({
     trim: true,
     default: "",
   },
+  // Copied onto the Event when an admin approves the request.
+  eventType: {
+    type: Schema.Types.String,
+    trim: true,
+    default: "",
+  },
+  state: {
+    type: Schema.Types.String,
+    trim: true,
+    default: "",
+  },
+  audience: {
+    type: Schema.Types.String,
+    trim: true,
+    default: "",
+  },
   status: {
     type: Schema.Types.String,
     enum: ["Pending", "Approved", "Rejected"],
