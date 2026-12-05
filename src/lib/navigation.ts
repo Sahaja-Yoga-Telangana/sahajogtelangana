@@ -93,9 +93,7 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
     title: "Seeker management",
     items: [
       { key: "seekers", label: "Seekers hub", href: "/seekers", iconName: "users", requiresFeatureAccess: true },
-      { key: "add-seeker", label: "Add a seeker", href: "/add-seeker", iconName: "plus", requiresFeatureAccess: true },
       { key: "seeker-followups", label: "Seeker follow-up", href: "/dashboard/seeker-followups", iconName: "phone", requiresFeatureAccess: true },
-      { key: "upload-scan", label: "Upload / scan", href: "/add-seeker/upload", iconName: "file", requiresFeatureAccess: true },
       { key: "tour-sessions", label: "Tour sessions", href: "/tour-management", iconName: "mapPin", requiresFeatureAccess: true },
       { key: "manage-events", label: "Manage events", href: "/dashboard/events", iconName: "calendar", requiresFeatureAccess: true },
     ],
@@ -120,6 +118,9 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
     title: "Seva",
     items: [
       { key: "volunteer", label: "Volunteer / seva", href: "/volunteer", iconName: "heart", requiresAuth: true },
+      // Anyone signed in can add seekers they met; viewing and following them up is under "Seeker management".
+      { key: "add-seeker", label: "Add a seeker", href: "/add-seeker", iconName: "plus", requiresAuth: true },
+      { key: "upload-scan", label: "Upload / scan seekers", href: "/add-seeker/upload", iconName: "file", requiresAuth: true },
       { key: "share-your-experience", label: "Share your experience", href: "/share-your-experience", iconName: "message", requiresAuth: true },
     ],
   },

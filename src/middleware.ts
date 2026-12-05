@@ -59,8 +59,9 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Seeker-management routes require Volunteer/Admin; unauthorized users redirect safely to /centers
-  const seekerRoutes = ["/seekers", "/add-seeker", "/dashboard/seeker-followups", "/dashboard/events"];
+  // Seeker-management routes require Volunteer/Admin; unauthorized users redirect safely to /centers.
+  // Adding seekers (/add-seeker) is open to every signed-in user: see authOnlyRoutes below.
+  const seekerRoutes = ["/seekers", "/dashboard/seeker-followups", "/dashboard/events"];
   if (matchesPrefix(pathname, seekerRoutes)) {
     if (!token) {
       return NextResponse.redirect(
@@ -96,6 +97,7 @@ export async function middleware(request: NextRequest) {
 
   // Authenticated Sadhak routes (any logged-in role)
   const authOnlyRoutes = [
+    "/add-seeker",
     "/dashboard/event-registrations",
     "/dashboard/request-event",
     "/dashboard/request-feature",

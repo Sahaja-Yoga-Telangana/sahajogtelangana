@@ -22,8 +22,11 @@ export async function POST(req: NextRequest) {
       { name: 1, role: 1 }
     ).lean()) as any;
 
-    if (!userRecord || !hasFeatureAccess(userRecord.role)) {
-      return NextResponse.json({ error: "Only Volunteers and Admins can add seeker records." }, { status: 403 });
+    // Every signed-in user may add seekers they met. Viewing and following up seekers stays
+    // Volunteer/Admin only (seeker routes and APIs check hasFeatureAccess). The response only
+    // contains the records this request created.
+    if (!userRecord) {
+      return NextResponse.json({ error: "Please sign in again to add seekers." }, { status: 403 });
     }
 
     const user = userRecord.name || session.name || 'Unknown User';

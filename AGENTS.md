@@ -16,12 +16,18 @@ feature because the app has it.
 - `axios` for HTTP calls
 - `react-icons/fi` (Feather icons)
 
+## Sign-up details
+Registration (`registerSchema`, web and `/api/auth/mobile-register`) accepts optional `city`, `language`
+and `meditationExperienceLevel`. `GET/PATCH /api/me` read and update them (PATCH only changes the
+fields it is sent and never returns the password). The app asks for them at sign-up and, for accounts
+without a city, right after sign-in.
+
 ## Role System
 | Role | Description |
 |------|-------------|
 | `User` | Signed-in seeker. Sees and registers for seeker events only |
 | `Yogi` | Sahaja Yogi. Sees and registers for all events. No access to seeker data |
-| `Volunteer` | Yogi features + seeker management (add/follow up seekers), creates events and manages their own |
+| `Volunteer` | Yogi features + seeker management (seeker list, follow-ups, assignments), creates events and manages their own |
 | `Admin` | Full access, admin panel, manages every event |
 
 Roles live in `src/lib/roles.ts` (`USER_ROLES`, `normalizeRole`). `hasFeatureAccess()` means
@@ -41,7 +47,9 @@ phone numbers). Yogi-event visibility is a separate check: `canSeeYogiEvents()` 
   removed on 2026-12-05 because anyone could call them.
 
 ### Access Control
-- `src/middleware.ts`: `/admin/*` needs Admin; seeker-management pages need `hasFeatureAccess`
+- `src/middleware.ts`: `/admin/*` needs Admin; seeker-management pages need `hasFeatureAccess`.
+  `/add-seeker` is open to **every signed-in user** (any role can add seekers they met; only
+  Volunteers/Admins can see them afterwards). `POST /api/auth/add-seeker` returns only the records it created.
   (Admin/Volunteer); the personal dashboard pages need any signed-in user.
 - Navigation for each role is defined once in `src/lib/navigation.ts` (used by `YogiDashboardShell`).
 
@@ -81,7 +89,7 @@ All under `/api/auth/admin/`: `analytics`, `users`, `seekers`, `volunteers`, `vo
 |-------|------|
 | `/volunteer` | Volunteer interest form |
 | `/seeker-registration` | Public seeker registration |
-| `/add-seeker` | Authenticated manual batch entry |
+| `/add-seeker` | Manual batch entry, any signed-in user |
 | `/add-seeker/upload` | CSV/PDF import with edit modal |
 | `/add-seeker/scan` | Camera OCR scan with edit modal |
 | `/dashboard` | User profile edit |

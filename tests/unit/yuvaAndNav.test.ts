@@ -51,11 +51,18 @@ describe('App navigation & role gating', () => {
 
   it('filters sidebar groups by role', () => {
     for (const role of ['User', 'Yogi']) {
-      const groups = getVisibleSidebarGroups(role, true).map((g) => g.title);
+      const visible = getVisibleSidebarGroups(role, true);
+      const groups = visible.map((g) => g.title);
+      const keys = visible.flatMap((g) => g.items.map((i) => i.key));
       expect(groups).toContain('Yuva Shakti');
       expect(groups).not.toContain('Seeker management');
       expect(groups).not.toContain('Admin');
+      // Everyone signed in can add seekers, but not see the seeker list.
+      expect(keys).toContain('add-seeker');
+      expect(keys).not.toContain('seekers');
     }
+    const guestKeys = getVisibleSidebarGroups(null, false).flatMap((g) => g.items.map((i) => i.key));
+    expect(guestKeys).not.toContain('add-seeker');
 
     const volGroups = getVisibleSidebarGroups('Volunteer', true).map((g) => g.title);
     expect(volGroups).toContain('Seeker management');
