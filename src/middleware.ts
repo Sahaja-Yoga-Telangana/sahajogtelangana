@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { CustomUser } from "./app/api/auth/[...nextauth]/options";
 import { hasFeatureAccess, normalizeRole } from "@/lib/roles";
 
+function matchesPrefix(pathname: string, routes: string[]) {
+  return routes.some((route) => pathname === route || pathname.startsWith(route + "/"));
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -24,7 +28,7 @@ export async function middleware(request: NextRequest) {
       );
     }
     const user: CustomUser | null = token?.user as CustomUser;
-    if (user.role !== "Admin") {
+    if (user?.role !== "Admin") {
       return NextResponse.redirect(
         new URL(
           "/login?error=You do not have permission to access this route.",
@@ -45,8 +49,7 @@ export async function middleware(request: NextRequest) {
       );
     }
     const user: CustomUser | null = token?.user as CustomUser;
-    const role = normalizeRole(user.role);
-    if (role !== "Volunteer" && role !== "Admin") {
+    if (!hasFeatureAccess(user?.role)) {
       return NextResponse.redirect(
         new URL(
           "/login?error=Only Volunteers and Admins can manage tour sessions.",
@@ -56,13 +59,9 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Protect Yogi/Volunteer routes
-  const featureRoutes = ["/add-seeker", "/dashboard"];
-  const isFeatureRoute = featureRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + "/")
-  );
-
-  if (isFeatureRoute) {
+  // Seeker-management routes require Volunteer/Admin; unauthorized users redirect safely to /centers
+  const seekerRoutes = ["/seekers", "/add-seeker", "/dashboard/seeker-followups", "/dashboard/events"];
+  if (matchesPrefix(pathname, seekerRoutes)) {
     if (!token) {
       return NextResponse.redirect(
         new URL(
@@ -72,10 +71,41 @@ export async function middleware(request: NextRequest) {
       );
     }
     const user: CustomUser | null = token?.user as CustomUser;
-    if (!hasFeatureAccess(user.role)) {
+    if (!hasFeatureAccess(user?.role)) {
+      return NextResponse.redirect(new URL("/centers", request.url));
+    }
+    return NextResponse.next();
+  }
+
+  // Legacy /dashboard root requires feature access; ordinary logged-in users go to /profile
+  if (pathname === "/dashboard") {
+    if (!token) {
       return NextResponse.redirect(
         new URL(
-          "/login?error=You need Yogi or Volunteer access to view this page.",
+          "/login?error=Please login first to access this route",
+          request.url
+        )
+      );
+    }
+    const user: CustomUser | null = token?.user as CustomUser;
+    if (!hasFeatureAccess(user?.role)) {
+      return NextResponse.redirect(new URL("/profile", request.url));
+    }
+    return NextResponse.next();
+  }
+
+  // Authenticated Sadhak routes (any logged-in role)
+  const authOnlyRoutes = [
+    "/dashboard/event-registrations",
+    "/dashboard/request-event",
+    "/dashboard/request-feature",
+    "/profile/yuva-shakti",
+  ];
+  if (matchesPrefix(pathname, authOnlyRoutes)) {
+    if (!token) {
+      return NextResponse.redirect(
+        new URL(
+          "/login?error=Please login first to access this route",
           request.url
         )
       );

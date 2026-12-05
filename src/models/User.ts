@@ -12,6 +12,7 @@ const userSchema = new Schema({
     type: Schema.Types.String,
     unique: true,
     trim: true,
+    lowercase: true,
   },
   phone: {
     type: Schema.Types.String,

@@ -6,6 +6,7 @@ import { User } from "@/models/User";
 import bcrypt from "bcryptjs";
 import vine, { errors } from "@vinejs/vine";
 export const dynamic = "force-dynamic";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 connect();
 
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
     const validator = vine.compile(loginSchema);
     const output = await validator.validate(body);
 
-    const user = await User.findOne({ email: output.email });
+    const user = await User.findOne({ email: exactEmailMatch(normalizeEmail(output.email)) });
 
     if (user) {
       const checkPassword = bcrypt.compareSync(output.password!, user.password);

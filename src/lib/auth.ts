@@ -93,17 +93,27 @@ export async function getRequiredSession() {
     return session;
   }
 
-  // The role inside a cookie or app token is a snapshot from sign-in (app tokens last 30 days).
-  // Read it fresh so promotions apply at once and a demoted admin loses admin access at once.
-  try {
-    await connect();
-    const user = (await User.findOne({ email: exactEmailMatch(session.user.email) }, { _id: 1, role: 1 }).lean()) as any;
-    if (user) {
-      session.user.id = session.user.id || String(user._id);
-      session.user.role = user.role || "User";
+  const normalizedEmail = normalizeEmail(session.user.email);
+  session.user.email = normalizedEmail;
+
+  await connect();
+  const user = (await User.findOne(
+    { email: exactEmailMatch(normalizedEmail) },
+    { _id: 1, role: 1, name: 1, email: 1 }
+  ).lean()) as any;
+
+  if (user) {
+    session.user.id = String(user._id);
+    session.user.role = user.role || "User";
+    session.user.email = user.email || normalizedEmail;
+    if (!session.user.name && user.name) {
+      session.user.name = user.name;
     }
-  } catch (error) {
-    console.error("Could not refresh the signed-in user's role:", error);
+  } else {
+    // The role in a cookie or app token is only a snapshot (app tokens last 30 days): never trust it
+    // for an account that no longer exists, or a deleted admin would keep admin access.
+    console.warn("[auth] getRequiredSession: no DB user found for email, defaulting role to User:", normalizedEmail);
+    session.user.role = "User";
   }
 
   return session;

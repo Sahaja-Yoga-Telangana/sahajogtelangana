@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { FiCalendar } from 'react-icons/fi';
@@ -71,6 +72,16 @@ export default function EventsPage() {
           <p className="mt-4 max-w-3xl text-sm leading-7 text-[color:var(--muted)] md:text-base">
             {t('events.body')}
           </p>
+          {status === 'authenticated' ? (
+            <div className="mt-5">
+              <Link
+                href="/dashboard/event-registrations"
+                className="admin-btn-secondary inline-flex items-center !py-2.5 text-sm font-medium"
+              >
+                My registrations
+              </Link>
+            </div>
+          ) : null}
         </div>
 
         <EventSubscriptionForm />

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { getSessionFromRequest } from "@/lib/auth";
+import { exactEmailMatch, getSessionFromRequest, normalizeEmail } from "@/lib/auth";
 import { User } from "@/models/User";
 import { FeatureRequest } from "@/models/FeatureRequest";
 import { sendAdminNotification } from "@/config/mail";
@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
   if (!session?.email) {
     return NextResponse.json({ status: 401, message: "Please log in first." }, { status: 401 });
   }
+  const normalizedEmail = normalizeEmail(session.email);
 
   const body = await request.json();
   const title = String(body.title || "").trim();
@@ -24,12 +25,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ status: 400, message: "Feature title and description are required." }, { status: 400 });
   }
 
-  const user = await User.findOne({ email: session.email }).lean() as any;
+  const user = await User.findOne({ email: exactEmailMatch(normalizedEmail) }).lean() as any;
 
   const featureRequest = await FeatureRequest.create({
     userId: user?._id,
     name: session.name || user?.name || "Sahaja Yogi",
-    email: session.email,
+    email: normalizedEmail,
     title,
     description,
     category,

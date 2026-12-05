@@ -2,7 +2,7 @@ export const USER_ROLES = ["Admin", "Yogi", "Volunteer", "User"] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
 
-export const FEATURE_ACCESS_ROLES = ["Admin", "Yogi", "Volunteer"] as const satisfies readonly UserRole[];
+export const FEATURE_ACCESS_ROLES = ["Admin", "Volunteer"] as const satisfies readonly UserRole[];
 
 export function isUserRole(value: unknown): value is UserRole {
   return USER_ROLES.includes(value as UserRole);

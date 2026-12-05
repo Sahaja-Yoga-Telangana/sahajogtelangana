@@ -20,11 +20,13 @@ feature because the app has it.
 | Role | Description |
 |------|-------------|
 | `User` | Signed-in seeker. Sees and registers for seeker events only |
-| `Yogi` | Sahaja Yogi. Sees all events, yogi dashboard |
-| `Volunteer` | Yogi features + adds seekers, creates events and manages their own |
+| `Yogi` | Sahaja Yogi. Sees and registers for all events. No access to seeker data |
+| `Volunteer` | Yogi features + seeker management (add/follow up seekers), creates events and manages their own |
 | `Admin` | Full access, admin panel, manages every event |
 
-Roles live in `src/lib/roles.ts` (`USER_ROLES`, `normalizeRole`, `hasFeatureAccess`).
+Roles live in `src/lib/roles.ts` (`USER_ROLES`, `normalizeRole`). `hasFeatureAccess()` means
+"may see seeker data" and is **Admin and Volunteer only** (Yogis were removed so they don't see seeker
+phone numbers). Yogi-event visibility is a separate check: `canSeeYogiEvents()` in `src/lib/eventAccess.ts`.
 
 ### Authentication (website and app share the same API)
 - `getRequiredSession()` in `src/lib/auth.ts` accepts either the NextAuth browser cookie or the app's
@@ -39,8 +41,9 @@ Roles live in `src/lib/roles.ts` (`USER_ROLES`, `normalizeRole`, `hasFeatureAcce
   removed on 2026-12-05 because anyone could call them.
 
 ### Access Control
-- Middleware at `src/middleware.ts` protects `/add-seeker` and `/dashboard/*` for Yogi/Volunteer/Admin
-- `YogiDashboardShell` sidebar filters nav items by role (Admin/Volunteer also get "Manage events")
+- `src/middleware.ts`: `/admin/*` needs Admin; seeker-management pages need `hasFeatureAccess`
+  (Admin/Volunteer); the personal dashboard pages need any signed-in user.
+- Navigation for each role is defined once in `src/lib/navigation.ts` (used by `YogiDashboardShell`).
 
 ## Events
 Rules live in `src/lib/eventAccess.ts` (the app has a matching copy in `app/src/lib/eventAccess.ts`).
@@ -55,7 +58,7 @@ Rules live in `src/lib/eventAccess.ts` (the app has a matching copy in `app/src/
 ## Admin API (used by the website's /admin pages and the app's Admin screens)
 All under `/api/auth/admin/`: `analytics`, `users`, `seekers`, `volunteers`, `volunteer-requests`,
 `volunteer-assessments`, `event-requests`, `feature-requests`, `testimonials`, `messages`, `centers`,
-`school-programs`, `corporate-requests`, `document-uploads`, `outreach`. Registrations: `GET /api/event-registrations`.
+`school-programs`, `corporate-requests`, `document-uploads`, `outreach`, `yuva-profiles`. Registrations: `GET /api/event-registrations`.
 - `seekers` PATCH and `volunteers/[id]` PATCH overwrite every field they know about: always send the full record back.
 - `src/lib/adminAnalytics.ts` is shared by `/admin/analytics` and `GET /api/auth/admin/analytics`.
 

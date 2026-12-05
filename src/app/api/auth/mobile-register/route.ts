@@ -5,8 +5,8 @@ import { registerSchema } from "@/validator/authValidationSchema";
 import vine, { errors } from "@vinejs/vine";
 import ErrorReporter from "@/validator/ErrorReporter";
 import bcrypt from "bcryptjs";
-import { signMobileToken } from "@/lib/auth";
 export const dynamic = "force-dynamic";
+import { signMobileToken, exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 connect();
 
@@ -16,8 +16,9 @@ export async function POST(request: NextRequest) {
     vine.errorReporter = () => new ErrorReporter();
     const validator = vine.compile(registerSchema);
     const output = await validator.validate(body);
+    const normalizedEmail = normalizeEmail(output.email);
 
-    const existing = await User.findOne({ email: output.email });
+    const existing = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
     if (existing) {
       return NextResponse.json(
         { success: false, message: "Email is already registered." },
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
 
     const salt = bcrypt.genSaltSync(10);
     output.password = bcrypt.hashSync(output.password, salt);
-    const newUser = await User.create(output);
+    const newUser = await User.create({ ...output, email: normalizedEmail });
 
     const token = signMobileToken({
       id: String(newUser._id),

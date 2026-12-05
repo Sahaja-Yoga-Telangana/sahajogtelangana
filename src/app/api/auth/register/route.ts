@@ -6,6 +6,7 @@ import vine, { errors } from "@vinejs/vine";
 import ErrorReporter from "@/validator/ErrorReporter";
 import bcrypt from "bcryptjs";
 export const dynamic = "force-dynamic";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 interface UserPayload {
   name: string;
@@ -21,8 +22,9 @@ export async function POST(request: NextRequest) {
     vine.errorReporter = () => new ErrorReporter();
     const validator = vine.compile(registerSchema);
     const output = await validator.validate(body);
+    const normalizedEmail = normalizeEmail(output.email);
     try {
-      const user = await User.findOne({ email: output.email });
+      const user = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
       if (user) {
         return NextResponse.json(
           {
@@ -37,7 +39,7 @@ export async function POST(request: NextRequest) {
         // * To Hash the password
         const salt = bcrypt.genSaltSync(10);
         output.password = bcrypt.hashSync(output.password, salt);
-        await User.create(output);
+        await User.create({ ...output, email: normalizedEmail });
         return NextResponse.json(
           { status: 200, msg: "User Created successfully!" },
           { status: 200 }

@@ -6,6 +6,7 @@ import { AuthOptions, ISODateString, User } from "next-auth";
 import { User as UserModel } from "@/models/User";
 import { JWT } from "next-auth/jwt";
 import bcrypt from "bcryptjs";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 export type CustomSession = {
   user?: CustomUser;
@@ -32,13 +33,20 @@ export const authOptions: AuthOptions = {
     async signIn({ user, account, profile, email, credentials }) {
       await connect();
       try {
-        const findUser = await UserModel.findOne({ email: user.email });
+        const normalizedEmail = normalizeEmail(user.email);
+        if (!normalizedEmail) return false;
+
+        const findUser = await UserModel.findOne({ email: exactEmailMatch(normalizedEmail) });
         if (findUser) {
+          if (findUser.email !== normalizedEmail) {
+            findUser.email = normalizedEmail;
+            await findUser.save().catch(() => {});
+          }
           return true;
         }
-        const name = user.name || user.email?.split("@")[0] || "User";
+        const name = user.name || normalizedEmail.split("@")[0] || "User";
         await UserModel.create({
-          email: user.email,
+          email: normalizedEmail,
           name: name.length < 2 ? `${name} User` : name,
           role: "User",
         });
@@ -49,19 +57,63 @@ export const authOptions: AuthOptions = {
       }
     },
 
-    async jwt({ token, user }: { token: JWT; user: CustomUser }) {
+    async jwt({ token, user, trigger }: { token: JWT; user?: CustomUser; trigger?: string }) {
       if (user) {
         await connect();
-        const dbUser = await UserModel.findOne({ email: user.email });
+        const normalizedEmail = normalizeEmail(user.email);
+        const dbUser = normalizedEmail
+          ? ((await UserModel.findOne(
+              { email: exactEmailMatch(normalizedEmail) },
+              { _id: 1, role: 1, name: 1, email: 1 }
+            ).lean()) as any)
+          : null;
 
         if (dbUser) {
           user.role = dbUser.role || "User";
           user.id = String(dbUser._id);
+          user.email = dbUser.email || normalizedEmail;
+          user.name = dbUser.name || user.name;
         } else {
+          console.warn("[nextauth][jwt] User missing in DB during sign-in, defaulting role to User:", normalizedEmail);
           user.role = "User";
+          user.email = normalizedEmail || user.email;
         }
 
         token.user = user;
+        (token as any).roleCheckedAt = Date.now();
+      } else {
+        const ROLE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+        const lastChecked = Number((token as any).roleCheckedAt || 0);
+        const shouldRefresh =
+          trigger === "update" ||
+          !lastChecked ||
+          Date.now() - lastChecked >= ROLE_CHECK_INTERVAL_MS;
+
+        const tokenUser = (token.user || {}) as CustomUser;
+        const normalizedEmail = normalizeEmail(tokenUser.email || token.email);
+        if (shouldRefresh && normalizedEmail) {
+          try {
+            await connect();
+            const dbUser = (await UserModel.findOne(
+              { email: exactEmailMatch(normalizedEmail) },
+              { _id: 1, role: 1, name: 1, email: 1 }
+            ).lean()) as any;
+            if (dbUser) {
+              token.user = {
+                ...tokenUser,
+                id: String(dbUser._id),
+                email: dbUser.email || normalizedEmail,
+                name: dbUser.name || tokenUser.name,
+                role: dbUser.role || "User",
+              };
+            } else if (trigger === "update") {
+              console.warn("[nextauth][jwt] Refresh skipped; user missing in DB:", normalizedEmail);
+            }
+            (token as any).roleCheckedAt = Date.now();
+          } catch (error) {
+            console.error("[nextauth][jwt] Failed to refresh role from DB:", error);
+          }
+        }
       }
       return token;
     },
@@ -101,8 +153,10 @@ export const authOptions: AuthOptions = {
 
       async authorize(credentials, req) {
         // * Connect to the MongoDb
-        connect();
-        const user = await UserModel.findOne({ email: credentials?.email });
+        await connect();
+        const normalizedEmail = normalizeEmail(credentials?.email);
+        if (!normalizedEmail) return null;
+        const user = await UserModel.findOne({ email: exactEmailMatch(normalizedEmail) });
         if (user) {
           // Check password if it exists (for credential provider)
           if (credentials?.password && user.password) {

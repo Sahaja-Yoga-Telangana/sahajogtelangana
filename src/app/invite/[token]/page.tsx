@@ -21,7 +21,7 @@ type InviteInfo = {
 
 export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
-  const { data: session, status: authStatus } = useSession();
+  const { data: session, status: authStatus, update } = useSession();
   const router = useRouter();
   const [pageState, setPageState] = useState<InviteStatus>('loading');
   const [errorMsg, setErrorMsg] = useState('');
@@ -97,6 +97,7 @@ export default function InvitePage() {
       });
       const data = await res.json();
       if (res.ok) {
+        await update?.();
         setPageState('success');
       } else {
         setErrorMsg(data.error || 'Something went wrong.');

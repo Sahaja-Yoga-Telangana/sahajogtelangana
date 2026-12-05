@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
 import { EventRequest } from "@/models/EventRequest";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getSessionFromRequest, normalizeEmail } from "@/lib/auth";
 import { sendAdminNotification } from "@/config/mail";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 
     const eventRequest = await EventRequest.create({
       name: session.name || "",
-      email: session.email,
+      email: normalizeEmail(session.email),
       eventName,
       description: description || "",
       eventType: eventType || "",

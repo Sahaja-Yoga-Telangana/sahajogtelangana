@@ -52,9 +52,10 @@ describe('User Registration API Integration Tests', () => {
     });
 
     const response = await POST(req);
-    const json = await response.json();
+    expect(response).toBeDefined();
+    const json = await response!.json();
 
-    expect(response.status).toBe(200);
+    expect(response!.status).toBe(200);
     expect(json.status).toBe(200);
     expect(json.msg).toBe('User Created successfully!');
 
@@ -91,10 +92,11 @@ describe('User Registration API Integration Tests', () => {
     });
 
     const response = await POST(req);
-    const json = await response.json();
+    expect(response).toBeDefined();
+    const json = await response!.json();
 
     // Since the API returns status 200 with error details in the JSON body
-    expect(response.status).toBe(200);
+    expect(response!.status).toBe(200);
     expect(json.status).toBe(400);
     expect(json.errors.email).toBe('Email is already used.');
   });

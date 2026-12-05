@@ -6,6 +6,7 @@ import LocaleProvider from './provider/localeProvider'
 import ThemeProvider from './provider/themeProvider'
 import Navbar from '@/components/NavBar'
 import Footer from '@/components/Footer'
+import AppBottomNav from '@/components/AppBottomNav'
 import { Toaster } from 'react-hot-toast'
 import { defaultMetadata } from '@/lib/seo'
 import { Analytics } from "@vercel/analytics/react"
@@ -55,12 +56,13 @@ export default function RootLayout({
                 <Navbar />
               </header>
 
-              <main className="flex-grow">
+              <main className="flex-grow pb-24 lg:pb-0">
                 {children}
                 <Analytics />
               </main>
 
               <Footer />
+              <AppBottomNav />
             </div>
           </NextAuthSessionProvider>
         </LocaleProvider>
