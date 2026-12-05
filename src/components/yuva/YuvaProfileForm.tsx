@@ -37,6 +37,7 @@ const EMPTY_FORM: OwnerYuvaProfile = {
   ageGroup: '',
   studyingOrProfession: '',
   educationOrInstitution: '',
+  center: '',
   skills: [],
   hobbies: [],
   languages: [],
@@ -286,6 +287,21 @@ export default function YuvaProfileForm() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-sm font-semibold text-[color:var(--ink)]">
+                    Sahaja Yoga center
+                  </label>
+                  <input
+                    className="admin-input !py-2.5 text-sm"
+                    value={form.center}
+                    maxLength={YUVA_LIMITS.center}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, center: e.target.value }))
+                    }
+                    placeholder="e.g. Banjara Hills Center, Secunderabad"
+                  />
                 </div>
               </div>
             </section>

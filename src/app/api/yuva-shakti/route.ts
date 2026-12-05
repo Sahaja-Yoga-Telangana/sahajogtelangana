@@ -31,8 +31,21 @@ export async function GET(request: NextRequest) {
   const city = String(sp.get("city") || "").trim().slice(0, 80);
   const skill = String(sp.get("skill") || "").trim().slice(0, 60);
   const language = String(sp.get("language") || "").trim().slice(0, 60);
+  const searchOnly = sp.get("searchOnly") === "1" || sp.get("searchOnly") === "true";
   const page = Math.max(1, Number.parseInt(sp.get("page") || "1", 10) || 1);
   const limit = Math.min(50, Math.max(1, Number.parseInt(sp.get("limit") || "18", 10) || 18));
+
+  if (searchOnly && !q && !city && !skill && !language) {
+    return NextResponse.json({
+      status: 200,
+      items: [],
+      total: 0,
+      page,
+      limit,
+      hasMore: false,
+      searchRequired: true,
+    });
+  }
 
   const basePublicFilter: Record<string, any> = {
     isPublic: true,
@@ -61,8 +74,12 @@ export async function GET(request: NextRequest) {
       { username: pattern },
       { city: pattern },
       { state: pattern },
+      { center: pattern },
+      { educationOrInstitution: pattern },
       { studyingOrProfession: pattern },
       { skills: pattern },
+      { hobbies: pattern },
+      { languages: pattern },
     ];
   }
 

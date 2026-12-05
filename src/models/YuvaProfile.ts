@@ -55,6 +55,13 @@ const yuvaProfileSchema = new Schema(
       maxlength: 120,
       default: "",
     },
+    center: {
+      type: Schema.Types.String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+      index: true,
+    },
     skills: {
       type: [Schema.Types.String],
       default: [],

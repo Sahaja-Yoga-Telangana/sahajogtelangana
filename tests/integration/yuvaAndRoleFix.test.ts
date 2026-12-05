@@ -260,4 +260,203 @@ describe('Yuva Shakti API privacy, safeguards & moderation', () => {
     );
     expect(afterModDetail.status).toBe(404);
   });
+
+  it('supports searchOnly empty-by-default, searches by degree/center/hobby, and enforces mentorship request privacy', async () => {
+    const mentorUser = await User.create({
+      name: 'Arjun Rao',
+      email: 'arjun.mentor@example.com',
+      phone: '9876543210',
+      role: 'Volunteer',
+      city: 'Hyderabad',
+    });
+    const menteeUser = await User.create({
+      name: 'Kavya Nair',
+      email: 'kavya.mentee@example.com',
+      phone: '9123456780',
+      role: 'User',
+      city: 'Hyderabad',
+    });
+
+    const { PUT } = await import('@/app/api/yuva-profile/route');
+    const { GET: getDir } = await import('@/app/api/yuva-shakti/route');
+    const { GET: getMentorships, POST: createMentorship } = await import(
+      '@/app/api/mentorship-requests/route'
+    );
+    const { PATCH: respondMentorship } = await import(
+      '@/app/api/mentorship-requests/[id]/route'
+    );
+
+    mockSession = { id: String(mentorUser._id), email: 'arjun.mentor@example.com', name: 'Arjun Rao', role: 'Volunteer' };
+    const putMentor = await PUT(
+      new NextRequest('http://localhost:3000/api/yuva-profile', {
+        method: 'PUT',
+        body: JSON.stringify({
+          fullName: 'Arjun Rao',
+          username: 'arjun.r',
+          city: 'Hyderabad',
+          center: 'Banjara Hills Center',
+          ageGroup: '25-30',
+          studyingOrProfession: 'Software Engineer',
+          educationOrInstitution: 'BTech CSE, JNTU',
+          skills: ['Tech / IT', 'Tabla'],
+          hobbies: ['Classical music'],
+          languages: ['Telugu', 'English'],
+          isPublic: true,
+        }),
+      })
+    );
+    expect(putMentor.status).toBe(200);
+    expect((await putMentor.json()).profile.center).toBe('Banjara Hills Center');
+
+    // Mentee logs in
+    mockSession = { id: String(menteeUser._id), email: 'kavya.mentee@example.com', name: 'Kavya Nair', role: 'User' };
+
+    // searchOnly=1 with no query returns empty list
+    const emptySearchRes = await getDir(
+      new NextRequest('http://localhost:3000/api/yuva-shakti?searchOnly=1')
+    );
+    const emptySearchJson = await emptySearchRes.json();
+    expect(emptySearchRes.status).toBe(200);
+    expect(emptySearchJson.items).toHaveLength(0);
+    expect(emptySearchJson.searchRequired).toBe(true);
+
+    // Searching by degree ("BTech") and center ("Banjara") finds mentor
+    const btechRes = await getDir(
+      new NextRequest('http://localhost:3000/api/yuva-shakti?searchOnly=1&q=BTech')
+    );
+    expect((await btechRes.json()).items.map((x: any) => x.username)).toEqual(['arjun.r']);
+
+    const centerRes = await getDir(
+      new NextRequest('http://localhost:3000/api/yuva-shakti?searchOnly=1&q=Banjara')
+    );
+    expect((await centerRes.json()).items.map((x: any) => x.username)).toEqual(['arjun.r']);
+
+    // Cannot request self
+    mockSession = { id: String(mentorUser._id), email: 'arjun.mentor@example.com', name: 'Arjun Rao', role: 'Volunteer' };
+    const selfReqRes = await createMentorship(
+      new NextRequest('http://localhost:3000/api/mentorship-requests', {
+        method: 'POST',
+        body: JSON.stringify({ mentorUsername: 'arjun.r', topic: 'Tabla basics' }),
+      })
+    );
+    expect(selfReqRes.status).toBe(400);
+
+    // Mentee requests guidance
+    mockSession = { id: String(menteeUser._id), email: 'kavya.mentee@example.com', name: 'Kavya Nair', role: 'User' };
+    const createRes = await createMentorship(
+      new NextRequest('http://localhost:3000/api/mentorship-requests', {
+        method: 'POST',
+        body: JSON.stringify({
+          mentorUsername: 'arjun.r',
+          topic: 'Learning Tabla',
+          message: 'Looking for beginner rhythm guidance.',
+        }),
+      })
+    );
+    const createJson = await createRes.json();
+    expect(createRes.status).toBe(201);
+    const reqId = createJson.request.id;
+
+    // Duplicate pending request -> 409
+    const dupReqRes = await createMentorship(
+      new NextRequest('http://localhost:3000/api/mentorship-requests', {
+        method: 'POST',
+        body: JSON.stringify({ mentorUsername: 'arjun.r', topic: 'Another topic' }),
+      })
+    );
+    expect(dupReqRes.status).toBe(409);
+
+    // Before acceptance, sent request has NO sharedContact
+    const beforeList = await (
+      await getMentorships(new NextRequest('http://localhost:3000/api/mentorship-requests'))
+    ).json();
+    expect(beforeList.sent).toHaveLength(1);
+    expect(beforeList.sent[0].sharedContact).toBeNull();
+
+    // Mentee cannot accept their own request (403)
+    const unauthorizedAccept = await respondMentorship(
+      new NextRequest(`http://localhost:3000/api/mentorship-requests/${reqId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'accept', shareContact: true }),
+      }),
+      { params: { id: reqId } }
+    );
+    expect(unauthorizedAccept.status).toBe(403);
+
+    // Mentor accepts WITHOUT sharing contact first
+    mockSession = { id: String(mentorUser._id), email: 'arjun.mentor@example.com', name: 'Arjun Rao', role: 'Volunteer' };
+    const acceptNoContactRes = await respondMentorship(
+      new NextRequest(`http://localhost:3000/api/mentorship-requests/${reqId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          action: 'accept',
+          mentorNote: 'Happy to guide you after Sunday collective meditation.',
+          shareContact: false,
+        }),
+      }),
+      { params: { id: reqId } }
+    );
+    expect(acceptNoContactRes.status).toBe(200);
+
+    // Mentee checks -> status accepted, note present, sharedContact STILL null
+    mockSession = { id: String(menteeUser._id), email: 'kavya.mentee@example.com', name: 'Kavya Nair', role: 'User' };
+    const afterNoContactList = await (
+      await getMentorships(new NextRequest('http://localhost:3000/api/mentorship-requests'))
+    ).json();
+    expect(afterNoContactList.sent[0].status).toBe('accepted');
+    expect(afterNoContactList.sent[0].mentorNote).toContain('Sunday collective meditation');
+    expect(afterNoContactList.sent[0].sharedContact).toBeNull();
+
+    // Second request where mentor DOES opt in to share contact
+    const secondReqRes = await createMentorship(
+      new NextRequest('http://localhost:3000/api/mentorship-requests', {
+        method: 'POST',
+        body: JSON.stringify({ mentorUsername: 'arjun.r', topic: 'BTech career guidance' }),
+      })
+    );
+    expect(secondReqRes.status).toBe(201);
+    const secondReqId = (await secondReqRes.json()).request.id;
+
+    mockSession = { id: String(mentorUser._id), email: 'arjun.mentor@example.com', name: 'Arjun Rao', role: 'Volunteer' };
+    const acceptWithContactRes = await respondMentorship(
+      new NextRequest(`http://localhost:3000/api/mentorship-requests/${secondReqId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          action: 'accept',
+          mentorNote: 'Feel free to call after 6 PM.',
+          shareContact: true,
+        }),
+      }),
+      { params: { id: secondReqId } }
+    );
+    expect(acceptWithContactRes.status).toBe(200);
+
+    mockSession = { id: String(menteeUser._id), email: 'kavya.mentee@example.com', name: 'Kavya Nair', role: 'User' };
+    const afterWithContactList = await (
+      await getMentorships(new NextRequest('http://localhost:3000/api/mentorship-requests'))
+    ).json();
+    const sharedReq = afterWithContactList.sent.find((r: any) => r.id === secondReqId);
+    expect(sharedReq.sharedContact).toEqual({
+      email: 'arjun.mentor@example.com',
+      phone: '9876543210',
+    });
+
+    // Cancellation flow on a third request
+    const thirdReqRes = await createMentorship(
+      new NextRequest('http://localhost:3000/api/mentorship-requests', {
+        method: 'POST',
+        body: JSON.stringify({ mentorUsername: 'arjun.r', topic: 'Harmonium' }),
+      })
+    );
+    const thirdReqId = (await thirdReqRes.json()).request.id;
+    const cancelRes = await respondMentorship(
+      new NextRequest(`http://localhost:3000/api/mentorship-requests/${thirdReqId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'cancel' }),
+      }),
+      { params: { id: thirdReqId } }
+    );
+    expect(cancelRes.status).toBe(200);
+    expect((await cancelRes.json()).request.status).toBe('cancelled');
+  });
 });

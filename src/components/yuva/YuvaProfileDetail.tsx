@@ -95,6 +95,12 @@ export default function YuvaProfileDetail({
           {profile.ageGroup ? <span>· {profile.ageGroup}</span> : null}
         </p>
 
+        {profile.center ? (
+          <p className="mt-1 text-xs font-medium text-[color:var(--primary-600)]">
+            Center: {profile.center}
+          </p>
+        ) : null}
+
         {profile.studyingOrProfession || profile.educationOrInstitution ? (
           <p className="mt-2 text-sm text-[color:var(--ink)]">
             {[profile.studyingOrProfession, profile.educationOrInstitution]

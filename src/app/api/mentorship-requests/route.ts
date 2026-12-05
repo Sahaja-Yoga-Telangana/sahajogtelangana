@@ -1,0 +1,290 @@
+import { NextRequest, NextResponse } from "next/server";
+import { connect } from "@/database/mongo.config";
+import { getSessionFromRequest } from "@/lib/auth";
+import { enforceJourneyRateLimit } from "@/lib/journeySecurity";
+import { MentorshipRequest } from "@/models/MentorshipRequest";
+import { User } from "@/models/User";
+import { YuvaProfile } from "@/models/YuvaProfile";
+import { YUVA_LIMITS, normalizeUsername, sanitizeAvatarUrl } from "@/lib/yuva";
+
+export const dynamic = "force-dynamic";
+
+type CounterpartSummary = {
+  fullName: string;
+  username: string;
+  avatarUrl: string;
+  city: string;
+  state: string;
+  center: string;
+  studyingOrProfession: string;
+  educationOrInstitution: string;
+  skills: string[];
+};
+
+function buildCounterpartSummary(
+  profile: any | undefined,
+  user: any | undefined,
+  fallbackUsername = ""
+): CounterpartSummary {
+  return {
+    fullName: profile?.fullName || user?.name || fallbackUsername || "Yuva Shakti",
+    username: profile?.isPublic ? profile.username || fallbackUsername : fallbackUsername,
+    avatarUrl: sanitizeAvatarUrl(profile?.avatarUrl || user?.avtar || ""),
+    city: profile?.city || user?.city || "",
+    state: profile?.state || "",
+    center: profile?.center || user?.centerInterest || "",
+    studyingOrProfession: profile?.studyingOrProfession || "",
+    educationOrInstitution: profile?.educationOrInstitution || "",
+    skills: Array.isArray(profile?.skills) ? profile.skills : [],
+  };
+}
+
+export async function GET(request: NextRequest) {
+  await connect();
+
+  const session = await getSessionFromRequest(request);
+  if (!session?.id) {
+    return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+
+  const [incomingDocs, sentDocs] = await Promise.all([
+    MentorshipRequest.find({ mentorId: session.id })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean(),
+    MentorshipRequest.find({ requesterId: session.id })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean(),
+  ]);
+
+  const incomingRequesterIds = incomingDocs.map((d: any) => String(d.requesterId));
+  const sentMentorIds = sentDocs.map((d: any) => String(d.mentorId));
+  const allUserIds = Array.from(new Set([...incomingRequesterIds, ...sentMentorIds]));
+
+  const sharedContactMentorIds = Array.from(
+    new Set(
+      sentDocs
+        .filter((d: any) => d.status === "accepted" && d.shareContact === true)
+        .map((d: any) => String(d.mentorId))
+    )
+  );
+
+  const [profiles, users, sharedUsers] = await Promise.all([
+    allUserIds.length
+      ? YuvaProfile.find(
+          { userId: { $in: allUserIds } },
+          {
+            userId: 1,
+            fullName: 1,
+            username: 1,
+            avatarUrl: 1,
+            city: 1,
+            state: 1,
+            center: 1,
+            studyingOrProfession: 1,
+            educationOrInstitution: 1,
+            skills: 1,
+            isPublic: 1,
+          }
+        ).lean()
+      : [],
+    allUserIds.length
+      ? User.find(
+          { _id: { $in: allUserIds } },
+          { name: 1, city: 1, avtar: 1, centerInterest: 1 }
+        ).lean()
+      : [],
+    sharedContactMentorIds.length
+      ? User.find(
+          { _id: { $in: sharedContactMentorIds } },
+          { email: 1, phone: 1 }
+        ).lean()
+      : [],
+  ]);
+
+  const profileMap = new Map<string, any>();
+  for (const p of profiles as any[]) {
+    profileMap.set(String(p.userId), p);
+  }
+  const userMap = new Map<string, any>();
+  for (const u of users as any[]) {
+    userMap.set(String(u._id), u);
+  }
+  const sharedContactMap = new Map<string, { email: string; phone: string }>();
+  for (const u of sharedUsers as any[]) {
+    sharedContactMap.set(String(u._id), {
+      email: String(u.email || "").trim(),
+      phone: String(u.phone || "").trim(),
+    });
+  }
+
+  const incoming = incomingDocs.map((doc: any) => {
+    const uid = String(doc.requesterId);
+    return {
+      id: String(doc._id),
+      role: "mentor" as const,
+      status: doc.status,
+      topic: doc.topic,
+      message: doc.message || "",
+      mentorNote: doc.mentorNote || "",
+      shareContact: Boolean(doc.shareContact),
+      createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : undefined,
+      respondedAt: doc.respondedAt ? new Date(doc.respondedAt).toISOString() : undefined,
+      counterpart: buildCounterpartSummary(profileMap.get(uid), userMap.get(uid)),
+    };
+  });
+
+  const sent = sentDocs.map((doc: any) => {
+    const uid = String(doc.mentorId);
+    const canReveal = doc.status === "accepted" && doc.shareContact === true;
+    const contact = canReveal ? sharedContactMap.get(uid) || null : null;
+    return {
+      id: String(doc._id),
+      role: "mentee" as const,
+      mentorUsername: doc.mentorUsername,
+      status: doc.status,
+      topic: doc.topic,
+      message: doc.message || "",
+      mentorNote: doc.mentorNote || "",
+      shareContact: Boolean(doc.shareContact),
+      sharedContact: contact,
+      createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : undefined,
+      respondedAt: doc.respondedAt ? new Date(doc.respondedAt).toISOString() : undefined,
+      counterpart: buildCounterpartSummary(
+        profileMap.get(uid),
+        userMap.get(uid),
+        doc.mentorUsername
+      ),
+    };
+  });
+
+  const pendingIncomingCount = incoming.filter((r) => r.status === "pending").length;
+
+  return NextResponse.json(
+    {
+      status: 200,
+      incoming,
+      sent,
+      pendingIncomingCount,
+    },
+    { status: 200 }
+  );
+}
+
+export async function POST(request: NextRequest) {
+  await connect();
+
+  const session = await getSessionFromRequest(request);
+  if (!session?.id) {
+    return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+
+  const rateLimit = await enforceJourneyRateLimit({
+    request,
+    routeKey: "mentorship:request",
+    windowMs: 60 * 60 * 1000,
+    maxRequests: 10,
+    extraFingerprintParts: [session.id],
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { status: rateLimit.status, message: rateLimit.message },
+      { status: rateLimit.status }
+    );
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const mentorUsername = normalizeUsername(body.mentorUsername);
+  const topic = String(body.topic || "").trim().slice(0, YUVA_LIMITS.mentorshipTopic);
+  const message = String(body.message || "").trim().slice(0, YUVA_LIMITS.mentorshipMessage);
+
+  if (!mentorUsername) {
+    return NextResponse.json({ message: "Mentor username is required." }, { status: 400 });
+  }
+  if (topic.length < 2) {
+    return NextResponse.json(
+      { message: "Please enter what you would like guidance on (at least 2 characters)." },
+      { status: 400 }
+    );
+  }
+
+  const mentorProfile = (await YuvaProfile.findOne(
+    {
+      username: mentorUsername,
+      isPublic: true,
+      isModeratedHidden: { $ne: true },
+      ageGroup: { $ne: "13-17" },
+    },
+    { userId: 1, username: 1, fullName: 1 }
+  ).lean()) as any;
+
+  if (!mentorProfile) {
+    return NextResponse.json(
+      { message: "Yuva Shakti mentor not found or unavailable." },
+      { status: 404 }
+    );
+  }
+
+  if (String(mentorProfile.userId) === String(session.id)) {
+    return NextResponse.json(
+      { message: "You cannot send a guidance request to yourself." },
+      { status: 400 }
+    );
+  }
+
+  const existingPending = await MentorshipRequest.findOne(
+    {
+      requesterId: session.id,
+      mentorId: mentorProfile.userId,
+      status: "pending",
+    },
+    { _id: 1 }
+  ).lean();
+
+  if (existingPending) {
+    return NextResponse.json(
+      { message: "You already have a pending request with this mentor." },
+      { status: 409 }
+    );
+  }
+
+  try {
+    const created = await MentorshipRequest.create({
+      requesterId: session.id,
+      mentorId: mentorProfile.userId,
+      mentorUsername: mentorProfile.username,
+      topic,
+      message,
+      status: "pending",
+    });
+
+    return NextResponse.json(
+      {
+        status: 201,
+        message: "Guidance request sent. Jai Shri Mataji.",
+        request: {
+          id: String(created._id),
+          mentorUsername: created.mentorUsername,
+          topic: created.topic,
+          message: created.message,
+          status: created.status,
+          createdAt: created.createdAt.toISOString(),
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        { message: "You already have a pending request with this mentor." },
+        { status: 409 }
+      );
+    }
+    console.error("Failed to create MentorshipRequest:", error);
+    return NextResponse.json(
+      { message: "Couldn't send your request right now. Please try again." },
+      { status: 500 }
+    );
+  }
+}

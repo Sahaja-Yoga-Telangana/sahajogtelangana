@@ -53,7 +53,11 @@ export const YUVA_LIMITS = {
   fullName: 80,
   studyingOrProfession: 100,
   educationOrInstitution: 120,
+  center: 100,
   searchQuery: 50,
+  mentorshipTopic: 80,
+  mentorshipMessage: 300,
+  mentorshipNote: 300,
 } as const;
 
 /**
@@ -61,7 +65,7 @@ export const YUVA_LIMITS = {
  * Never includes email, phone, userId, moderationNote, or internal fields.
  */
 export const YUVA_PUBLIC_SELECT =
-  "fullName username avatarUrl city state ageGroup studyingOrProfession educationOrInstitution skills hobbies languages bio updatedAt -_id";
+  "fullName username avatarUrl city state ageGroup studyingOrProfession educationOrInstitution center skills hobbies languages bio updatedAt -_id";
 
 export type PublicYuvaProfile = {
   fullName: string;
@@ -72,6 +76,7 @@ export type PublicYuvaProfile = {
   ageGroup: string;
   studyingOrProfession: string;
   educationOrInstitution: string;
+  center: string;
   skills: string[];
   hobbies: string[];
   languages: string[];

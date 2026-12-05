@@ -37,6 +37,7 @@ export default function YuvaDirectory() {
   }, [searchInput]);
 
   const queryParams = new URLSearchParams();
+  queryParams.set('searchOnly', '1');
   if (debouncedQ) queryParams.set('q', debouncedQ);
   if (city) queryParams.set('city', city);
   if (skill) queryParams.set('skill', skill);
@@ -118,7 +119,7 @@ export default function YuvaDirectory() {
           Find Yuva Shakti
         </h1>
         <p className="mt-1 text-sm text-[color:var(--muted)]">
-          Discover yuvas by city, skill and language.
+          Search by skill, degree, center, city or language to seek guidance.
         </p>
 
         {/* Sticky search & filters */}
@@ -133,7 +134,7 @@ export default function YuvaDirectory() {
               value={searchInput}
               maxLength={YUVA_LIMITS.searchQuery}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search name, skill or city"
+              placeholder="Search Tabla, BTech, center or city"
               className="admin-input !rounded-full !py-2.5 !pl-11 pr-4 text-sm"
             />
           </div>
@@ -260,6 +261,31 @@ export default function YuvaDirectory() {
             >
               Try again
             </button>
+          </div>
+        ) : !hasFilters ? (
+          <div className="rounded-[32px] border border-[color:var(--border)] bg-[color:var(--surface)] p-8 text-center shadow-sm">
+            <p className="text-lg font-bold text-[color:var(--ink)]">
+              Search to find a Yuva Shakti mentor
+            </p>
+            <p className="mt-1 text-xs text-[color:var(--muted)]">
+              Profiles are hidden by default. Search a skill, hobby, degree (e.g. BTech), or center.
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {['Tabla', 'Harmonium', 'BTech', 'Tech / IT', 'Singing', 'Event seva'].map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  onClick={() => {
+                    setSearchInput(topic);
+                    setDebouncedQ(topic);
+                    setPage(1);
+                  }}
+                  className="rounded-full border border-[color:var(--border)] bg-[color:var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-[32px] border border-[color:var(--border)] bg-[color:var(--surface)] p-8 text-center shadow-sm">

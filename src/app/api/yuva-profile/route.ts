@@ -27,6 +27,7 @@ function serializeOwnerProfile(doc: any, fallbackUser?: any) {
     ageGroup: doc?.ageGroup || "",
     studyingOrProfession: doc?.studyingOrProfession || "",
     educationOrInstitution: doc?.educationOrInstitution || "",
+    center: doc?.center || fallbackUser?.centerInterest || "",
     skills,
     hobbies: Array.isArray(doc?.hobbies) ? doc.hobbies : [],
     languages: Array.isArray(doc?.languages) ? doc.languages : [],
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
 
   const [profile, user] = await Promise.all([
     YuvaProfile.findOne({ userId: session.id }).lean(),
-    User.findById(session.id, { name: 1, city: 1, avtar: 1 }).lean(),
+    User.findById(session.id, { name: 1, city: 1, avtar: 1, centerInterest: 1 }).lean(),
   ]);
 
   return NextResponse.json(
@@ -121,6 +122,7 @@ export async function PUT(request: NextRequest) {
   const educationOrInstitution = String(body.educationOrInstitution || "")
     .trim()
     .slice(0, YUVA_LIMITS.educationOrInstitution);
+  const center = String(body.center || "").trim().slice(0, YUVA_LIMITS.center);
   const bio = String(body.bio || "").trim().slice(0, YUVA_LIMITS.bio);
   const avatarUrl = sanitizeAvatarUrl(body.avatarUrl);
 
@@ -142,6 +144,7 @@ export async function PUT(request: NextRequest) {
     ageGroup,
     studyingOrProfession,
     educationOrInstitution,
+    center,
     skills,
     hobbies,
     languages,

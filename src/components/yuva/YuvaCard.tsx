@@ -32,6 +32,7 @@ export default function YuvaCard({
   const skills = (profile.skills || []).slice(0, 3);
   const languages = (profile.languages || []).slice(0, 2);
   const locationText = profile.city || 'City not added';
+  const centerSubtitle = profile.center ? ` · ${profile.center}` : '';
   const roleSubtitle = profile.studyingOrProfession ? ` · ${profile.studyingOrProfession}` : '';
 
   const content = (
@@ -46,9 +47,15 @@ export default function YuvaCard({
             <FiMapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
               {locationText}
+              {centerSubtitle}
               {roleSubtitle}
             </span>
           </p>
+          {profile.educationOrInstitution ? (
+            <p className="mt-0.5 truncate text-xs text-[color:var(--muted)]">
+              {profile.educationOrInstitution}
+            </p>
+          ) : null}
         </div>
       </div>
 
