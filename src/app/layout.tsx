@@ -1,6 +1,5 @@
 import './globals.css'
 import type { Metadata } from 'next'
-import { Fraunces, Noto_Sans_Telugu, Ysabeau } from 'next/font/google'
 import NextAuthSessionProvider from './provider/sessionProvider'
 import LocaleProvider from './provider/localeProvider'
 import ThemeProvider from './provider/themeProvider'
@@ -13,26 +12,6 @@ import { Analytics } from "@vercel/analytics/react"
 import ClientExitIntentNote from '@/components/ClientExitIntentNote'
 import { getRequestLocale } from '@/lib/serverLocale'
 
-const ysabeau = Ysabeau({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const notoSansTelugu = Noto_Sans_Telugu({
-  subsets: ['telugu'],
-  variable: '--font-telugu',
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-});
-
 export const metadata: Metadata = defaultMetadata();
 
 export default function RootLayout({
@@ -43,7 +22,16 @@ export default function RootLayout({
   const locale = getRequestLocale();
 
   return (
-    <html lang={locale} className={`${ysabeau.variable} ${fraunces.variable} ${notoSansTelugu.variable}`}>
+    <html lang={locale}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Ysabeau:wght@300;400;500;600;700&display=swap"
+        />
+      </head>
       <body className="font-sans bg-[color:var(--bg)] text-[color:var(--ink)]">
         <ThemeProvider>
         <LocaleProvider initialLocale={locale}>
