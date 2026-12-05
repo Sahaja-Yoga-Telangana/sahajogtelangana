@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getYuvaActor } from "@/lib/yuvaAccess";
 import { enforceJourneyRateLimit } from "@/lib/journeySecurity";
 import { YuvaProfile } from "@/models/YuvaProfile";
 import { YUVA_LIMITS, YUVA_PUBLIC_SELECT, escapeRegex } from "@/lib/yuva";
@@ -10,9 +10,15 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   await connect();
 
-  const session = await getSessionFromRequest(request);
-  if (!session?.id) {
+  const actor = await getYuvaActor(request);
+  if (!actor) {
     return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+  if (!actor.allowed) {
+    return NextResponse.json(
+      { message: "Yuva Shakti approval is required to browse or connect with mentors." },
+      { status: 403 }
+    );
   }
 
   const rateLimit = await enforceJourneyRateLimit({
@@ -20,7 +26,7 @@ export async function GET(request: NextRequest) {
     routeKey: "yuva-directory",
     windowMs: 60 * 1000,
     maxRequests: 60,
-    extraFingerprintParts: [session.id],
+    extraFingerprintParts: [actor.id],
   });
   if (!rateLimit.allowed) {
     return NextResponse.json({ message: rateLimit.message }, { status: 429 });

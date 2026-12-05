@@ -1,0 +1,260 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { NextRequest } from 'next/server';
+import * as XLSX from 'xlsx';
+import { User } from '@/models/User';
+import { Event } from '@/models/Event';
+import { EventRequest } from '@/models/EventRequest';
+import { EventRegistration } from '@/models/EventRegistration';
+import { Seeker } from '@/models/Seeker';
+import { VolunteerProfile } from '@/models/VolunteerProfile';
+import { YUVA_APPLICATION_QUESTIONS } from '@/data/yuva-application';
+
+vi.mock('@/database/mongo.config', () => ({
+  connect: vi.fn(async () => mongoose.connection),
+}));
+
+vi.mock('@/config/mail', () => ({
+  sendAdminNotification: vi.fn(async () => true),
+}));
+
+let mockSession: any = null;
+let mockAdminSession: any = null;
+
+vi.mock('@/lib/auth', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/auth')>('@/lib/auth');
+  return {
+    ...actual,
+    getSessionFromRequest: vi.fn(async () => mockSession),
+    requireAdminSession: vi.fn(async () => mockAdminSession),
+    getRequiredSession: vi.fn(async () => (mockSession ? { user: mockSession } : mockAdminSession)),
+  };
+});
+
+let mongoServer: MongoMemoryServer;
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await mongoose.connect(mongoServer.getUri());
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongoServer.stop();
+});
+
+beforeEach(async () => {
+  mockSession = null;
+  mockAdminSession = null;
+  const cols = mongoose.connection.collections;
+  await Promise.all(Object.values(cols).map((col) => col.deleteMany({})));
+});
+
+describe('Yuva gating, open-ended applications, peer vouches, event seekers & Excel export', () => {
+  it('blocks non-Yuva users/volunteers (403) and grants independent isYuvaShakti via full application or peer vouch', async () => {
+    const dummyVolunteer = await User.create({
+      name: 'Vikram Volunteer',
+      email: 'vikram@example.com',
+      role: 'Volunteer',
+      city: 'Hyderabad',
+      isYuvaShakti: false,
+    });
+    const peerUser = await User.create({
+      name: 'Neha Seeker',
+      email: 'neha@example.com',
+      role: 'User',
+      city: 'Pune',
+      isYuvaShakti: false,
+    });
+
+    const { GET: getProfile } = await import('@/app/api/yuva-profile/route');
+    const { GET: getDir } = await import('@/app/api/yuva-shakti/route');
+    const { POST: submitApp } = await import('@/app/api/yuva-applications/route');
+    const { PATCH: reviewApp } = await import('@/app/api/auth/admin/yuva-applications/route');
+    const { POST: createInvite } = await import('@/app/api/yuva-invites/route');
+    const { POST: redeemInvite } = await import('@/app/api/yuva-invites/[token]/route');
+
+    mockSession = { id: String(dummyVolunteer._id), email: 'vikram@example.com', role: 'Volunteer' };
+    expect((await getProfile(new NextRequest('http://localhost:3000/api/yuva-profile'))).status).toBe(403);
+    expect((await getDir(new NextRequest('http://localhost:3000/api/yuva-shakti?searchOnly=1&q=Tabla'))).status).toBe(403);
+
+    // Partial/short answers rejected (400)
+    const partialRes = await submitApp(
+      new NextRequest('http://localhost:3000/api/yuva-applications', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Vikram Volunteer',
+          city: 'Hyderabad',
+          answers: { [YUVA_APPLICATION_QUESTIONS[0].id]: 'Too short' },
+        }),
+      })
+    );
+    expect(partialRes.status).toBe(400);
+
+    // Full thoughtful answers accepted
+    const fullAnswers: Record<string, string> = {};
+    for (const q of YUVA_APPLICATION_QUESTIONS) {
+      fullAnswers[q.id] = 'Participating in weekly programs, supporting arrangements and learning Sahaja Yoga daily.';
+    }
+    const submitRes = await submitApp(
+      new NextRequest('http://localhost:3000/api/yuva-applications', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Vikram Volunteer',
+          city: 'Hyderabad',
+          center: 'Madhapur Center',
+          whatsappNumber: '+91 9876543211',
+          answers: fullAnswers,
+        }),
+      })
+    );
+    expect(submitRes.status).toBe(201);
+    const appId = (await submitRes.json()).application.id;
+
+    // Admin approves application -> grants isYuvaShakti independently
+    mockAdminSession = { user: { id: 'admin1', email: 'admin@example.com', role: 'Admin' } };
+    const approveRes = await reviewApp(
+      new NextRequest('http://localhost:3000/api/auth/admin/yuva-applications', {
+        method: 'PATCH',
+        body: JSON.stringify({ applicationId: appId, action: 'approve' }),
+      })
+    );
+    expect(approveRes.status).toBe(200);
+
+    // Vikram can now access Yuva profile & create a vouch code for Neha
+    expect((await getProfile(new NextRequest('http://localhost:3000/api/yuva-profile'))).status).toBe(200);
+    const inviteRes = await createInvite(
+      new NextRequest('http://localhost:3000/api/yuva-invites', { method: 'POST' })
+    );
+    expect(inviteRes.status).toBe(201);
+    const { vouchCode } = await inviteRes.json();
+
+    // Neha redeems vouch code -> gets isYuvaShakti=true while role stays 'User' (NOT Volunteer!)
+    mockSession = { id: String(peerUser._id), email: 'neha@example.com', role: 'User' };
+    const redeemRes = await redeemInvite(
+      new NextRequest(`http://localhost:3000/api/yuva-invites/${vouchCode}`, { method: 'POST' }),
+      { params: { token: vouchCode } }
+    );
+    expect(redeemRes.status).toBe(200);
+
+    const updatedNeha = (await User.findById(peerUser._id).lean()) as any;
+    expect(updatedNeha.isYuvaShakti).toBe(true);
+    expect(updatedNeha.role).toBe('User');
+  });
+
+  it('claims event-specific seekers and lets event requester download Excel export of seekers + registrations', async () => {
+    const volUser = await User.create({
+      name: 'Priya Volunteer',
+      email: 'priya.vol@example.com',
+      role: 'Volunteer',
+      city: 'Hyderabad',
+    });
+    await VolunteerProfile.create({
+      name: 'Priya Volunteer',
+      email: 'priya.vol@example.com',
+      phone: '9000000001',
+      city: 'Hyderabad',
+      gender: 'Female',
+      roles: ['Follow-up'],
+      isActive: true,
+    });
+
+    const requester = await User.create({
+      name: 'Suresh Organizer',
+      email: 'suresh.org@gmail.com',
+      role: 'User',
+      city: 'Hyderabad',
+    });
+    const stranger = await User.create({
+      name: 'Other User',
+      email: 'stranger@example.com',
+      role: 'User',
+      city: 'Hyderabad',
+    });
+
+    const event = await Event.create({
+      title: 'Hyderabad Public Program',
+      description: 'Citywide realization evening',
+      eventType: 'public_program',
+      date: new Date('2026-12-20T17:00:00Z'),
+      time: '6:00 PM',
+      location: 'Ravindra Bharathi, Hyderabad',
+      state: 'Telangana',
+      audience: 'seekers',
+    });
+
+    await EventRequest.create({
+      name: 'Suresh Organizer',
+      email: 'suresh.org@gmail.com',
+      eventName: 'Hyderabad Public Program',
+      description: 'Citywide realization evening',
+      proposedStartDate: new Date('2026-12-20T17:00:00Z'),
+      time: '6:00 PM',
+      location: 'Ravindra Bharathi, Hyderabad',
+      status: 'Approved',
+      approvedEventId: event._id,
+    });
+
+    await EventRegistration.create({
+      eventId: String(event._id),
+      eventTitle: event.title,
+      name: 'Anil Kumar',
+      email: 'anil@example.com',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      age: 26,
+      amountPaid: 0,
+    });
+
+    await Seeker.create([
+      { name: 'Seeker Hyd 1', phone: '9000000011', city: 'Hyderabad', addedBy: 'suresh.org@gmail.com', eventInterest: 'Hyderabad Public Program' },
+      { name: 'Seeker Hyd 2', phone: '9000000012', city: 'Hyderabad', addedBy: 'suresh.org@gmail.com', eventInterest: 'Hyderabad Public Program' },
+      { name: 'Seeker Other Event', phone: '9000000013', city: 'Hyderabad', addedBy: 'other@example.com', eventInterest: 'Warangal Music Workshop' },
+    ]);
+
+    // Volunteer fetches seekers ONLY for Hyderabad Public Program
+    const { GET: getFollowups, POST: claimFollowups } = await import('@/app/api/yogi-seeker-followups/route');
+    mockSession = { id: String(volUser._id), email: 'priya.vol@example.com', role: 'Volunteer' };
+
+    const listBefore = await (await getFollowups()).json();
+    expect(listBefore.availableEvents.map((e: any) => e.eventInterest)).toContain('Hyderabad Public Program');
+
+    const claimRes = await claimFollowups(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'POST',
+        body: JSON.stringify({ eventInterest: 'Hyderabad Public Program', count: 4 }),
+      })
+    );
+    const claimJson = await claimRes.json();
+    expect(claimRes.status).toBe(200);
+    expect(claimJson.claimed).toBe(2);
+    expect(claimJson.data.every((s: any) => s.eventInterest === 'Hyderabad Public Program')).toBe(true);
+
+    // Event export check: stranger blocked (403), requester allowed (200 .xlsx)
+    const { GET: exportEvent } = await import('@/app/api/events/[id]/export/route');
+    mockSession = { id: String(stranger._id), email: 'stranger@example.com', role: 'User' };
+    const forbiddenExport = await exportEvent(
+      new NextRequest(`http://localhost:3000/api/events/${event._id}/export`),
+      { params: { id: String(event._id) } }
+    );
+    expect(forbiddenExport.status).toBe(403);
+
+    mockSession = { id: String(requester._id), email: 'suresh.org@gmail.com', role: 'User' };
+    const okExport = await exportEvent(
+      new NextRequest(`http://localhost:3000/api/events/${event._id}/export`),
+      { params: { id: String(event._id) } }
+    );
+    expect(okExport.status).toBe(200);
+    expect(okExport.headers.get('content-type')).toContain('spreadsheetml.sheet');
+
+    const buf = Buffer.from(await okExport.arrayBuffer());
+    const wb = XLSX.read(buf, { type: 'buffer' });
+    expect(wb.SheetNames).toEqual(['Registrations', 'Seekers']);
+    const regs = XLSX.utils.sheet_to_json(wb.Sheets.Registrations) as any[];
+    const seekers = XLSX.utils.sheet_to_json(wb.Sheets.Seekers) as any[];
+    expect(regs.some((r) => r.Name === 'Anil Kumar')).toBe(true);
+    expect(seekers.some((s) => s.Name === 'Seeker Hyd 1')).toBe(true);
+    expect(seekers.some((s) => s.Name === 'Seeker Other Event')).toBe(false);
+  });
+});

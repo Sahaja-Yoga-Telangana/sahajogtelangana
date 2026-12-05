@@ -9,6 +9,7 @@ import {
   sanitizeEventInput,
   serializeEvent,
 } from "@/lib/eventAccess";
+import { canExportEventAttendees } from "@/lib/eventExport";
 export const dynamic = "force-dynamic";
 
 connect();
@@ -69,10 +70,15 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
       }
     }
 
+    const canExportAttendees = await canExportEventAttendees(actor, event);
+
     return NextResponse.json({
       status: 200,
       message: "Event fetched successfully",
-      data: serializeEvent(event),
+      data: {
+        ...serializeEvent(event),
+        canExportAttendees,
+      },
     }, { status: 200 });
   } catch (error) {
     console.error("Error fetching event:", error);

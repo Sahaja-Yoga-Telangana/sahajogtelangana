@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getYuvaActor } from "@/lib/yuvaAccess";
 import { MentorshipRequest } from "@/models/MentorshipRequest";
 import { YUVA_LIMITS } from "@/lib/yuva";
 
@@ -13,9 +13,15 @@ export async function PATCH(
 ) {
   await connect();
 
-  const session = await getSessionFromRequest(request);
-  if (!session?.id) {
+  const actor = await getYuvaActor(request);
+  if (!actor) {
     return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+  if (!actor.allowed) {
+    return NextResponse.json(
+      { message: "Yuva Shakti approval is required to respond to mentorship requests." },
+      { status: 403 }
+    );
   }
 
   const resolvedParams = await context.params;
@@ -43,7 +49,7 @@ export async function PATCH(
   }
 
   if (action === "cancel") {
-    if (String(doc.requesterId) !== String(session.id)) {
+    if (String(doc.requesterId) !== String(actor.id)) {
       return NextResponse.json(
         { message: "Only the requester can cancel this request." },
         { status: 403 }
@@ -67,8 +73,7 @@ export async function PATCH(
     );
   }
 
-  // accept or decline (mentor only)
-  if (String(doc.mentorId) !== String(session.id)) {
+  if (String(doc.mentorId) !== String(actor.id)) {
     return NextResponse.json(
       { message: "Only the mentor can respond to this request." },
       { status: 403 }
@@ -76,7 +81,13 @@ export async function PATCH(
   }
 
   const mentorNote = String(body.mentorNote || "").trim().slice(0, YUVA_LIMITS.mentorshipNote);
-  const shareContact = action === "accept" ? Boolean(body.shareContact) : false;
+  // Mutual contact details (email + WhatsApp) share upon acceptance by default unless explicitly opted out.
+  const shareContact =
+    action === "accept"
+      ? body.shareContact === undefined
+        ? true
+        : Boolean(body.shareContact)
+      : false;
 
   doc.status = action === "accept" ? "accepted" : "declined";
   doc.mentorNote = mentorNote;
@@ -89,7 +100,7 @@ export async function PATCH(
       status: 200,
       message:
         action === "accept"
-          ? "Request accepted. Thank you for guiding a fellow Yuva Shakti."
+          ? "Request accepted. You can now connect directly."
           : "Request declined.",
       request: {
         id: String(doc._id),

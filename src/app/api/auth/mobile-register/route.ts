@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
         email: newUser.email,
         name: newUser.name || "",
         role: newUser.role || "User",
+        isYuvaShakti: Boolean(newUser.isYuvaShakti),
       },
     });
   } catch (error) {

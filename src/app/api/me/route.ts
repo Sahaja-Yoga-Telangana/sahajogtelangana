@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
       centerInterest: user.centerInterest || "",
       eventInterest,
       role: user.role || "User",
+      isYuvaShakti: Boolean(user.isYuvaShakti),
     },
   }, { status: 200 });
 }

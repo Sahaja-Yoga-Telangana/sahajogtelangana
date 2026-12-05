@@ -8,7 +8,7 @@ export const YUVA_SKILLS_OPTIONS = [
   "Design",
   "Video",
   "Teaching",
-  "Event seva",
+  "Event Support",
   "Translation",
   "Photography",
   "Social media",
@@ -54,6 +54,7 @@ export const YUVA_LIMITS = {
   studyingOrProfession: 100,
   educationOrInstitution: 120,
   center: 100,
+  whatsappNumber: 20,
   searchQuery: 50,
   mentorshipTopic: 80,
   mentorshipMessage: 300,
@@ -85,9 +86,23 @@ export type PublicYuvaProfile = {
 };
 
 export type OwnerYuvaProfile = PublicYuvaProfile & {
+  whatsappNumber: string;
   isPublic: boolean;
   isModeratedHidden?: boolean;
 };
+
+export function hasYuvaAccess(user?: { role?: string | null; isYuvaShakti?: boolean | null } | null): boolean {
+  if (!user) return false;
+  if (Boolean(user.isYuvaShakti)) return true;
+  return String(user.role || "").trim().toLowerCase() === "admin";
+}
+
+export function normalizeWhatsappNumber(value?: string | null): string {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  const cleaned = trimmed.replace(/[^\d+]/g, "");
+  return cleaned.slice(0, YUVA_LIMITS.whatsappNumber);
+}
 
 export function normalizeUsername(value?: string | null): string {
   return String(value || "")

@@ -217,21 +217,21 @@ export default function VolunteerRequestPage() {
             </div>
           )}
 
-          {/* ---- Public Volunteer Screening ---- */}
+          {/* ---- Public Volunteer Application ---- */}
           <div className="rounded-[32px] border border-[color:var(--border)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_96%,transparent),color-mix(in_srgb,var(--primary-700)_88%,transparent))] p-6 text-[color:var(--on-primary)] shadow-soft md:p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[color:color-mix(in_srgb,var(--on-primary)_70%,transparent)]">New — open to everyone</p>
             <h2 className="mt-2 font-display text-xl font-medium text-[color:var(--on-primary)] md:text-2xl">
-              Apply through the volunteer screening
+              Apply through the volunteer assessment
             </h2>
             <p className="mt-3 text-sm leading-7 text-[color:color-mix(in_srgb,var(--on-primary)_85%,transparent)]">
-              Anyone — registered or not — can apply to volunteer through a short screening form. Answer a few questions
+              Anyone — registered or not — can apply to volunteer through a short assessment form. Answer a few questions
               about how you would guide seekers; the team reviews every application personally.
             </p>
             <Link
               href="/volunteer-screening"
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-[color:var(--accent)] px-6 py-2.5 text-sm font-semibold text-[color:var(--on-primary)] transition hover:opacity-90"
             >
-              Open the screening form
+              Open the volunteer form
             </Link>
           </div>
 

@@ -52,12 +52,12 @@ export default function VolunteerAssessmentsPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to update screening');
+        throw new Error(data.error || 'Failed to update application');
       }
       toast.success(action === 'approve' ? 'Volunteer approved — email now has volunteer access' : 'Application rejected');
       fetchAssessments();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to update screening');
+      toast.error(error.message || 'Failed to update application');
     } finally {
       setBusyId(null);
     }
@@ -86,7 +86,7 @@ export default function VolunteerAssessmentsPage() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--muted)]">Volunteers</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">Volunteer screening</h1>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[color:var(--ink)] md:text-4xl">Volunteer reviews</h1>
             <p className="mt-3 max-w-3xl text-sm leading-7 text-[color:var(--muted)]">
               Public applications with a suitability score based on their Sahaja-related answers. Review the answers, then
               approve the right applicants — approval grants the email volunteer access.
@@ -102,12 +102,12 @@ export default function VolunteerAssessmentsPage() {
       </section>
 
       {loading ? (
-        <div className="admin-card p-8 text-sm text-[color:var(--muted)]">Loading screenings...</div>
+        <div className="admin-card p-8 text-sm text-[color:var(--muted)]">Loading applications...</div>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<FiUsers className="w-7 h-7 text-[color:var(--muted)]" />}
-          title="No screenings yet"
-          message="Public volunteer screening applications will appear here with their scores."
+          title="No applications yet"
+          message="Public volunteer applications will appear here with their assessment scores."
         />
       ) : (
         <div className="space-y-5">

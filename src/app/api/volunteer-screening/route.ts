@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
   if (existing) {
     if (existing.status === "Pending") {
       return NextResponse.json(
-        { status: 409, message: "You have already submitted your volunteer screening. The team will review it soon." },
+        { status: 409, message: "You have already submitted your volunteer application. The team will review it soon." },
         { status: 409 }
       );
     }
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
   );
 
   return NextResponse.json(
-    { status: 200, message: "Thank you! Your screening answers have been submitted for review.", data: { score, maxScore } },
+    { status: 200, message: "Thank you! Your application answers have been submitted for review.", data: { score, maxScore } },
     { status: 200 }
   );
 }

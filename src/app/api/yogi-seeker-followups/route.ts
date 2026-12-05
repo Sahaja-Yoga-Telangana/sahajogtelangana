@@ -84,19 +84,46 @@ export async function GET() {
       );
     }
 
-    const seekers = await Seeker.find({
-      assignedVolunteer: volunteer.name,
-      $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
-    }, seekerProjection()).sort({ addedAt: 1 }).limit(12).lean();
+    const [seekers, eventAgg] = await Promise.all([
+      Seeker.find({
+        assignedVolunteer: volunteer.name,
+        $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
+      }, seekerProjection()).sort({ addedAt: 1 }).limit(12).lean(),
+      Seeker.aggregate([
+        {
+          $match: {
+            eventInterest: { $exists: true, $nin: ['', null] },
+            $and: [
+              { $or: [{ assignedVolunteer: '' }, { assignedVolunteer: { $exists: false } }] },
+              {
+                $or: [
+                  { snoozedUntil: { $exists: false } },
+                  { snoozedUntil: null },
+                  { snoozedUntil: { $lte: new Date() } },
+                ],
+              },
+            ],
+          },
+        },
+        { $group: { _id: '$eventInterest', count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+        { $limit: 40 },
+      ]),
+    ]);
 
-    return NextResponse.json({ data: seekers }, { status: 200 });
+    const availableEvents = eventAgg.map((row: any) => ({
+      eventInterest: String(row._id),
+      unassignedCount: Number(row.count || 0),
+    }));
+
+    return NextResponse.json({ data: seekers, availableEvents }, { status: 200 });
   } catch (error) {
     console.error('Failed to load seeker follow-ups:', error);
     return NextResponse.json({ error: 'Failed to load seeker follow-ups.' }, { status: 500 });
   }
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     const { volunteer } = await getVolunteer();
 
@@ -107,12 +134,21 @@ export async function POST() {
       );
     }
 
+    const body = await request.json().catch(() => ({}));
+    const eventInterest = String(body?.eventInterest || '').trim().slice(0, 140);
+    const requestedCountRaw = Number(body?.count);
+    const requestedCount =
+      Number.isFinite(requestedCountRaw) && requestedCountRaw > 0
+        ? Math.min(12, Math.floor(requestedCountRaw))
+        : 4;
+
     const activeCount = await Seeker.countDocuments({
       assignedVolunteer: volunteer.name,
       $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
     });
 
-    if (activeCount > 0) {
+    const maxAllowed = eventInterest ? Math.max(0, 12 - activeCount) : activeCount > 0 ? 0 : 4;
+    if (maxAllowed <= 0) {
       const seekers = await Seeker.find({
         assignedVolunteer: volunteer.name,
         $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
@@ -142,7 +178,12 @@ export async function POST() {
       ],
     };
 
-    if (volLang) {
+    if (eventInterest) {
+      const escapedEvent = eventInterest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      unassignedFilter.eventInterest = { $regex: new RegExp(escapedEvent, 'i') };
+    }
+
+    if (volLang && !eventInterest) {
       unassignedFilter.preferredLanguage = { $regex: new RegExp(`^${volLang.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') };
     }
 
@@ -153,7 +194,7 @@ export async function POST() {
 
     const candidates = await Seeker.find(unassignedFilter, { _id: 1, city: 1 })
       .sort({ addedAt: 1 })
-      .limit(20)
+      .limit(30)
       .lean();
 
     const scored: { _id: any; ring: number }[] = candidates.map((c: any) => {
@@ -177,8 +218,9 @@ export async function POST() {
 
     scored.sort((a, b) => a.ring - b.ring);
 
+    const claimTarget = Math.min(requestedCount, maxAllowed);
     const claimedIds: string[] = [];
-    for (const candidate of scored.slice(0, 4)) {
+    for (const candidate of scored.slice(0, claimTarget)) {
       const seeker = await Seeker.findOneAndUpdate(
         {
           _id: candidate._id,

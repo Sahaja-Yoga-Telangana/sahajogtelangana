@@ -38,6 +38,7 @@ const EMPTY_FORM: OwnerYuvaProfile = {
   studyingOrProfession: '',
   educationOrInstitution: '',
   center: '',
+  whatsappNumber: '',
   skills: [],
   hobbies: [],
   languages: [],
@@ -171,7 +172,7 @@ export default function YuvaProfileForm() {
               Yuva Shakti Profile
             </h1>
             <p className="mt-1 text-sm text-[color:var(--muted)]">
-              Share a little about yourself so other yuvas can find you for collective seva.
+              Share a little about yourself so other yuvas can find you for collective work &amp; mentorship.
             </p>
           </div>
           <Link
@@ -303,6 +304,22 @@ export default function YuvaProfileForm() {
                     placeholder="e.g. Banjara Hills Center, Secunderabad"
                   />
                 </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-sm font-semibold text-[color:var(--ink)]">
+                    WhatsApp number <span className="text-xs font-normal text-[color:var(--muted)]">(shared only with accepted mentors/mentees)</span>
+                  </label>
+                  <input
+                    type="tel"
+                    className="admin-input !py-2.5 text-sm"
+                    value={form.whatsappNumber}
+                    maxLength={YUVA_LIMITS.whatsappNumber}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, whatsappNumber: e.target.value }))
+                    }
+                    placeholder="e.g. +91 9876543210"
+                  />
+                </div>
               </div>
             </section>
 
@@ -376,7 +393,7 @@ export default function YuvaProfileForm() {
                 maxLength={YUVA_LIMITS.bio}
                 value={form.bio}
                 onChange={(e) => setForm((prev) => ({ ...prev, bio: e.target.value }))}
-                placeholder="e.g. Happy to help with bhajans and tech seva on weekends."
+                placeholder="e.g. Happy to help with bhajans and tech support on weekends."
                 className="admin-input !py-2.5 text-sm"
               />
               <div className="mt-1.5 flex items-center justify-between text-xs text-[color:var(--muted)]">

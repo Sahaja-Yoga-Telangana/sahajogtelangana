@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getYuvaActor } from "@/lib/yuvaAccess";
 import { User } from "@/models/User";
 import { YuvaProfile } from "@/models/YuvaProfile";
 import {
@@ -8,6 +8,7 @@ import {
   YUVA_LIMITS,
   YUVA_USERNAME_RE,
   normalizeUsername,
+  normalizeWhatsappNumber,
   resolveCityState,
   sanitizeAvatarUrl,
   sanitizeStringList,
@@ -28,6 +29,7 @@ function serializeOwnerProfile(doc: any, fallbackUser?: any) {
     studyingOrProfession: doc?.studyingOrProfession || "",
     educationOrInstitution: doc?.educationOrInstitution || "",
     center: doc?.center || fallbackUser?.centerInterest || "",
+    whatsappNumber: doc?.whatsappNumber || fallbackUser?.phone || "",
     skills,
     hobbies: Array.isArray(doc?.hobbies) ? doc.hobbies : [],
     languages: Array.isArray(doc?.languages) ? doc.languages : [],
@@ -41,14 +43,20 @@ function serializeOwnerProfile(doc: any, fallbackUser?: any) {
 export async function GET(request: NextRequest) {
   await connect();
 
-  const session = await getSessionFromRequest(request);
-  if (!session?.id) {
+  const actor = await getYuvaActor(request);
+  if (!actor) {
     return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+  if (!actor.allowed) {
+    return NextResponse.json(
+      { message: "Yuva Shakti approval is required to manage a Yuva Shakti profile." },
+      { status: 403 }
+    );
   }
 
   const [profile, user] = await Promise.all([
-    YuvaProfile.findOne({ userId: session.id }).lean(),
-    User.findById(session.id, { name: 1, city: 1, avtar: 1, centerInterest: 1 }).lean(),
+    YuvaProfile.findOne({ userId: actor.id }).lean(),
+    User.findById(actor.id, { name: 1, city: 1, avtar: 1, centerInterest: 1, phone: 1 }).lean(),
   ]);
 
   return NextResponse.json(
@@ -64,9 +72,15 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   await connect();
 
-  const session = await getSessionFromRequest(request);
-  if (!session?.id) {
+  const actor = await getYuvaActor(request);
+  if (!actor) {
     return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+  if (!actor.allowed) {
+    return NextResponse.json(
+      { message: "Yuva Shakti approval is required to manage a Yuva Shakti profile." },
+      { status: 403 }
+    );
   }
 
   const body = await request.json().catch(() => ({}));
@@ -95,7 +109,7 @@ export async function PUT(request: NextRequest) {
 
   if (username) {
     const existingUsername = await YuvaProfile.findOne(
-      { username, userId: { $ne: session.id } },
+      { username, userId: { $ne: actor.id } },
       { _id: 1 }
     ).lean();
     if (existingUsername) {
@@ -107,7 +121,7 @@ export async function PUT(request: NextRequest) {
   }
 
   const existingOwnProfile = (await YuvaProfile.findOne(
-    { userId: session.id },
+    { userId: actor.id },
     { isModeratedHidden: 1 }
   ).lean()) as any;
 
@@ -123,6 +137,7 @@ export async function PUT(request: NextRequest) {
     .trim()
     .slice(0, YUVA_LIMITS.educationOrInstitution);
   const center = String(body.center || "").trim().slice(0, YUVA_LIMITS.center);
+  const whatsappNumber = normalizeWhatsappNumber(body.whatsappNumber);
   const bio = String(body.bio || "").trim().slice(0, YUVA_LIMITS.bio);
   const avatarUrl = sanitizeAvatarUrl(body.avatarUrl);
 
@@ -136,7 +151,7 @@ export async function PUT(request: NextRequest) {
   const isPublic = requestedPublic && !isMinor && !isModeratedHidden;
 
   const updateFields: Record<string, any> = {
-    userId: session.id,
+    userId: actor.id,
     fullName,
     avatarUrl,
     city,
@@ -145,6 +160,7 @@ export async function PUT(request: NextRequest) {
     studyingOrProfession,
     educationOrInstitution,
     center,
+    whatsappNumber,
     skills,
     hobbies,
     languages,
@@ -164,7 +180,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const saved = await YuvaProfile.findOneAndUpdate(
-      { userId: session.id },
+      { userId: actor.id },
       updateQuery,
       { upsert: true, new: true, runValidators: true }
     ).lean();

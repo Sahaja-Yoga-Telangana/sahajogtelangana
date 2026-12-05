@@ -75,7 +75,7 @@ export default function YuvaDirectory() {
             Sign in to Find Yuva Shakti
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-            Discover fellow yuvas across cities by skills and languages for collective seva.
+            Discover fellow yuvas across cities by skills and languages for mentorship &amp; Sahaja work.
           </p>
           <Link
             href="/login?callbackUrl=/yuva-shakti"
@@ -271,7 +271,7 @@ export default function YuvaDirectory() {
               Profiles are hidden by default. Search a skill, hobby, degree (e.g. BTech), or center.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {['Tabla', 'Harmonium', 'BTech', 'Tech / IT', 'Singing', 'Event seva'].map((topic) => (
+              {['Tabla', 'Harmonium', 'BTech', 'Tech / IT', 'Singing', 'Event Support'].map((topic) => (
                 <button
                   key={topic}
                   type="button"

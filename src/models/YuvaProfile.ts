@@ -62,6 +62,12 @@ const yuvaProfileSchema = new Schema(
       default: "",
       index: true,
     },
+    whatsappNumber: {
+      type: Schema.Types.String,
+      trim: true,
+      maxlength: 20,
+      default: "",
+    },
     skills: {
       type: [Schema.Types.String],
       default: [],

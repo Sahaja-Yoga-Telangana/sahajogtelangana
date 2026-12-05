@@ -18,6 +18,7 @@ export type CustomUser = {
   name?: string | null;
   email?: string | null;
   role?: string | null;
+  isYuvaShakti?: boolean;
   avatar?: string | null;
 };
 
@@ -64,18 +65,20 @@ export const authOptions: AuthOptions = {
         const dbUser = normalizedEmail
           ? ((await UserModel.findOne(
               { email: exactEmailMatch(normalizedEmail) },
-              { _id: 1, role: 1, name: 1, email: 1 }
+              { _id: 1, role: 1, name: 1, email: 1, isYuvaShakti: 1 }
             ).lean()) as any)
           : null;
 
         if (dbUser) {
           user.role = dbUser.role || "User";
+          user.isYuvaShakti = Boolean(dbUser.isYuvaShakti);
           user.id = String(dbUser._id);
           user.email = dbUser.email || normalizedEmail;
           user.name = dbUser.name || user.name;
         } else {
           console.warn("[nextauth][jwt] User missing in DB during sign-in, defaulting role to User:", normalizedEmail);
           user.role = "User";
+          user.isYuvaShakti = false;
           user.email = normalizedEmail || user.email;
         }
 
@@ -96,7 +99,7 @@ export const authOptions: AuthOptions = {
             await connect();
             const dbUser = (await UserModel.findOne(
               { email: exactEmailMatch(normalizedEmail) },
-              { _id: 1, role: 1, name: 1, email: 1 }
+              { _id: 1, role: 1, name: 1, email: 1, isYuvaShakti: 1 }
             ).lean()) as any;
             if (dbUser) {
               token.user = {
@@ -105,6 +108,7 @@ export const authOptions: AuthOptions = {
                 email: dbUser.email || normalizedEmail,
                 name: dbUser.name || tokenUser.name,
                 role: dbUser.role || "User",
+                isYuvaShakti: Boolean(dbUser.isYuvaShakti),
               };
             } else if (trigger === "update") {
               console.warn("[nextauth][jwt] Refresh skipped; user missing in DB:", normalizedEmail);

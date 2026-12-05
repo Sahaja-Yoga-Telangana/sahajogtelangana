@@ -4,7 +4,7 @@ export const VOLUNTEER_INTEREST_OPTIONS = [
   "Center support",
   "Music",
   "Public programs",
-  "Digital seva",
+  "Digital Support",
 ];
 
 export const VOLUNTEER_LANGUAGES = [

@@ -18,7 +18,7 @@ export async function GET() {
 
     await connect();
 
-    const users = await User.find({}, 'name email role').sort({ name: 1 });
+    const users = await User.find({}, 'name email role isYuvaShakti').sort({ name: 1 });
 
     return NextResponse.json(users, {
       headers: {
@@ -45,17 +45,22 @@ export async function PATCH(request: NextRequest) {
 
     const body = await request.json();
     const userId = String(body.userId || '').trim();
-    const role = normalizeRole(body.role);
+    const role = body.role !== undefined ? normalizeRole(body.role) : undefined;
+    const hasIsYuvaField = typeof body.isYuvaShakti === 'boolean';
 
-    if (!userId || !role) {
-      return NextResponse.json({ error: 'Valid userId and role are required' }, { status: 400 });
+    if (!userId || (body.role !== undefined && !role) || (body.role === undefined && !hasIsYuvaField)) {
+      return NextResponse.json({ error: 'Valid userId and role or isYuvaShakti update are required' }, { status: 400 });
     }
+
+    const updateSet: Record<string, any> = {};
+    if (role) updateSet.role = role;
+    if (hasIsYuvaField) updateSet.isYuvaShakti = Boolean(body.isYuvaShakti);
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { $set: { role } },
+      { $set: updateSet },
       { new: true }
-    ).select('name email role').lean();
+    ).select('name email role isYuvaShakti').lean();
 
     if (!updatedUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });

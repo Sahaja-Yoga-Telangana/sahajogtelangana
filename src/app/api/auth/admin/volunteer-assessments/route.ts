@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest) {
 
   const assessment = await VolunteerAssessment.findById(assessmentId);
   if (!assessment) {
-    return NextResponse.json({ error: "Screening not found" }, { status: 404 });
+    return NextResponse.json({ error: "Application not found" }, { status: 404 });
   }
 
   if (action === "approve") {
@@ -48,7 +48,7 @@ export async function PATCH(request: NextRequest) {
           roles: assessment.interests,
           availability: assessment.availability,
           staffingFocus: assessment.interests.join(", "),
-          notes: `Volunteer screening score: ${assessment.score}/${assessment.maxScore}`,
+          notes: `Volunteer assessment score: ${assessment.score}/${assessment.maxScore}`,
           isActive: true,
         },
       },

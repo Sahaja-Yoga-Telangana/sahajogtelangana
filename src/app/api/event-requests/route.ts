@@ -1,10 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
 import { EventRequest } from "@/models/EventRequest";
-import { getSessionFromRequest, normalizeEmail } from "@/lib/auth";
+import { getSessionFromRequest, normalizeEmail, exactEmailMatch } from "@/lib/auth";
 import { sendAdminNotification } from "@/config/mail";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  try {
+    await connect();
+
+    const session = await getSessionFromRequest(request);
+    if (!session?.email) {
+      return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+    }
+
+    const normalizedEmail = normalizeEmail(session.email);
+    const items = await EventRequest.find(
+      { email: exactEmailMatch(normalizedEmail) },
+      {
+        _id: 1,
+        eventName: 1,
+        location: 1,
+        proposedStartDate: 1,
+        time: 1,
+        status: 1,
+        approvedEventId: 1,
+        adminNotes: 1,
+        createdAt: 1,
+      }
+    )
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+
+    return NextResponse.json({ status: 200, data: items }, { status: 200 });
+  } catch (error) {
+    console.error("Failed to load user event requests:", error);
+    return NextResponse.json({ error: "Failed to load your event requests." }, { status: 500 });
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {

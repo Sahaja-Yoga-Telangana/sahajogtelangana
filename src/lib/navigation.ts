@@ -115,9 +115,9 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
     ],
   },
   {
-    title: "Seva",
+    title: "Volunteering",
     items: [
-      { key: "volunteer", label: "Volunteer / seva", href: "/volunteer", iconName: "heart", requiresAuth: true },
+      { key: "volunteer", label: "Volunteer", href: "/volunteer", iconName: "heart", requiresAuth: true },
       // Anyone signed in can add seekers they met; viewing and following them up is under "Seeker management".
       { key: "add-seeker", label: "Add a seeker", href: "/add-seeker", iconName: "plus", requiresAuth: true },
       { key: "upload-scan", label: "Upload / scan seekers", href: "/add-seeker/upload", iconName: "file", requiresAuth: true },

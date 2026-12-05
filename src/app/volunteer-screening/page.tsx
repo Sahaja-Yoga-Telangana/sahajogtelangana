@@ -270,7 +270,7 @@ export default function VolunteerScreeningPage() {
             </p>
           </div>
           <button type="submit" disabled={saving} className="btn btn-primary btn-lg mt-2 disabled:opacity-60">
-            {saving ? 'Submitting...' : 'Submit screening'}
+            {saving ? 'Submitting...' : 'Submit application'}
           </button>
         </div>
       </form>

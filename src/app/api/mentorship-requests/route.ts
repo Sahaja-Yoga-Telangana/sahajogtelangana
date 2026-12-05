@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getYuvaActor } from "@/lib/yuvaAccess";
 import { enforceJourneyRateLimit } from "@/lib/journeySecurity";
 import { MentorshipRequest } from "@/models/MentorshipRequest";
 import { User } from "@/models/User";
@@ -19,6 +19,12 @@ type CounterpartSummary = {
   studyingOrProfession: string;
   educationOrInstitution: string;
   skills: string[];
+};
+
+type SharedContact = {
+  email: string;
+  whatsappNumber: string;
+  phone: string;
 };
 
 function buildCounterpartSummary(
@@ -42,17 +48,23 @@ function buildCounterpartSummary(
 export async function GET(request: NextRequest) {
   await connect();
 
-  const session = await getSessionFromRequest(request);
-  if (!session?.id) {
+  const actor = await getYuvaActor(request);
+  if (!actor) {
     return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+  if (!actor.allowed) {
+    return NextResponse.json(
+      { message: "Yuva Shakti approval is required to access mentorship requests." },
+      { status: 403 }
+    );
   }
 
   const [incomingDocs, sentDocs] = await Promise.all([
-    MentorshipRequest.find({ mentorId: session.id })
+    MentorshipRequest.find({ mentorId: actor.id })
       .sort({ createdAt: -1 })
       .limit(50)
       .lean(),
-    MentorshipRequest.find({ requesterId: session.id })
+    MentorshipRequest.find({ requesterId: actor.id })
       .sort({ createdAt: -1 })
       .limit(50)
       .lean(),
@@ -62,12 +74,16 @@ export async function GET(request: NextRequest) {
   const sentMentorIds = sentDocs.map((d: any) => String(d.mentorId));
   const allUserIds = Array.from(new Set([...incomingRequesterIds, ...sentMentorIds]));
 
-  const sharedContactMentorIds = Array.from(
-    new Set(
-      sentDocs
+  // Reveal contact details mutually to BOTH mentor and mentee when a request is accepted (with shareContact !== false).
+  const sharedContactUserIds = Array.from(
+    new Set([
+      ...incomingDocs
         .filter((d: any) => d.status === "accepted" && d.shareContact === true)
-        .map((d: any) => String(d.mentorId))
-    )
+        .map((d: any) => String(d.requesterId)),
+      ...sentDocs
+        .filter((d: any) => d.status === "accepted" && d.shareContact === true)
+        .map((d: any) => String(d.mentorId)),
+    ])
   );
 
   const [profiles, users, sharedUsers] = await Promise.all([
@@ -82,6 +98,7 @@ export async function GET(request: NextRequest) {
             city: 1,
             state: 1,
             center: 1,
+            whatsappNumber: 1,
             studyingOrProfession: 1,
             educationOrInstitution: 1,
             skills: 1,
@@ -95,9 +112,9 @@ export async function GET(request: NextRequest) {
           { name: 1, city: 1, avtar: 1, centerInterest: 1 }
         ).lean()
       : [],
-    sharedContactMentorIds.length
+    sharedContactUserIds.length
       ? User.find(
-          { _id: { $in: sharedContactMentorIds } },
+          { _id: { $in: sharedContactUserIds } },
           { email: 1, phone: 1 }
         ).lean()
       : [],
@@ -111,16 +128,23 @@ export async function GET(request: NextRequest) {
   for (const u of users as any[]) {
     userMap.set(String(u._id), u);
   }
-  const sharedContactMap = new Map<string, { email: string; phone: string }>();
+  const sharedContactMap = new Map<string, SharedContact>();
   for (const u of sharedUsers as any[]) {
-    sharedContactMap.set(String(u._id), {
+    const uid = String(u._id);
+    const prof = profileMap.get(uid);
+    const whatsapp = String(prof?.whatsappNumber || "").trim();
+    const phone = String(u.phone || "").trim();
+    sharedContactMap.set(uid, {
       email: String(u.email || "").trim(),
-      phone: String(u.phone || "").trim(),
+      whatsappNumber: whatsapp || phone,
+      phone,
     });
   }
 
   const incoming = incomingDocs.map((doc: any) => {
     const uid = String(doc.requesterId);
+    const canReveal = doc.status === "accepted" && doc.shareContact === true;
+    const contact = canReveal ? sharedContactMap.get(uid) || null : null;
     return {
       id: String(doc._id),
       role: "mentor" as const,
@@ -129,6 +153,7 @@ export async function GET(request: NextRequest) {
       message: doc.message || "",
       mentorNote: doc.mentorNote || "",
       shareContact: Boolean(doc.shareContact),
+      sharedContact: contact,
       createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : undefined,
       respondedAt: doc.respondedAt ? new Date(doc.respondedAt).toISOString() : undefined,
       counterpart: buildCounterpartSummary(profileMap.get(uid), userMap.get(uid)),
@@ -175,9 +200,15 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   await connect();
 
-  const session = await getSessionFromRequest(request);
-  if (!session?.id) {
+  const actor = await getYuvaActor(request);
+  if (!actor) {
     return NextResponse.json({ message: "Please log in first." }, { status: 401 });
+  }
+  if (!actor.allowed) {
+    return NextResponse.json(
+      { message: "Yuva Shakti approval is required to send mentorship requests." },
+      { status: 403 }
+    );
   }
 
   const rateLimit = await enforceJourneyRateLimit({
@@ -185,7 +216,7 @@ export async function POST(request: NextRequest) {
     routeKey: "mentorship:request",
     windowMs: 60 * 60 * 1000,
     maxRequests: 10,
-    extraFingerprintParts: [session.id],
+    extraFingerprintParts: [actor.id],
   });
   if (!rateLimit.allowed) {
     return NextResponse.json(
@@ -226,7 +257,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (String(mentorProfile.userId) === String(session.id)) {
+  if (String(mentorProfile.userId) === String(actor.id)) {
     return NextResponse.json(
       { message: "You cannot send a guidance request to yourself." },
       { status: 400 }
@@ -235,7 +266,7 @@ export async function POST(request: NextRequest) {
 
   const existingPending = await MentorshipRequest.findOne(
     {
-      requesterId: session.id,
+      requesterId: actor.id,
       mentorId: mentorProfile.userId,
       status: "pending",
     },
@@ -251,7 +282,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const created = await MentorshipRequest.create({
-      requesterId: session.id,
+      requesterId: actor.id,
       mentorId: mentorProfile.userId,
       mentorUsername: mentorProfile.username,
       topic,

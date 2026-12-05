@@ -123,9 +123,9 @@ describe('Role-bug fix & email normalization', () => {
 
 describe('Yuva Shakti API privacy, safeguards & moderation', () => {
   it('enforces username when public, keeps minors (13-17) private, hides private/moderated profiles, and strips private fields', async () => {
-    const user1 = await User.create({ name: 'Meera Sharma', email: 'meera@example.com', role: 'User', city: 'Hyderabad' });
-    const user2 = await User.create({ name: 'Rohan K', email: 'rohan@example.com', role: 'Volunteer', city: 'Pune' });
-    const minorUser = await User.create({ name: 'Young Sadhak', email: 'young@example.com', role: 'User', city: 'Bhopal' });
+    const user1 = await User.create({ name: 'Meera Sharma', email: 'meera@example.com', role: 'User', city: 'Hyderabad', isYuvaShakti: true });
+    const user2 = await User.create({ name: 'Rohan K', email: 'rohan@example.com', role: 'Volunteer', city: 'Pune', isYuvaShakti: true });
+    const minorUser = await User.create({ name: 'Young Sadhak', email: 'young@example.com', role: 'User', city: 'Bhopal', isYuvaShakti: true });
 
     const { PUT } = await import('@/app/api/yuva-profile/route');
     const { GET: getDir } = await import('@/app/api/yuva-shakti/route');
@@ -268,6 +268,7 @@ describe('Yuva Shakti API privacy, safeguards & moderation', () => {
       phone: '9876543210',
       role: 'Volunteer',
       city: 'Hyderabad',
+      isYuvaShakti: true,
     });
     const menteeUser = await User.create({
       name: 'Kavya Nair',
@@ -275,6 +276,7 @@ describe('Yuva Shakti API privacy, safeguards & moderation', () => {
       phone: '9123456780',
       role: 'User',
       city: 'Hyderabad',
+      isYuvaShakti: true,
     });
 
     const { PUT } = await import('@/app/api/yuva-profile/route');
@@ -295,6 +297,7 @@ describe('Yuva Shakti API privacy, safeguards & moderation', () => {
           username: 'arjun.r',
           city: 'Hyderabad',
           center: 'Banjara Hills Center',
+          whatsappNumber: '+91 9876543210',
           ageGroup: '25-30',
           studyingOrProfession: 'Software Engineer',
           educationOrInstitution: 'BTech CSE, JNTU',
@@ -438,8 +441,23 @@ describe('Yuva Shakti API privacy, safeguards & moderation', () => {
     const sharedReq = afterWithContactList.sent.find((r: any) => r.id === secondReqId);
     expect(sharedReq.sharedContact).toEqual({
       email: 'arjun.mentor@example.com',
+      whatsappNumber: '+919876543210',
       phone: '9876543210',
     });
+
+    // Mentor ALSO sees mentee contact mutually when accepted with shareContact=true
+    mockSession = { id: String(mentorUser._id), email: 'arjun.mentor@example.com', name: 'Arjun Rao', role: 'Volunteer' };
+    const mentorList = await (
+      await getMentorships(new NextRequest('http://localhost:3000/api/mentorship-requests'))
+    ).json();
+    const incomingAccepted = mentorList.incoming.find((r: any) => r.id === secondReqId);
+    expect(incomingAccepted.sharedContact).toEqual({
+      email: 'kavya.mentee@example.com',
+      whatsappNumber: '9123456780',
+      phone: '9123456780',
+    });
+
+    mockSession = { id: String(menteeUser._id), email: 'kavya.mentee@example.com', name: 'Kavya Nair', role: 'User' };
 
     // Cancellation flow on a third request
     const thirdReqRes = await createMentorship(

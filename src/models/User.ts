@@ -84,6 +84,10 @@ const userSchema = new Schema({
     required: false,
     type: Schema.Types.Date,
   },
+  isYuvaShakti: {
+    type: Schema.Types.Boolean,
+    default: false,
+  },
 });
 
 const existingUserModel = mongoose.models.User as any;
@@ -135,6 +139,10 @@ if (existingUserModel) {
     journeyCompletedAt: {
       type: Schema.Types.Date,
       required: false,
+    },
+    isYuvaShakti: {
+      type: Schema.Types.Boolean,
+      default: false,
     },
   });
 }

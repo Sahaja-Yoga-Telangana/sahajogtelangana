@@ -484,9 +484,9 @@ export default function ProfileHub() {
           </div>
         </section>
 
-        {/* Seva */}
+        {/* Volunteering */}
         <section>
-          <h2 className="mb-2 px-1 text-base font-bold text-[color:var(--ink)]">Seva</h2>
+          <h2 className="mb-2 px-1 text-base font-bold text-[color:var(--ink)]">Volunteering</h2>
           <div className="overflow-hidden rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm">
             <NavRow
               href="/volunteer"
@@ -495,7 +495,7 @@ export default function ProfileHub() {
               subtitle={
                 canManageSeekers
                   ? 'Invite link · referrals'
-                  : 'Offer your time for collective seva'
+                  : 'Offer your time for collective support'
               }
             />
           </div>
