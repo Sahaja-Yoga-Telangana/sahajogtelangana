@@ -93,13 +93,25 @@ export async function getRequiredSession() {
     return session;
   }
 
-  if (!session.user.id) {
-    await connect();
-    const user = (await User.findOne({ email: exactEmailMatch(session.user.email) }, { _id: 1, role: 1 }).lean()) as any;
-    if (user) {
-      session.user.id = String(user._id);
-      session.user.role = session.user.role || user.role || "User";
+  const normalizedEmail = normalizeEmail(session.user.email);
+  session.user.email = normalizedEmail;
+
+  await connect();
+  const user = (await User.findOne(
+    { email: exactEmailMatch(normalizedEmail) },
+    { _id: 1, role: 1, name: 1, email: 1 }
+  ).lean()) as any;
+
+  if (user) {
+    session.user.id = String(user._id);
+    session.user.role = user.role || "User";
+    session.user.email = user.email || normalizedEmail;
+    if (!session.user.name && user.name) {
+      session.user.name = user.name;
     }
+  } else {
+    console.warn("[auth] getRequiredSession: no DB user found for email, defaulting role to User:", normalizedEmail);
+    session.user.role = session.user.role || "User";
   }
 
   return session;

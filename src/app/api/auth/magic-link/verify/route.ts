@@ -4,6 +4,7 @@ import Env from "@/config/env";
 import { connect } from "@/database/mongo.config";
 import { User } from "@/models/User";
 export const dynamic = "force-dynamic";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 connect();
 
@@ -12,11 +13,11 @@ export async function POST(request: NextRequest) {
 
   // * Decreypt the email
   const crypt = new Cryptr(Env.SECRET_KEY);
-  const email = crypt.decrypt(payload.email);
+  const email = normalizeEmail(crypt.decrypt(payload.email));
 
   // * fetch user with this
   const user = await User.findOne({
-    email: email,
+    email: exactEmailMatch(email),
     magic_link_token: payload.token,
   });
 

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sadhak App — Integrated UI Prototype</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Ysabeau:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF8F4;--surface:#FFFFFF;--surface-2:#F6F1EA;--ink:#2C2A28;--muted:#6C6A66;--primary:#6C5A4A;--primary-600:#5C4C3E;--accent:#D9B98F;--accent-200:#F1E2CE;--border:#E8E1D7}
+body{background:var(--bg);color:var(--ink);font-family:Ysabeau,system-ui,sans-serif;font-size:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:28px;box-shadow:0 1px 2px rgba(44,42,40,.04)}
+.card-lg{border-radius:32px}
+.soft{background:var(--surface-2)}
+.muted{color:var(--muted)}
+.admin-input{width:100%;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:.7rem .9rem;outline:none}
+.admin-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-200)}
+.admin-btn-primary{background:var(--primary);color:#fff;border-radius:999px;padding:.7rem 1.2rem;font-weight:600}
+.admin-btn-primary:hover{background:var(--primary-600)}
+.btn-ghost{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:.65rem 1.1rem;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:.3rem;padding:.3rem .75rem;border-radius:999px;font-size:14px;border:1px solid var(--border);background:var(--surface)}
+.chip-on{background:var(--accent-200);border-color:var(--accent);color:var(--primary-600);font-weight:600}
+.badge{font-size:12px;padding:.15rem .6rem;border-radius:999px;background:var(--accent-200);color:var(--primary-600);font-weight:600}
+.label{font-size:14px;font-weight:600;margin-bottom:.3rem;display:block}
+.hint{font-size:13px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:.8rem;padding:.85rem 1rem;border-top:1px solid var(--border)}
+.row:first-child{border-top:0}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);flex-shrink:0}
+.switch{width:46px;height:26px;border-radius:999px;background:#D8CFC3;position:relative;transition:.2s;flex-shrink:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--primary)}.switch.on::after{left:23px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);padding:8px 0 6px}
+.tab.on{color:var(--primary-600);font-weight:700}
+.tab.on .dot{background:var(--accent-200)}
+.dot{padding:3px 14px;border-radius:999px;font-size:18px;line-height:1.2}
+.side a{display:flex;gap:.7rem;align-items:center;padding:.6rem .8rem;border-radius:14px;cursor:pointer;color:var(--ink)}
+.side a:hover{background:var(--surface-2)}
+.side a.on{background:var(--accent-200);color:var(--primary-600);font-weight:700}
+.side h6{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:1rem .8rem .3rem}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.55rem 1rem;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:90}
+.toast.show{opacity:1}
+.skel{background:linear-gradient(90deg,#EFE8DE 25%,#F7F2EB 50%,#EFE8DE 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<!-- Prototype control bar (not part of app) -->
+<div class="text-xs flex flex-wrap gap-2 items-center justify-center py-2 border-b" style="background:#2C2A28;color:#F1E2CE">
+  <span>Prototype · view as:</span>
+  <select id="roleSel" class="text-xs rounded px-2 py-1" style="color:#2C2A28">
+    <option value="guest">Guest</option><option value="user">User</option>
+    <option value="volunteer" selected>Volunteer</option><option value="admin">Admin</option>
+  </select>
+  <span class="opacity-70">Resize the window: &lt;1024px = mobile bottom nav, ≥1024px = desktop sidebar</span>
+</div>
+
+<!-- Top header -->
+<header class="sticky top-0 z-40 border-b" style="background:rgba(251,248,244,.94);backdrop-filter:blur(8px);border-color:var(--border)">
+  <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="go('home')">
+      <span class="w-8 h-8 rounded-full grid place-items-center text-white font-bold" style="background:var(--primary)">S</span>
+      <span class="font-bold text-lg">Sadhak</span>
+    </div>
+    <nav class="hidden lg:flex gap-5 text-[15px] muted">
+      <a class="cursor-pointer hover:underline" onclick="go('home')">Home</a>
+      <a class="cursor-pointer hover:underline">About</a>
+      <a class="cursor-pointer hover:underline" onclick="go('centers')">Centers</a>
+      <a class="cursor-pointer hover:underline" onclick="go('events')">Events</a>
+      <a class="cursor-pointer hover:underline">Programs</a>
+      <a class="cursor-pointer hover:underline" onclick="go('meditate')">Meditate</a>
+      <a class="cursor-pointer hover:underline">Contact</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <button class="chip text-xs">EN / తె</button>
+      <div id="headerAvatar"></div>
+    </div>
+  </div>
+</header>
+
+<div class="max-w-6xl mx-auto lg:px-4 lg:grid lg:grid-cols-[250px_1fr] lg:gap-6">
+  <!-- Desktop sidebar -->
+  <aside id="sidebar" class="hidden lg:block pt-6">
+    <div class="card p-3 side sticky top-20" id="sideNav"></div>
+  </aside>
+
+  <main id="app" class="px-4 pt-5 pb-28 lg:pb-12 min-h-[80vh]"></main>
+</div>
+
+<!-- Mobile bottom nav -->
+<nav id="bottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-50 border-t grid grid-cols-5" style="background:var(--surface);border-color:var(--border);padding-bottom:env(safe-area-inset-bottom)"></nav>
+
+<!-- Bottom sheet / side panel for Yuva detail -->
+<div id="sheet" class="fixed inset-0 z-[60] hidden">
+  <div class="absolute inset-0 bg-black/30" onclick="closeSheet()"></div>
+  <div id="sheetBody" class="absolute bottom-0 inset-x-0 max-h-[88vh] overflow-y-auto card card-lg rounded-b-none lg:inset-y-0 lg:right-0 lg:left-auto lg:w-[440px] lg:max-h-none lg:rounded-none lg:rounded-l-[32px]"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ---------------- state ---------------- */
+let role = "volunteer";
+let current = "home";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const initials = n => (n||"?").split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2000)}
+const isVol = () => role==="volunteer"||role==="admin";
+const isAuthed = () => role!=="guest";
+
+const OPTS = {
+  skills:["Harmonium","Tabla","Singing","Tech / IT","Design","Video","Teaching","Event seva","Translation","Photography","Social media","Accounts"],
+  hobbies:["Reading","Music","Cooking","Gardening","Travel","Painting","Writing","Trekking","Sports"],
+  languages:["Telugu","Hindi","English","Marathi","Tamil","Kannada","Bengali","Malayalam"]
+};
+const me = {
+  name:"Ayush Chouhan", username:"ayush.c", city:"Hyderabad", ageGroup:"25-30",
+  studying:"Software engineer", education:"B.Tech, Computer Science",
+  skills:["Tech / IT","Harmonium"], hobbies:["Reading"], languages:["Hindi","English"],
+  bio:"Happy to help with bhajans and tech seva on weekends.", isPublic:false
+};
+const YUVAS = [
+  {u:"meera.s",n:"Meera Sharma",c:"Hyderabad",a:"18-24",w:"Student · Osmania University",s:["Singing","Teaching","Translation"],h:["Reading","Music"],l:["Telugu","Hindi","English"],b:"Learning bhajans in Telugu; happy to help with children's sessions."},
+  {u:"anjali.r",n:"Anjali Reddy",c:"Hyderabad",a:"25-30",w:"Designer",s:["Design","Social media","Photography"],h:["Painting"],l:["Telugu","English"],b:"Can help with posters and program photos."},
+  {u:"rohan_k",n:"Rohan Kulkarni",c:"Pune",a:"25-30",w:"MBA",s:["Event seva","Accounts"],h:["Trekking"],l:["Marathi","Hindi"],b:"Program logistics and hall arrangements."},
+  {u:"vikram.n",n:"Vikram Nair",c:"Bengaluru",a:"31+",w:"Engineer",s:["Tech / IT","Video"],h:["Cooking"],l:["Malayalam","Kannada","English"],b:"Live-stream and video seva for public programs."},
+  {u:"pooja.m",n:"Pooja Mishra",c:"Bhopal",a:"18-24",w:"Student · MANIT",s:["Tabla","Harmonium"],h:["Music"],l:["Hindi"],b:"Love playing tabla in collective meditation."}
+];
+const dirFilters = {city:"",skill:"",language:"",q:""};
+
+/* ---------------- nav model ---------------- */
+function tabs(){
+  const t2 = isVol()
+    ? {id:"seekers", icon:"👥", label:"Seekers"}
+    : {id:"centers", icon:"📍", label:"Centers"};
+  return [
+    {id:"home",icon:"🏠",label:"Home"}, t2,
+    {id:"events",icon:"📅",label:"Events"},
+    {id:"meditate",icon:"🪷",label:"Meditate"},
+    {id:"profile",icon:"👤",label: isAuthed()?"Profile":"Sign in"}
+  ];
+}
+// which bottom tab is highlighted for each screen
+const TAB_OF = {home:"home",seekers:"seekers",addSeeker:"seekers",followups:"seekers",upload:"seekers",centers:"centers",events:"events",meditate:"meditate",profile:"profile",yuvaEdit:"profile",yuvaFind:"profile",registrations:"profile",volunteer:"profile"};
+
+function renderNav(){
+  const active = TAB_OF[current];
+  $("bottomNav").innerHTML = tabs().map(t =>
+    `<button class="tab ${active===t.id?"on":""}" onclick="go('${t.id}')" aria-label="${t.label}"><span class="dot">${t.icon}</span>${t.label}</button>`).join("");
+
+  const L = (id,icon,label) => `<a class="${current===id?"on":""}" onclick="go('${id}')"><span>${icon}</span>${label}</a>`;
+  let s = `<h6>Sadhak</h6>${L("home","🏠","Home")}${L("profile","👤","Profile hub")}`;
+  if (isVol()) s += `<h6>Seeker management</h6>${L("seekers","👥","Seekers hub")}${L("addSeeker","➕","Add a seeker")}${L("followups","📞","Seeker follow-up")}${L("upload","📄","Upload / scan")}`;
+  s += `<h6>Practice & events</h6>${L("events","📅","Events")}${L("registrations","🧾","My registrations")}${L("meditate","🪷","Meditate")}${L("centers","📍","Centers")}`;
+  if (isAuthed()) s += `<h6>Yuva Shakti</h6>${L("yuvaEdit","✨","Yuva Shakti Profile")}${L("yuvaFind","🔍","Find Yuva Shakti")}<h6>Seva</h6>${L("volunteer","🤝","Volunteer / seva")}<a><span>💬</span>Share your experience</a>`;
+  if (role==="admin") s += `<h6>Admin</h6><a><span>🛠️</span>Admin dashboard</a>`;
+  $("sideNav").innerHTML = s;
+
+  $("headerAvatar").innerHTML = isAuthed()
+    ? `<button onclick="go('profile')" class="w-9 h-9 rounded-full grid place-items-center text-white text-sm font-bold" style="background:var(--primary)">${initials(me.name)}</button>`
+    : `<button class="admin-btn-primary text-sm !py-2" onclick="toast('Opens sign-in')">Sign in</button>`;
+}
+
+function go(id){
+  if (id==="seekers"||id==="addSeeker"||id==="followups"||id==="upload") if(!isVol()) id="centers";
+  if ((id==="yuvaEdit"||id==="yuvaFind"||id==="registrations"||id==="volunteer") && !isAuthed()) id="profile";
+  current = id; renderNav(); (SCREENS[id]||SCREENS.home)(); window.scrollTo(0,0);
+}
+
+/* ---------------- shared bits ---------------- */
+const head = (title, sub, back) => `
+  ${back?`<button class="hint mb-2" onclick="go('${back[0]}')">← ${back[1]}</button>`:""}
+  <h1 class="text-2xl lg:text-3xl font-bold">${title}</h1>${sub?`<p class="muted mt-1">${sub}</p>`:""}`;
+const avatar = (n, cls="w-12 h-12 text-base") => `<div class="${cls} rounded-full grid place-items-center text-white font-bold shrink-0" style="background:var(--primary)">${esc(initials(n))}</div>`;
+const chips = (arr, cls="chip") => arr.map(x=>`<span class="${cls}">${esc(x)}</span>`).join("");
+function completion(){
+  const f=[me.name,me.username,me.city,me.ageGroup,me.studying,me.bio,me.skills.length,me.languages.length];
+  return Math.round(f.filter(Boolean).length/f.length*100);
+}
+
+/* ---------------- screens ---------------- */
+const SCREENS = {};
+
+SCREENS.home = () => $("app").innerHTML = `
+  <p class="hint">Jai Shri Mataji 🙏</p>
+  ${head(isAuthed()?`Welcome, ${me.name.split(" ")[0]}`:"Welcome to Sadhak","Experience thoughtless awareness through Sahaja Yoga meditation.")}
+  <div class="card card-lg p-5 mt-5" style="background:linear-gradient(135deg,var(--surface-2),var(--accent-200))">
+    <p class="badge w-fit">Today</p>
+    <h2 class="text-xl font-bold mt-2">Begin your daily meditation</h2>
+    <p class="muted text-sm mt-1">10 minutes · guided</p>
+    <button class="admin-btn-primary mt-4 text-sm" onclick="go('meditate')">Meditate now</button>
+  </div>
+  ${isVol()?`
+  <div class="card p-4 mt-4 flex items-center gap-3">
+    <div class="ico">👥</div>
+    <div class="flex-1"><p class="font-semibold">12 seekers awaiting follow-up</p><p class="hint">From your recent batches</p></div>
+    <button class="btn-ghost text-sm" onclick="go('followups')">Open</button>
+  </div>`:""}
+  <div class="flex justify-between items-end mt-6 mb-2"><h3 class="font-bold text-lg">Upcoming events</h3><a class="hint underline cursor-pointer" onclick="go('events')">See all</a></div>
+  <div class="grid gap-3 sm:grid-cols-2">${eventCards(2)}</div>
+  ${isAuthed()?`
+  <div class="card p-4 mt-4 flex items-center gap-3">
+    <div class="ico">✨</div>
+    <div class="flex-1"><p class="font-semibold">Connect with Yuva Shakti</p><p class="hint">Find yuvas by city, skill and language</p></div>
+    <button class="btn-ghost text-sm" onclick="go('yuvaFind')">Find</button>
+  </div>`:""}
+`;
+
+function eventCards(n){
+  const E=[["Public Program","Sat, 12 Dec · 6:00 PM","Shilparamam, Madhapur"],["Introductory Workshop","Sun, 13 Dec · 10:00 AM","Kukatpally Center"],["Collective Meditation","Every Thu · 7:00 PM","Online"]];
+  return E.slice(0,n).map(e=>`<div class="card p-4"><p class="badge w-fit">Free</p><p class="font-bold mt-2">${e[0]}</p><p class="hint mt-1">📅 ${e[1]}</p><p class="hint">📍 ${e[2]}</p><button class="btn-ghost text-sm mt-3 w-full" onclick="toast('Registration opens')">Register</button></div>`).join("");
+}
+
+SCREENS.seekers = () => $("app").innerHTML = `
+  ${head("Seekers","Capture and follow up with seekers from programs.")}
+  <div class="grid grid-cols-3 gap-3 mt-5">
+    ${[["12","Awaiting follow-up"],["38","Claimed by you"],["4","Batches this week"]].map(s=>`<div class="card p-3 text-center"><p class="text-2xl font-bold" style="color:var(--primary)">${s[0]}</p><p class="hint leading-tight">${s[1]}</p></div>`).join("")}
+  </div>
+  <div class="grid gap-3 sm:grid-cols-3 mt-4">
+    ${[["addSeeker","➕","Add a seeker","Enter seeker details by hand"],["upload","📄","Upload / scan","Import CSV, PDF or camera scan"],["followups","📞","Seeker follow-up","Claim a batch, call, save notes"]].map(a=>`
+      <button class="card p-4 text-left hover:shadow-md transition" onclick="go('${a[0]}')"><div class="ico">${a[1]}</div><p class="font-bold mt-3">${a[2]}</p><p class="hint">${a[3]}</p></button>`).join("")}
+  </div>
+  <h3 class="font-bold text-lg mt-6 mb-2">Recent batches</h3>
+  <div class="card">${[["Public Program · Madhapur","24 seekers · 9 pending"],["Workshop · Kukatpally","11 seekers · 3 pending"]].map(b=>`<div class="row"><div class="ico">🗂️</div><div class="flex-1"><p class="font-semibold">${b[0]}</p><p class="hint">${b[1]}</p></div><span class="muted">›</span></div>`).join("")}</div>
+  <p class="hint mt-4">🔒 Seeker details are private and only visible to volunteers and admins.</p>
+  <button class="lg:hidden fixed right-4 bottom-24 z-40 admin-btn-primary shadow-lg" onclick="go('addSeeker')">＋ Add seeker</button>
+`;
+
+SCREENS.addSeeker = () => $("app").innerHTML = `
+  ${head("Add a seeker","",["seekers","Seekers"])}
+  <div class="card card-lg p-5 mt-4 space-y-3 max-w-xl">
+    <div><label class="label">Name</label><input class="admin-input" placeholder="Seeker's name"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="label">City</label><input class="admin-input" placeholder="City"></div><div><label class="label">Language</label><select class="admin-input"><option>Telugu</option><option>Hindi</option><option>English</option></select></div></div>
+    <div><label class="label">Phone</label><input class="admin-input" placeholder="+91"></div>
+    <div><label class="label">Email (optional)</label><input class="admin-input"></div>
+    <button class="admin-btn-primary w-full" onclick="toast('Seeker added')">Save seeker</button>
+  </div>`;
+SCREENS.followups = () => $("app").innerHTML = `
+  ${head("Seeker follow-up","Claim a batch, call, and save notes.",["seekers","Seekers"])}
+  <div class="card mt-4">${["Ravi K · Telugu · Madhapur","Sunita P · Hindi · Kukatpally","Arif M · English · Online"].map(s=>`<div class="row"><div class="ico">📞</div><div class="flex-1"><p class="font-semibold">${s.split(" · ")[0]}</p><p class="hint">${s.split(" · ").slice(1).join(" · ")}</p></div><button class="btn-ghost text-sm" onclick="toast('Status saved')">Update</button></div>`).join("")}</div>`;
+SCREENS.upload = () => $("app").innerHTML = `
+  ${head("Upload / scan","Import seekers from a sheet or a photo of a form.",["seekers","Seekers"])}
+  <div class="grid gap-3 sm:grid-cols-2 mt-4"><div class="card p-6 text-center"><p class="text-3xl">📄</p><p class="font-bold mt-2">Upload CSV / PDF</p><button class="btn-ghost text-sm mt-3">Choose file</button></div><div class="card p-6 text-center"><p class="text-3xl">📷</p><p class="font-bold mt-2">Scan with camera</p><button class="btn-ghost text-sm mt-3">Open camera</button></div></div>`;
+
+SCREENS.centers = () => $("app").innerHTML = `
+  ${head("Centers","Meditate together at a center near you.")}
+  <input class="admin-input mt-4" placeholder="Search by city or area">
+  <div class="grid gap-3 sm:grid-cols-2 mt-4">${[["Madhapur Center","Thu 7:00 PM · Sun 10:00 AM"],["Kukatpally Center","Wed 6:30 PM"],["Secunderabad Center","Sat 6:00 PM"]].map(c=>`<div class="card p-4"><p class="font-bold">📍 ${c[0]}</p><p class="hint mt-1">${c[1]}</p><button class="btn-ghost text-sm mt-3" onclick="toast('Joined center')">Join</button></div>`).join("")}</div>`;
+
+SCREENS.events = () => $("app").innerHTML = `
+  ${head("Events","Public programs, workshops and collective meditations.")}
+  <div class="flex gap-2 mt-4 overflow-x-auto pb-1">${["All","This week","Online","Near me","Workshops"].map((f,i)=>`<button class="chip whitespace-nowrap ${i===0?"chip-on":""}">${f}</button>`).join("")}</div>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mt-4">${eventCards(3)}</div>
+  ${isAuthed()?`<button class="btn-ghost text-sm mt-5" onclick="go('registrations')">🧾 My registrations</button>`:""}`;
+
+SCREENS.registrations = () => $("app").innerHTML = `
+  ${head("My registrations","",["profile","Profile"])}
+  <div class="card mt-4">${[["Public Program","12 Dec · Confirmed"],["Introductory Workshop","13 Dec · Receipt available"]].map(r=>`<div class="row"><div class="ico">🧾</div><div class="flex-1"><p class="font-semibold">${r[0]}</p><p class="hint">${r[1]}</p></div><span class="muted">›</span></div>`).join("")}</div>`;
+
+SCREENS.meditate = () => $("app").innerHTML = `
+  ${head("Meditate","Settle into silence. Begin where you are.")}
+  <div class="card card-lg p-6 mt-5 text-center" style="background:linear-gradient(180deg,var(--surface),var(--surface-2))">
+    <div class="w-28 h-28 rounded-full mx-auto grid place-items-center text-4xl" style="background:var(--accent-200)">🪷</div>
+    <p class="font-bold text-lg mt-4">Guided meditation</p><p class="hint">10 minutes</p>
+    <button class="admin-btn-primary mt-4" onclick="toast('Playing')">▶ Begin</button>
+  </div>
+  <div class="grid gap-3 sm:grid-cols-2 mt-4">
+    <div class="card p-4"><p class="font-bold">21-day path</p><div class="h-2 rounded-full mt-3 soft"><div class="h-2 rounded-full" style="width:33%;background:var(--accent)"></div></div><p class="hint mt-2">Day 7 of 21</p></div>
+    <div class="card p-4"><p class="font-bold">Practice resources</p><p class="hint mt-1">Footsoaking, affirmations, music</p></div>
+  </div>`;
+
+SCREENS.profile = () => {
+  if (!isAuthed()) { $("app").innerHTML = `
+    <div class="card card-lg p-8 text-center mt-6 max-w-md mx-auto"><p class="text-4xl">🙏</p><h1 class="text-xl font-bold mt-3">Sign in to your Sadhak account</h1><p class="muted mt-1">Track registrations, join centers and create your Yuva Shakti Profile.</p><button class="admin-btn-primary mt-5 w-full" onclick="toast('Opens sign-in')">Sign in</button></div>`; return; }
+  const pct = completion();
+  const roleName = {user:"Sadhak",volunteer:"Volunteer",admin:"Admin"}[role];
+  $("app").innerHTML = `
+  <div class="card card-lg p-5 flex items-center gap-4">
+    ${avatar(me.name,"w-16 h-16 text-xl")}
+    <div class="min-w-0"><p class="text-xl font-bold truncate">${esc(me.name)}</p>
+    <div class="flex gap-2 items-center mt-1"><span class="badge">${roleName}</span><span class="hint">📍 ${esc(me.city)}</span></div></div>
+  </div>
+
+  <div class="card card-lg p-5 mt-4" style="background:linear-gradient(135deg,var(--surface),var(--accent-200))">
+    <div class="flex justify-between items-start gap-3">
+      <div><p class="font-bold text-lg">✨ Yuva Shakti Profile</p><p class="hint">${me.isPublic?"Visible in Find Yuva Shakti":"Private · only you can see it"}</p></div>
+      <span class="badge">${pct}%</span>
+    </div>
+    <div class="h-2 rounded-full mt-3" style="background:#fff"><div class="h-2 rounded-full" style="width:${pct}%;background:var(--primary)"></div></div>
+    <div class="flex gap-2 mt-4"><button class="admin-btn-primary text-sm flex-1" onclick="go('yuvaEdit')">Edit</button><button class="btn-ghost text-sm flex-1" onclick="openYuva('__me')">Preview</button></div>
+  </div>
+
+  <button class="card p-4 mt-3 w-full flex items-center gap-3 text-left" onclick="go('yuvaFind')">
+    <div class="ico">🔍</div><div class="flex-1"><p class="font-semibold">Find Yuva Shakti</p><p class="hint">Discover yuvas by city, skill and language</p></div><span class="muted">›</span>
+  </button>
+
+  ${isVol()?`<h3 class="font-bold mt-6 mb-2">Seeker management</h3>
+  <div class="card">${[["addSeeker","➕","Add a seeker"],["followups","📞","Seeker follow-up"],["upload","📄","Upload / scan"]].map(r=>`<div class="row cursor-pointer" onclick="go('${r[0]}')"><div class="ico">${r[1]}</div><p class="flex-1 font-semibold">${r[2]}</p><span class="muted">›</span></div>`).join("")}</div>`:""}
+
+  <h3 class="font-bold mt-6 mb-2">Personal details</h3>
+  <div class="card">
+    <div class="row"><div class="ico">👤</div><div class="flex-1"><p class="hint">Name</p><p>${esc(me.name)}</p></div><button class="hint underline" onclick="toast('Edit name')">Edit</button></div>
+    <div class="row"><div class="ico">📍</div><div class="flex-1"><p class="hint">City</p><p>${esc(me.city)}</p></div><button class="hint underline" onclick="toast('Edit city')">Edit</button></div>
+    <div class="row"><div class="ico">✉️</div><div class="flex-1"><p class="hint">Email · private</p><p>ayush@example.com</p></div></div>
+  </div>
+
+  <h3 class="font-bold mt-6 mb-2">My activity</h3>
+  <div class="card">${[["registrations","🧾","Event registrations","2 upcoming"],["centers","📍","Joined centers","Madhapur"],["","💬","My experiences","1 shared"]].map(r=>`<div class="row cursor-pointer" onclick="${r[0]?`go('${r[0]}')`:"toast('Opens experiences')"}"><div class="ico">${r[1]}</div><div class="flex-1"><p class="font-semibold">${r[2]}</p><p class="hint">${r[3]}</p></div><span class="muted">›</span></div>`).join("")}</div>
+
+  <h3 class="font-bold mt-6 mb-2">Seva</h3>
+  <div class="card"><div class="row cursor-pointer" onclick="go('volunteer')"><div class="ico">🤝</div><div class="flex-1"><p class="font-semibold">${isVol()?"Volunteer tools":"Volunteer with us"}</p><p class="hint">${isVol()?"Invite link · referrals":"Offer your time for collective seva"}</p></div><span class="muted">›</span></div></div>
+
+  <h3 class="font-bold mt-6 mb-2">Settings</h3>
+  <div class="card">
+    <div class="row"><div class="ico">🌐</div><p class="flex-1">Language</p><span class="hint">English</span></div>
+    <div class="row"><div class="ico">🔔</div><p class="flex-1">Notifications</p><span class="muted">›</span></div>
+    ${role==="admin"?`<div class="row"><div class="ico">🛠️</div><p class="flex-1">Admin dashboard</p><span class="muted">›</span></div>`:""}
+    <div class="row cursor-pointer" onclick="toast('Signed out')"><div class="ico">↩️</div><p class="flex-1" style="color:#9A3B2E">Sign out</p></div>
+  </div>`;
+};
+
+SCREENS.volunteer = () => $("app").innerHTML = `
+  ${head(isVol()?"Volunteer tools":"Volunteer with us","",["profile","Profile"])}
+  <div class="card card-lg p-5 mt-4">${isVol()?`<p class="font-bold">Your invite link</p><div class="admin-input mt-2 text-sm truncate">sadhak.app/invite/•••••</div><button class="btn-ghost text-sm mt-3" onclick="toast('Link copied')">Copy link</button>`:`<p class="muted">Share how you'd like to help and a coordinator will reach out.</p><button class="admin-btn-primary text-sm mt-3">Fill volunteer form</button>`}</div>`;
+
+/* ----- Yuva Shakti Profile (edit) ----- */
+function tagGroup(key,label,max){
+  return `<div><label class="label">${label} <span class="hint font-normal">(${me[key].length}/${max})</span></label>
+  <div class="flex flex-wrap gap-2">${OPTS[key].map(o=>`<button type="button" class="chip ${me[key].includes(o)?"chip-on":""}" onclick="toggleTag('${key}','${o}',${max})">${me[key].includes(o)?"✓ ":""}${o}</button>`).join("")}</div></div>`;
+}
+function toggleTag(k,o,max){const a=me[k];if(a.includes(o))a.splice(a.indexOf(o),1);else{if(a.length>=max){toast(`You can choose up to ${max}`);return}a.push(o)}SCREENS.yuvaEdit(true)}
+function bind(id,key){const el=$(id);el.addEventListener("input",()=>{me[key]=el.value;if(id==="y_bio")$("bioCount").textContent=el.value.length+"/160";})}
+
+SCREENS.yuvaEdit = (keepScroll) => {
+  const y = window.scrollY;
+  $("app").innerHTML = `
+  <div class="flex justify-between items-start gap-3">
+    <div>${head("Yuva Shakti Profile","Share a little about yourself so other yuvas can find you for collective seva.",["profile","Profile"])}</div>
+    <button class="btn-ghost text-sm whitespace-nowrap mt-6 hidden sm:block" onclick="go('yuvaFind')">🔍 Find Yuva Shakti</button>
+  </div>
+
+  <div class="grid lg:grid-cols-[1fr_320px] gap-5 mt-5">
+    <div class="space-y-4">
+      <section class="card card-lg p-5">
+        <h2 class="font-bold text-lg mb-4">Identity</h2>
+        <div class="flex items-center gap-4 mb-4">${avatar(me.name,"w-20 h-20 text-2xl")}<div><button class="btn-ghost text-sm" onclick="toast('Choose photo')">Change photo</button><p class="hint mt-1">JPG/PNG, up to 2 MB</p></div></div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="label">Name</label><input id="y_name" class="admin-input" value="${esc(me.name)}"></div>
+          <div><label class="label">Username</label><input id="y_user" class="admin-input" value="${esc(me.username)}"><p class="hint mt-1">3–30 chars: a–z, 0–9, . _</p></div>
+          <div><label class="label">City</label><input id="y_city" class="admin-input" value="${esc(me.city)}" list="cityList"><datalist id="cityList"><option>Hyderabad</option><option>Pune</option><option>Bengaluru</option><option>Bhopal</option></datalist></div>
+          <div><label class="label">Age group</label><select id="y_age" class="admin-input">${["","13-17","18-24","25-30","31+"].map(a=>`<option ${me.ageGroup===a?"selected":""} value="${a}">${a||"Prefer not to say"}</option>`).join("")}</select></div>
+        </div>
+      </section>
+      <section class="card card-lg p-5">
+        <h2 class="font-bold text-lg mb-4">Studies & work</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="label">Studying or profession</label><input id="y_study" class="admin-input" value="${esc(me.studying)}" placeholder="e.g. Student, Designer"></div>
+          <div><label class="label">Education / institution</label><input id="y_edu" class="admin-input" value="${esc(me.education)}" placeholder="e.g. B.Com, Osmania University"></div>
+        </div>
+      </section>
+      <section class="card card-lg p-5 space-y-5">
+        <h2 class="font-bold text-lg">Skills & interests</h2>
+        ${tagGroup("skills","Skills & expertise",8)}${tagGroup("hobbies","Hobbies",8)}${tagGroup("languages","Languages",6)}
+      </section>
+      <section class="card card-lg p-5">
+        <h2 class="font-bold text-lg mb-3">About you</h2>
+        <textarea id="y_bio" class="admin-input" rows="3" maxlength="160">${esc(me.bio)}</textarea>
+        <div class="flex justify-between mt-1"><span class="hint">Keep it simple and from the heart.</span><span id="bioCount" class="hint">${me.bio.length}/160</span></div>
+      </section>
+      <section class="card card-lg p-5">
+        <div class="flex justify-between items-start gap-4">
+          <div><h2 class="font-bold text-lg">Show me in Find Yuva Shakti</h2><p class="muted text-sm">${me.isPublic?"Other signed-in yuvas can see your profile.":"Off · your profile is private."}</p></div>
+          <button class="switch ${me.isPublic?"on":""}" role="switch" aria-checked="${me.isPublic}" onclick="me.isPublic=!me.isPublic;SCREENS.yuvaEdit(true)"></button>
+        </div>
+        <div class="soft rounded-[20px] p-3 mt-3 text-sm">🔒 Your phone number and email are never shown. Only the fields above appear on your profile.</div>
+      </section>
+    </div>
+    <aside class="hidden lg:block"><div class="sticky top-20"><p class="label">Preview</p>${yuvaCard({n:me.name,u:me.username,c:me.city,w:me.studying,s:me.skills,l:me.languages},false)}<p class="hint mt-2">${me.isPublic?"✓ Listed in Find Yuva Shakti":"🔒 Not listed (private)"}</p></div></aside>
+  </div>
+
+  <div class="fixed lg:static bottom-[64px] inset-x-0 z-40 border-t lg:border-0 lg:mt-5 px-4 py-3 flex gap-3 lg:justify-end" style="background:var(--surface);border-color:var(--border)">
+    <button class="btn-ghost text-sm flex-1 lg:flex-none" onclick="openYuva('__me')">Preview</button>
+    <button class="admin-btn-primary text-sm flex-[2] lg:flex-none" onclick="saveYuva()">Save profile</button>
+  </div>
+  <div class="h-20 lg:hidden"></div>`;
+  [["y_name","name"],["y_user","username"],["y_city","city"],["y_age","ageGroup"],["y_study","studying"],["y_edu","education"],["y_bio","bio"]].forEach(b=>bind(...b));
+  if (keepScroll) window.scrollTo(0,y);
+};
+function saveYuva(){
+  if(!me.name.trim()) return toast("Please add your name");
+  if(!/^[a-z0-9._]{3,30}$/.test(me.username)) return toast("Please check your username");
+  toast("Profile saved. Jai Shri Mataji 🙏");
+}
+
+/* ----- Find Yuva Shakti ----- */
+function yuvaCard(p, clickable=true){
+  return `<div class="card p-4 ${clickable?"cursor-pointer hover:shadow-md transition":""}" ${clickable?`onclick="openYuva('${p.u}')"`:""}>
+    <div class="flex gap-3 items-center">${avatar(p.n)}
+      <div class="min-w-0"><p class="font-bold truncate">${esc(p.n)}</p><p class="hint truncate">📍 ${esc(p.c)}${p.w?" · "+esc(p.w):""}</p></div></div>
+    <div class="flex flex-wrap gap-1.5 mt-3">${chips((p.s||[]).slice(0,3),"chip chip-on")}</div>
+    <div class="flex justify-between items-center mt-3"><span class="hint">🗣 ${esc((p.l||[]).slice(0,2).join(", "))}</span>${clickable?`<span class="hint underline">View profile</span>`:""}</div>
+  </div>`;
+}
+SCREENS.yuvaFind = () => {
+  const sel=(k,label,opts)=>`<select class="chip pr-6 ${dirFilters[k]?"chip-on":""}" onchange="dirFilters['${k}']=this.value;loadDir()"><option value="">${label}</option>${opts.map(o=>`<option ${dirFilters[k]===o?"selected":""}>${o}</option>`).join("")}</select>`;
+  $("app").innerHTML = `
+  ${head("Find Yuva Shakti","Discover yuvas by city, skill and language.",["profile","Profile"])}
+  <div class="sticky top-14 z-20 -mx-4 px-4 pt-3 pb-3 mt-2" style="background:var(--bg)">
+    <input id="dirQ" class="admin-input" style="border-radius:999px" placeholder="🔍  Search name, skill or city" value="${esc(dirFilters.q)}">
+    <div class="flex gap-2 mt-3 overflow-x-auto pb-1">
+      ${sel("city","City",[...new Set(YUVAS.map(y=>y.c))])}${sel("skill","Skill",OPTS.skills)}${sel("language","Language",OPTS.languages)}
+      ${(dirFilters.city||dirFilters.skill||dirFilters.language)?`<button class="chip" onclick="clearDir()">✕ Clear</button>`:""}
+    </div>
+  </div>
+  ${!me.isPublic?`<div class="card p-3 mb-3 flex gap-3 items-center text-sm" style="background:var(--accent-200)"><span>✨</span><span class="flex-1">Your profile is private. Turn on visibility so other yuvas can find you.</span><button class="hint underline" onclick="go('yuvaEdit')">Edit</button></div>`:""}
+  <p id="dirCount" class="hint mb-2"></p>
+  <div id="dirList" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>`;
+  let t; $("dirQ").addEventListener("input",e=>{dirFilters.q=e.target.value;clearTimeout(t);t=setTimeout(loadDir,300)});
+  loadDir();
+};
+function clearDir(){dirFilters.city=dirFilters.skill=dirFilters.language="";dirFilters.q="";SCREENS.yuvaFind()}
+function loadDir(){
+  $("dirList").innerHTML = Array(4).fill(`<div class="card p-4"><div class="flex gap-3 items-center"><div class="skel w-12 h-12 rounded-full"></div><div class="flex-1 space-y-2"><div class="skel h-3 rounded w-2/3"></div><div class="skel h-3 rounded w-1/2"></div></div></div><div class="flex gap-2 mt-4"><div class="skel h-6 w-16 rounded-full"></div><div class="skel h-6 w-20 rounded-full"></div></div></div>`).join("");
+  $("dirCount").textContent="";
+  setTimeout(()=>{
+    const q=dirFilters.q.toLowerCase().trim();
+    const r=YUVAS.filter(y=>(!q||[y.n,y.c,...y.s].join(" ").toLowerCase().includes(q))
+      &&(!dirFilters.city||y.c===dirFilters.city)&&(!dirFilters.skill||y.s.includes(dirFilters.skill))&&(!dirFilters.language||y.l.includes(dirFilters.language)));
+    $("dirCount").textContent = r.length?`${r.length} yuva${r.length>1?"s":""} found`:"";
+    $("dirList").innerHTML = r.length ? r.map(y=>yuvaCard(y)).join("") :
+      `<div class="card card-lg p-8 text-center sm:col-span-2 xl:col-span-3"><p class="text-3xl">🪷</p><p class="font-bold text-lg mt-2">No yuvas found</p><p class="hint mt-1">Try another city, skill or language.</p><div class="flex gap-2 justify-center mt-4 flex-wrap"><button class="btn-ghost text-sm" onclick="clearDir()">Clear filters</button><button class="admin-btn-primary text-sm" onclick="go('yuvaEdit')">Complete my Yuva Shakti Profile</button></div></div>`;
+  },500);
+}
+
+/* ----- Yuva detail (bottom sheet on mobile / right panel on desktop) ----- */
+function openYuva(u){
+  const p = u==="__me" ? {n:me.name,u:me.username,c:me.city,a:me.ageGroup,w:me.studying,e:me.education,s:me.skills,h:me.hobbies,l:me.languages,b:me.bio} : YUVAS.find(y=>y.u===u);
+  const sec=(t,a,c)=>a&&a.length?`<div><p class="label">${t}</p><div class="flex flex-wrap gap-2">${chips(a,c)}</div></div>`:"";
+  $("sheetBody").innerHTML = `
+    <div class="h-24 relative" style="background:linear-gradient(135deg,var(--primary),var(--accent))">
+      <div class="w-10 h-1 rounded-full bg-white/70 mx-auto absolute top-2 left-1/2 -translate-x-1/2 lg:hidden"></div>
+      <button class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90" onclick="closeSheet()" aria-label="Close">✕</button>
+    </div>
+    <div class="px-5 pb-8 -mt-10">
+      <div class="rounded-full w-fit" style="box-shadow:0 0 0 4px var(--surface)">${avatar(p.n,"w-20 h-20 text-2xl")}</div>
+      ${u==="__me"?`<p class="badge w-fit mt-3">Preview · how others see you</p>`:""}
+      <h2 class="text-2xl font-bold mt-2">${esc(p.n)}</h2>
+      <p class="hint">@${esc(p.u)} · 📍 ${esc(p.c)}${p.a?" · "+esc(p.a):""}</p>
+      ${p.w?`<p class="mt-1">${esc(p.w)}${p.e?" · "+esc(p.e):""}</p>`:""}
+      ${p.b?`<p class="mt-4 leading-relaxed">${esc(p.b)}</p>`:""}
+      <div class="space-y-4 mt-5">${sec("Skills & expertise",p.s,"chip chip-on")}${sec("Hobbies",p.h,"chip")}${sec("Languages",p.l,"chip")}</div>
+      <div class="soft rounded-[20px] p-4 mt-6 text-sm">🔒 Contact details are kept private. Connect through your local center coordinator.</div>
+    </div>`;
+  $("sheet").classList.remove("hidden");
+}
+function closeSheet(){$("sheet").classList.add("hidden")}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+
+/* ---------------- init ---------------- */
+$("roleSel").onchange = e => { role=e.target.value; go(current); toast("Viewing as "+role); };
+go("home");
+</script>
+</body>
+</html>

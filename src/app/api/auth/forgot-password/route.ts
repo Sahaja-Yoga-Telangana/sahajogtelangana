@@ -8,14 +8,16 @@ import ForgotPasswordEmail from "@/emails/ForgotPasswordEmail";
 import { sendEmail } from "@/config/mail";
 import { connect } from "@/database/mongo.config";
 export const dynamic = "force-dynamic";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 connect();
 
 export async function POST(request: NextRequest) {
   const payload: ForgotPasswordPayload = await request.json();
+  const normalizedEmail = normalizeEmail(payload.email);
 
   // * Check user email firsr
-  const user = await User.findOne({ email: payload.email });
+  const user = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
   if (user == null) {
     return NextResponse.json({
       status: 400,

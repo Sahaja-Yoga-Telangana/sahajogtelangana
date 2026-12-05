@@ -67,7 +67,8 @@ export async function getEventActor(): Promise<EventActor | null> {
 }
 
 export function canSeeYogiEvents(role?: string | null) {
-  return hasFeatureAccess(role);
+  const normalized = normalizeRole(role);
+  return normalized === "Admin" || normalized === "Volunteer" || normalized === "Yogi";
 }
 
 export function canCreateEvents(role?: string | null) {

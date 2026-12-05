@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     ).lean()) as any;
 
     if (!userRecord || !hasFeatureAccess(userRecord.role)) {
-      return NextResponse.json({ error: "Only Yogis and Volunteers can add seeker records." }, { status: 403 });
+      return NextResponse.json({ error: "Only Volunteers and Admins can add seeker records." }, { status: 403 });
     }
 
     const user = userRecord.name || session.name || 'Unknown User';

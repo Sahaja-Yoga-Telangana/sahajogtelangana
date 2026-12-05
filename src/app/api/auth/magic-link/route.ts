@@ -8,14 +8,16 @@ import MagicLinkEmail from "@/emails/MagicLinkEmail";
 import { sendEmail } from "@/config/mail";
 import { connect } from "@/database/mongo.config";
 export const dynamic = "force-dynamic";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 connect();
 
 export async function POST(request: NextRequest) {
   const payload: MagicLinkPayload = await request.json();
+  const normalizedEmail = normalizeEmail(payload.email);
 
   // * First check if email exist or not
-  const user = await User.findOne({ email: payload.email });
+  const user = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
   if (user === null || user === undefined) {
     return NextResponse.json({
       status: 400,

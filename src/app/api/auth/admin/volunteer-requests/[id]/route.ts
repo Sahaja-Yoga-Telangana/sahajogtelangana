@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { requireAdminSession } from "@/lib/auth";
+import { exactEmailMatch, normalizeEmail, requireAdminSession } from "@/lib/auth";
 import { User } from "@/models/User";
 import { VolunteerRequest } from "@/models/VolunteerRequest";
 import { VolunteerProfile } from "@/models/VolunteerProfile";
@@ -24,13 +24,18 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Volunteer request not found" }, { status: 404 });
   }
 
+  let userPromoted = false;
+  let warning: string | undefined;
+
   if (action === "approve") {
+    const normalizedEmail = normalizeEmail(requestRecord.email);
+
     await VolunteerProfile.findOneAndUpdate(
-      { email: requestRecord.email },
+      { email: exactEmailMatch(normalizedEmail) },
       {
         $set: {
           name: requestRecord.name,
-          email: requestRecord.email,
+          email: normalizedEmail,
           phone: requestRecord.phone,
           city: requestRecord.city,
           roles: requestRecord.interests,
@@ -42,10 +47,21 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       },
       { upsert: true, new: true }
     );
-    await User.findOneAndUpdate(
-      { email: requestRecord.email.toLowerCase() },
-      { $set: { role: "Volunteer" } }
+
+    const updatedUser = await User.findOneAndUpdate(
+      { email: exactEmailMatch(normalizedEmail) },
+      { $set: { role: "Volunteer", email: normalizedEmail } },
+      { new: true }
     );
+
+    userPromoted = Boolean(updatedUser);
+    if (!updatedUser) {
+      warning = `Approved volunteer profile for ${normalizedEmail}, but no matching User account was found to promote.`;
+      console.warn("[admin/volunteer-requests] approval matchedCount=0 for email:", normalizedEmail);
+    } else {
+      console.info("[admin/volunteer-requests] promoted user to Volunteer:", normalizedEmail, String(updatedUser._id));
+    }
+
     requestRecord.status = "Approved";
     await requestRecord.save();
   } else if (action === "reject") {
@@ -55,5 +71,8 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
   }
 
-  return NextResponse.json({ status: 200, data: requestRecord }, { status: 200 });
+  return NextResponse.json(
+    { status: 200, data: requestRecord, userPromoted, ...(warning ? { warning } : {}) },
+    { status: 200 }
+  );
 }

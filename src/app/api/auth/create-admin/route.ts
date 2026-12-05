@@ -3,6 +3,7 @@ import { connect } from "@/database/mongo.config";
 import { User } from "@/models/User";
 import bcrypt from "bcryptjs";
 export const dynamic = "force-dynamic";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 connect();
 
@@ -11,9 +12,10 @@ export async function POST(request: NextRequest) {
     // Get user data from request body
     const userData = await request.json();
     const { email, password, name = "Admin", role = "Admin" } = userData;
+    const normalizedEmail = normalizeEmail(email);
     
     // Validate required fields
-    if (!email || !password) {
+    if (!normalizedEmail || !password) {
       return NextResponse.json({
         status: 400,
         message: "Email and password are required"
@@ -21,7 +23,7 @@ export async function POST(request: NextRequest) {
     }
     
     // Check if admin user already exists
-    const existingAdmin = await User.findOne({ email });
+    const existingAdmin = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
     
     if (existingAdmin) {
       return NextResponse.json({
@@ -35,7 +37,7 @@ export async function POST(request: NextRequest) {
     const hashedPassword = bcrypt.hashSync(password, salt);
     
     await User.create({
-      email,
+      email: normalizedEmail,
       password: hashedPassword,
       name,
       role,

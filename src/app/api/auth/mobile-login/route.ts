@@ -5,8 +5,8 @@ import bcrypt from "bcryptjs";
 import vine, { errors } from "@vinejs/vine";
 import ErrorReporter from "@/validator/ErrorReporter";
 import { loginSchema } from "@/validator/authValidationSchema";
-import { signMobileToken } from "@/lib/auth";
 export const dynamic = "force-dynamic";
+import { signMobileToken, exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 connect();
 
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const validator = vine.compile(loginSchema);
     const output = await validator.validate(body);
 
-    const user = await User.findOne({ email: output.email }).lean() as any;
+    const user = await User.findOne({ email: exactEmailMatch(normalizeEmail(output.email)) }).lean() as any;
     if (!user) {
       return NextResponse.json(
         { success: false, message: "Invalid email or password." },

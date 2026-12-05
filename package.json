@@ -61,6 +61,8 @@
     "@types/bcryptjs": "^2.4.2",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/nodemailer": "^6.4.17",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.35",
     "husky": "^9.1.7",
     "mongodb-memory-server": "^10.1.2",
     "vite-tsconfig-paths": "^5.1.3",

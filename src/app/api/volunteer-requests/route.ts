@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { getSessionFromRequest } from "@/lib/auth";
+import { exactEmailMatch, getSessionFromRequest, normalizeEmail } from "@/lib/auth";
 import { VolunteerRequest } from "@/models/VolunteerRequest";
 import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
   if (!session?.email) {
     return NextResponse.json({ status: 401, message: "Please log in first." }, { status: 401 });
   }
+  const normalizedEmail = normalizeEmail(session.email);
 
   const body = await request.json();
   const interests = Array.isArray(body.interests)
@@ -23,12 +24,12 @@ export async function POST(request: NextRequest) {
   }
 
   const volunteerRequest = await VolunteerRequest.findOneAndUpdate(
-    { email: session.email.toLowerCase(), status: "Pending" },
+    { email: exactEmailMatch(normalizedEmail), status: "Pending" },
     {
       $set: {
         userId: session.id,
         name: session.name || "Sahaja Yogi",
-        email: session.email.toLowerCase(),
+        email: normalizedEmail,
         phone: String(body.phone).trim(),
         city: String(body.city).trim(),
         interests,

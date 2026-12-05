@@ -3,6 +3,7 @@ import { connect } from "@/database/mongo.config";
 import { User as UserModel } from "@/models/User";
 import { encode } from "next-auth/jwt";
 export const dynamic = "force-dynamic";
+import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
 	await connect();
@@ -38,24 +39,35 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
+		const normalizedEmail = normalizeEmail(email);
+
 		// Find user or create if not exists
-		let user = await UserModel.findOne({ email: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") });
+		let user = await UserModel.findOne({ email: exactEmailMatch(normalizedEmail) });
 		if (!user) {
 			user = await UserModel.create({
-				email,
-				name: name || email.split("@")[0],
+				email: normalizedEmail,
+				name: name || normalizedEmail.split("@")[0],
 				role: "User",
 				avtar: picture || null,
 			});
 		}
 
-		// Generate JWT Web Token matching same signature as NextAuth
-		const tokenPayload = {
+		const resolvedUser = {
 			id: String(user._id),
 			name: user.name,
-			email: user.email,
+			email: user.email || normalizedEmail,
 			role: user.role || "User",
-			picture: user.avtar || null,
+			avatar: user.avtar || null,
+		};
+
+		// Generate JWT Web Token matching same signature as NextAuth
+		const tokenPayload = {
+			id: resolvedUser.id,
+			name: resolvedUser.name,
+			email: resolvedUser.email,
+			role: resolvedUser.role,
+			picture: resolvedUser.avatar,
+			user: resolvedUser,
 		};
 
 		const nextAuthToken = await encode({
