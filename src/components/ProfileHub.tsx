@@ -19,18 +19,13 @@ import {
   FiMessageSquare,
   FiPhone,
   FiPlus,
-  FiSearch,
   FiShield,
-  FiStar,
   FiUser,
 } from 'react-icons/fi';
 import YogiDashboardShell from '@/components/YogiDashboardShell';
 import CityPicker from '@/components/CityPicker';
-import YuvaAvatar from '@/components/yuva/YuvaAvatar';
-import YuvaDetailSheet from '@/components/yuva/YuvaDetailSheet';
 import { useLocale } from '@/app/provider/localeProvider';
 import { hasFeatureAccess } from '@/lib/roles';
-import { computeYuvaCompletion, OwnerYuvaProfile } from '@/lib/yuva';
 import { CustomUser } from '@/app/api/auth/[...nextauth]/options';
 
 type DashboardPayload = {
@@ -102,7 +97,6 @@ export default function ProfileHub() {
   const [editingDetails, setEditingDetails] = useState(false);
   const [detailForm, setDetailForm] = useState({ name: '', city: '' });
   const [savingDetails, setSavingDetails] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
 
   const isAuthenticated = status === 'authenticated' && Boolean(session?.user);
 
@@ -111,11 +105,6 @@ export default function ProfileHub() {
     mutate: mutateDash,
     isLoading: dashLoading,
   } = useSWR(isAuthenticated ? '/api/yogi-dashboard' : null, fetcher);
-
-  const { data: yuvaRes } = useSWR(
-    isAuthenticated ? '/api/yuva-profile' : null,
-    fetcher
-  );
 
   if (status === 'loading') {
     return (
@@ -136,7 +125,7 @@ export default function ProfileHub() {
             Sign in to your Sadhak account
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-            Track event registrations, join centers, and create your Yuva Shakti Profile.
+            Track event registrations, join centers, and manage your Sadhak account.
           </p>
           <Link
             href="/login?callbackUrl=/profile"
@@ -151,38 +140,20 @@ export default function ProfileHub() {
   }
 
   const dashData = dashRes?.data as DashboardPayload | undefined;
-  const yuvaProfile = yuvaRes?.profile as OwnerYuvaProfile | undefined;
 
   const sessionUser = session?.user as CustomUser | undefined;
   const displayName = dashData?.profile?.name || sessionUser?.name || 'Sadhak';
   const displayEmail = dashData?.profile?.email || sessionUser?.email || '';
-  const displayCity = dashData?.profile?.city || yuvaProfile?.city || '';
+  const displayCity = dashData?.profile?.city || '';
   const role = dashData?.profile?.role || sessionUser?.role || 'User';
   const canManageSeekers = hasFeatureAccess(role);
   const isAdmin = String(role).trim().toLowerCase() === 'admin';
-
-  const completionPct = computeYuvaCompletion(
-    yuvaProfile || {
-      fullName: displayName,
-      city: displayCity,
-    }
-  );
-
-  const previewProfile: Partial<OwnerYuvaProfile> = yuvaProfile || {
-    fullName: displayName,
-    username: '',
-    avatarUrl: sessionUser?.avatar || session?.user?.image || '',
-    city: displayCity,
-    state: '',
-    ageGroup: '',
-    studyingOrProfession: '',
-    educationOrInstitution: '',
-    skills: [],
-    hobbies: [],
-    languages: [],
-    bio: '',
-    isPublic: false,
-  };
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('') || 'S';
 
   const startEditDetails = () => {
     setDetailForm({ name: displayName, city: displayCity });
@@ -228,11 +199,17 @@ export default function ProfileHub() {
       <div className="mx-auto max-w-3xl space-y-5">
         {/* Profile Header */}
         <section className="flex items-center gap-4 rounded-[32px] border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-sm">
-          <YuvaAvatar
-            name={displayName}
-            avatarUrl={yuvaProfile?.avatarUrl || sessionUser?.avatar || session?.user?.image}
-            sizeClass="h-16 w-16 text-xl"
-          />
+          {sessionUser?.avatar || session?.user?.image ? (
+            <img
+              src={sessionUser?.avatar || session?.user?.image || ''}
+              alt={displayName}
+              className="h-16 w-16 rounded-full object-cover"
+            />
+          ) : (
+            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[color:var(--primary)] text-xl font-bold text-[color:var(--on-primary)]">
+              {initials}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-xl font-bold text-[color:var(--ink)] md:text-2xl">
               {displayName}
@@ -250,71 +227,6 @@ export default function ProfileHub() {
             </div>
           </div>
         </section>
-
-        {/* Yuva Shakti Profile Card */}
-        <section
-          className="rounded-[32px] border border-[color:var(--border)] p-5 shadow-sm"
-          style={{
-            background: 'linear-gradient(135deg, var(--surface), var(--accent-200))',
-          }}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="flex items-center gap-1.5 text-lg font-bold text-[color:var(--ink)]">
-                <FiStar className="h-4 w-4 text-[color:var(--primary)]" aria-hidden="true" />
-                <span>Yuva Shakti Profile</span>
-              </p>
-              <p className="mt-0.5 text-xs text-[color:var(--muted)]">
-                {yuvaProfile?.isPublic
-                  ? 'Visible in Find Yuva Shakti'
-                  : 'Private · only you can see it'}
-              </p>
-            </div>
-            <span className="inline-flex items-center rounded-full bg-[color:var(--surface)] px-3 py-1 text-xs font-bold text-[color:var(--primary-600)] shadow-sm">
-              {completionPct}%
-            </span>
-          </div>
-
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/85">
-            <div
-              className="h-2 rounded-full bg-[color:var(--primary)] transition-all"
-              style={{ width: `${completionPct}%` }}
-            />
-          </div>
-
-          <div className="mt-4 flex gap-2.5">
-            <Link
-              href="/profile/yuva-shakti"
-              className="admin-btn-primary flex-1 !py-2.5 text-center text-sm font-semibold"
-            >
-              Edit
-            </Link>
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(true)}
-              className="admin-btn-secondary flex-1 !py-2.5 text-center text-sm font-medium"
-            >
-              Preview
-            </button>
-          </div>
-        </section>
-
-        {/* Find Yuva Shakti Entry */}
-        <Link
-          href="/yuva-shakti"
-          className="flex items-center gap-3.5 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 shadow-sm transition hover:bg-[color:var(--surface-2)]/60"
-        >
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[color:var(--surface-2)] text-[color:var(--primary)]">
-            <FiSearch className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Find Yuva Shakti</p>
-            <p className="text-xs text-[color:var(--muted)]">
-              Discover yuvas by city, skill and language
-            </p>
-          </div>
-          <FiChevronRight className="h-4 w-4 shrink-0 text-[color:var(--muted)]" aria-hidden="true" />
-        </Link>
 
         {/* Seeker management shortcuts (Volunteer/Yogi/Admin) */}
         {canManageSeekers ? (
@@ -558,12 +470,6 @@ export default function ProfileHub() {
           </div>
         </section>
       </div>
-
-      <YuvaDetailSheet
-        profile={previewOpen ? previewProfile : null}
-        isPreview
-        onClose={() => setPreviewOpen(false)}
-      />
     </YogiDashboardShell>
   );
 }

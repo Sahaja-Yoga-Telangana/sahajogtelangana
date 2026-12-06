@@ -23,8 +23,6 @@ export type SidebarNavItem = {
     | "receipt"
     | "sun"
     | "mapPin"
-    | "sparkles"
-    | "search"
     | "heart"
     | "message"
     | "shield";
@@ -49,7 +47,6 @@ const TAB_PREFIX_MAP: Array<{ prefix: string; tab: AppTabId }> = [
   { prefix: "/start-your-journey", tab: "meditate" },
   { prefix: "/meditation-hyderabad", tab: "meditate" },
   { prefix: "/profile", tab: "profile" },
-  { prefix: "/yuva-shakti", tab: "profile" },
   { prefix: "/tour-management", tab: "profile" },
   { prefix: "/dashboard/events", tab: "profile" },
   { prefix: "/dashboard/event-registrations", tab: "profile" },
@@ -105,13 +102,6 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
       { key: "event-registrations", label: "My registrations", href: "/dashboard/event-registrations", iconName: "receipt", requiresAuth: true },
       { key: "meditate", label: "Meditate", href: "/meditate", iconName: "sun" },
       { key: "centers", label: "Centers", href: "/centers", iconName: "mapPin" },
-    ],
-  },
-  {
-    title: "Yuva Shakti",
-    items: [
-      { key: "yuva-profile", label: "Yuva Shakti Profile", href: "/profile/yuva-shakti", iconName: "sparkles", requiresAuth: true },
-      { key: "yuva-directory", label: "Find Yuva Shakti", href: "/yuva-shakti", iconName: "search", requiresAuth: true },
     ],
   },
   {

@@ -14,9 +14,7 @@ import {
   FiMessageSquare,
   FiPhone,
   FiPlus,
-  FiSearch,
   FiShield,
-  FiStar,
   FiSun,
   FiUser,
   FiUsers,
@@ -47,10 +45,6 @@ function renderSidebarIcon(iconName: SidebarNavItem['iconName']) {
       return <FiSun className={cls} aria-hidden="true" />;
     case 'mapPin':
       return <FiMapPin className={cls} aria-hidden="true" />;
-    case 'sparkles':
-      return <FiStar className={cls} aria-hidden="true" />;
-    case 'search':
-      return <FiSearch className={cls} aria-hidden="true" />;
     case 'heart':
       return <FiHeart className={cls} aria-hidden="true" />;
     case 'message':
@@ -68,8 +62,6 @@ function getActiveKey(pathname: string): string {
   if (pathname === '/tour-management' || pathname.startsWith('/tour-management/')) return 'tour-sessions';
   if (pathname === '/dashboard/events' || pathname.startsWith('/dashboard/events/')) return 'manage-events';
   if (pathname === '/dashboard/event-registrations') return 'event-registrations';
-  if (pathname === '/profile/yuva-shakti') return 'yuva-profile';
-  if (pathname === '/yuva-shakti' || pathname.startsWith('/yuva-shakti/')) return 'yuva-directory';
   if (pathname === '/volunteer') return 'volunteer';
   if (pathname === '/share-your-experience') return 'share-your-experience';
   if (pathname === '/profile' || pathname === '/dashboard') return 'profile';

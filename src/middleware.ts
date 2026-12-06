@@ -101,7 +101,6 @@ export async function middleware(request: NextRequest) {
     "/dashboard/event-registrations",
     "/dashboard/request-event",
     "/dashboard/request-feature",
-    "/profile/yuva-shakti",
   ];
   if (matchesPrefix(pathname, authOnlyRoutes)) {
     if (!token) {

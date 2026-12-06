@@ -43,9 +43,6 @@ describe('App navigation & role gating', () => {
     expect(getActiveBottomTab('/events')).toBe('events');
     expect(getActiveBottomTab('/meditate')).toBe('meditate');
     expect(getActiveBottomTab('/profile')).toBe('profile');
-    expect(getActiveBottomTab('/profile/yuva-shakti')).toBe('profile');
-    expect(getActiveBottomTab('/yuva-shakti')).toBe('profile');
-    expect(getActiveBottomTab('/yuva-shakti/meera.s')).toBe('profile');
     expect(getActiveBottomTab('/dashboard/event-registrations')).toBe('profile');
   });
 
@@ -54,7 +51,7 @@ describe('App navigation & role gating', () => {
       const visible = getVisibleSidebarGroups(role, true);
       const groups = visible.map((g) => g.title);
       const keys = visible.flatMap((g) => g.items.map((i) => i.key));
-      expect(groups).toContain('Yuva Shakti');
+      expect(groups).not.toContain('Yuva Shakti');
       expect(groups).not.toContain('Seeker management');
       expect(groups).not.toContain('Admin');
       // Everyone signed in can add seekers, but not see the seeker list.
