@@ -193,6 +193,13 @@ const Navbar = () => {
                       >
                         Profile Hub
                       </Link>
+                      <Link
+                        href="/add-seeker"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="block rounded-xl px-3 py-2 text-sm text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-2)]"
+                      >
+                        Add a Seeker
+                      </Link>
                       {isAdmin ? (
                         <Link
                           href="/admin/dashboard"
@@ -279,6 +286,13 @@ const Navbar = () => {
                         className="block rounded-xl px-3 py-3 text-sm font-medium text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-2)]"
                       >
                         Profile Hub
+                      </Link>
+                      <Link
+                        href="/add-seeker"
+                        onClick={() => setIsMobileProfileOpen(false)}
+                        className="block rounded-xl px-3 py-3 text-sm font-medium text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-2)]"
+                      >
+                        Add a Seeker
                       </Link>
                       {isAdmin ? (
                         <Link

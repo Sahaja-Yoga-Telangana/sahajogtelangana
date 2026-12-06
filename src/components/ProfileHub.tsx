@@ -228,11 +228,32 @@ export default function ProfileHub() {
           </div>
         </section>
 
-        {/* Seeker management shortcuts (Volunteer/Yogi/Admin) */}
+        {/* Add seekers (available to every signed-in user regardless of role) */}
+        <section>
+          <h2 className="mb-2 px-1 text-base font-bold text-[color:var(--ink)]">
+            Add seekers
+          </h2>
+          <div className="overflow-hidden rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm">
+            <NavRow
+              href="/add-seeker"
+              icon={<FiPlus className="h-4 w-4" />}
+              title="Add a seeker"
+              subtitle="Enter seeker details manually"
+            />
+            <NavRow
+              href="/add-seeker/upload"
+              icon={<FiFileText className="h-4 w-4" />}
+              title="Upload / scan"
+              subtitle="Import CSV, PDF, or camera scan"
+            />
+          </div>
+        </section>
+
+        {/* Seeker management shortcuts (Volunteer/Admin follow-ups) */}
         {canManageSeekers ? (
           <section>
             <h2 className="mb-2 px-1 text-base font-bold text-[color:var(--ink)]">
-              Seeker management
+              Seeker follow-up
             </h2>
             <div className="overflow-hidden rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm">
               <NavRow
@@ -242,22 +263,10 @@ export default function ProfileHub() {
                 subtitle="Overview, capture, and follow-up tools"
               />
               <NavRow
-                href="/add-seeker"
-                icon={<FiPlus className="h-4 w-4" />}
-                title="Add a seeker"
-                subtitle="Enter seeker details manually"
-              />
-              <NavRow
                 href="/dashboard/seeker-followups"
                 icon={<FiPhone className="h-4 w-4" />}
                 title="Seeker follow-up"
                 subtitle="Claim a batch, call, and save notes"
-              />
-              <NavRow
-                href="/add-seeker/upload"
-                icon={<FiFileText className="h-4 w-4" />}
-                title="Upload / scan"
-                subtitle="Import CSV, PDF, or camera scan"
               />
             </div>
           </section>
