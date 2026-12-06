@@ -1,12 +1,30 @@
-export type ResourceItemType = 'pdf' | 'video' | 'image' | 'link' | 'drive-folder';
+import fs from "fs";
+import path from "path";
+import { Resource } from "@/models/Resource";
+
+export type ResourceItemType =
+  | "pdf"
+  | "video"
+  | "image"
+  | "doc"
+  | "presentation"
+  | "link"
+  | "drive-folder";
 
 export type ResourceItem = {
   id: string;
+  slug?: string;
+  driveId?: string;
   title: string;
   description?: string;
   url: string;
+  downloadUrl?: string;
   type: ResourceItemType;
   fileSize?: string;
+  fileSizeBytes?: number;
+  language?: string;
+  tags?: string[];
+  category?: string;
 };
 
 export type ResourceCategory = {
@@ -19,66 +37,91 @@ export type ResourceCategory = {
 
 export const PROPAGATION_CATEGORIES: ResourceCategory[] = [
   {
-    id: 'introduction-booklets',
-    title: 'Introduction Booklets',
-    subtitle: 'Concise guides for new seekers',
-    icon: 'book-outline',
+    id: "introduction-seekers",
+    title: "Introduction & Seekers",
+    subtitle: "Introductory booklets, videos & guides for new seekers",
+    icon: "book-outline",
     items: [],
   },
   {
-    id: 'books',
-    title: 'Books',
-    subtitle: 'In-depth spiritual literature',
-    icon: 'library-outline',
+    id: "books-works",
+    title: "Books & Spiritual Works",
+    subtitle: "Literature on chakras, Sahaja philosophy & Shri Mataji's works",
+    icon: "library-outline",
     items: [],
   },
   {
-    id: 'pamphlets-posters',
-    title: 'Pamphlets & Posters',
-    subtitle: 'Ready-to-print designs for public programs',
-    icon: 'megaphone-outline',
+    id: "treatments-health",
+    title: "Treatments & Subtle System",
+    subtitle: "Foot soak, balancing techniques & subtle body remedies",
+    icon: "medkit-outline",
     items: [],
   },
   {
-    id: 'realization-videos',
-    title: 'Realization Videos',
-    subtitle: "Shri Mataji's videos to share with seekers",
-    icon: 'videocam-outline',
+    id: "puja-mantras-navaratri",
+    title: "Puja, Mantras & Navaratri",
+    subtitle: "Mantra books, Devi Mahatmyam, kavach & Navaratri discourses",
+    icon: "flower-outline",
     items: [],
   },
   {
-    id: 'designs-logos',
-    title: 'Standard Designs & Logos',
-    subtitle: 'Brand assets for yogis and centers',
-    icon: 'color-palette-outline',
+    id: "bhajans-prayers",
+    title: "Prayer Books & Music",
+    subtitle: "Songbooks, collective prayer collections & music articles",
+    icon: "musical-notes-outline",
     items: [],
   },
   {
-    id: 'research',
-    title: 'Research Papers',
-    subtitle: 'Scientific studies on Sahaja Yoga',
-    icon: 'flask-outline',
+    id: "children-family",
+    title: "Children & Family",
+    subtitle: "Bedtime stories, coloring books & parenting guides",
+    icon: "happy-outline",
     items: [],
   },
   {
-    id: 'children-materials',
-    title: "Children's Materials",
-    subtitle: 'Coloring books, stories & activities',
-    icon: 'happy-outline',
+    id: "testimonials-letters",
+    title: "Testimonials & Letters",
+    subtitle: "Academic, police, ministry & institutional appreciation records",
+    icon: "ribbon-outline",
     items: [],
   },
   {
-    id: 'puja-protocol',
-    title: 'Puja & Protocol',
-    subtitle: 'Guides for pujas and rituals',
-    icon: 'flower-outline',
+    id: "permissions-outreach",
+    title: "Permission Letters & Drafts",
+    subtitle: "Ready templates for schools, colleges & institutions",
+    icon: "document-text-outline",
     items: [],
   },
   {
-    id: 'yogi-guides',
-    title: 'Guides for Yogis',
-    subtitle: 'How to organize, advertise & run programs',
-    icon: 'compass-outline',
+    id: "exhibitions-presentations",
+    title: "Exhibitions, Posters & PPTs",
+    subtitle: "Charts, program schedules, slides & NSYS branding assets",
+    icon: "easel-outline",
     items: [],
   },
 ];
+
+let seedPromise: Promise<void> | null = null;
+
+export async function ensureSeededResources(): Promise<void> {
+  const existing = await Resource.countDocuments();
+  if (existing > 0) return;
+
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      try {
+        const recheck = await Resource.countDocuments();
+        if (recheck > 0) return;
+        const seedPath = path.join(process.cwd(), "src/data/resources-seed.json");
+        if (!fs.existsSync(seedPath)) return;
+        const raw = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+        if (Array.isArray(raw) && raw.length > 0) {
+          await Resource.insertMany(raw, { ordered: false }).catch(() => {});
+        }
+      } finally {
+        seedPromise = null;
+      }
+    })();
+  }
+  await seedPromise;
+}
