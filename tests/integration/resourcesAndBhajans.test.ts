@@ -122,9 +122,15 @@ describe("Resources & Bhajans API", () => {
     const listRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?book=nm&limit=10"));
     expect(listRes.status).toBe(200);
     const listJson = await listRes.json();
-    expect(listJson.books.length).toBe(4);
+    expect(listJson.books.length).toBe(5);
     expect(listJson.items.length).toBe(10);
     expect(listJson.total).toBe(271);
+
+    const scRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?book=sc&limit=10"));
+    expect(scRes.status).toBe(200);
+    const scJson = await scRes.json();
+    expect(scJson.total).toBe(346);
+    expect(scJson.items[0].hasLyrics).toBe(true);
 
     // Search using transliterated Latin query matching Devanagari bhajan
     const searchRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?q=pranams&limit=10"));
