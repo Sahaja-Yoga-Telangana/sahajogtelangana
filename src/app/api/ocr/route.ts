@@ -199,7 +199,8 @@ function parseSeekersFromAiResponse(text: string): { seekers: any[]; success: bo
 
 // 1. Google Gemini API Provider
 async function tryGemini(apiKey: string, base64Data: string, mimeType: string, isPdf: boolean = false): Promise<{ seekers: any[]; success: boolean }> {
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash"];
+  // gemini-2.5-flash is closed to new API keys (404), so newer models come first.
+  const models = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"];
   const prompt = isPdf ? OCR_PROMPT_PDF : OCR_PROMPT;
   let lastError = "";
 
@@ -268,7 +269,11 @@ async function tryGemini(apiKey: string, base64Data: string, mimeType: string, i
       }
 
       const result = await response.json();
-      const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      // Thinking models can split the answer across parts; join the non-thought text.
+      const text = (result?.candidates?.[0]?.content?.parts || [])
+        .filter((p: any) => typeof p?.text === "string" && !p.thought)
+        .map((p: any) => p.text)
+        .join("");
       return parseSeekersFromAiResponse(text || "");
     } catch (e: any) {
       lastError = `Gemini (${model}) exception: ${e.message}`;
