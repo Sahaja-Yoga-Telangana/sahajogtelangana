@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  */
 async function startUpiPayment(input: {
   event: any;
-  settings: UpiSettings;
+  settings: UpiSettings | null;
   receiptNumber: string;
   totalRupees: number;
   payerName: string;
@@ -36,7 +36,7 @@ async function startUpiPayment(input: {
   return { payment, accessKey };
 }
 
-async function finishUpiPayment(payment: any, accessKey: string, settings: UpiSettings, typedTransactionNumber?: string) {
+async function finishUpiPayment(payment: any, accessKey: string, settings: UpiSettings | null, typedTransactionNumber?: string) {
   let current = payment;
   if (typedTransactionNumber && isValidUtr(typedTransactionNumber)) {
     const result = await submitPaymentProof(String(payment._id), accessKey, { utr: typedTransactionNumber, source: "typed" });
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
         }, { status: 400 });
       }
       
-      if (upiMode && upiSettings) {
+      if (upiMode) {
         const { payment, accessKey } = await startUpiPayment({
           event,
           settings: upiSettings,
@@ -329,7 +329,7 @@ export async function POST(request: NextRequest) {
         }, { status: 400 });
       }
       
-      if (upiMode && upiSettings) {
+      if (upiMode) {
         const { payment, accessKey } = await startUpiPayment({
           event,
           settings: upiSettings,

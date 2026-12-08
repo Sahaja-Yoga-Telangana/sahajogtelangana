@@ -108,7 +108,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     }
 
     const body = await request.json();
-    const result = sanitizeEventInput(body, { isCreate: false });
+    const result = sanitizeEventInput(body, { isCreate: false, canSetPaymentAccount: actor?.role === "Admin" });
     if ("error" in result) {
       return NextResponse.json({ status: 400, message: result.error }, { status: 400 });
     }

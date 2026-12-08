@@ -33,6 +33,9 @@ export type EventFormValues = {
   qrImage: string;
   /** Registrations pay through the UPI flow (exact amount, confirmed against the bank). */
   collectUpiPayment?: boolean;
+  /** Optional UPI ID for this event only (Admins). Empty means the trust's UPI ID. */
+  upiId?: string;
+  upiPayeeName?: string;
   state: string;
   audience: EventAudienceValue;
 };
@@ -48,6 +51,7 @@ export default function EventForm({
   pricingTitle = 'Registration pricing',
   pricingDescription = 'These prices will be shown on the public registration page and used for final total calculation.',
   pricingEmphasis = 'Keep prices as Rs. 0/- for realization programs.',
+  canSetPaymentAccount = false,
 }: {
   formData: EventFormValues;
   setFormData: Dispatch<SetStateAction<EventFormValues>>;
@@ -59,6 +63,8 @@ export default function EventForm({
   pricingTitle?: string;
   pricingDescription?: string;
   pricingEmphasis?: string;
+  /** Admins can point an event's payments at its own UPI ID. */
+  canSetPaymentAccount?: boolean;
 }) {
   const [imageUploading, setImageUploading] = useState(false);
   const [qrUploading, setQrUploading] = useState(false);
@@ -310,6 +316,34 @@ export default function EventForm({
                 </span>
               </span>
             </label>
+          ) : null}
+          {!isPublicProgram && formData.collectUpiPayment && canSetPaymentAccount ? (
+            <div className="space-y-3 rounded-[20px] border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-4">
+              <div>
+                <span className="block text-sm font-semibold text-[color:var(--ink)]">UPI ID for this event (optional)</span>
+                <span className="mt-1 block text-sm leading-6 text-[color:var(--muted)]">
+                  Leave empty to collect into the trust&apos;s UPI ID set under Payments. If this event collects into
+                  another account, the trust&apos;s bank statement can&apos;t confirm its payments, so they&apos;ll need to be
+                  checked by hand.
+                </span>
+              </div>
+              <input
+                value={formData.upiId || ''}
+                onChange={(e) => setFormData((prev) => ({ ...prev, upiId: e.target.value }))}
+                placeholder="e.g. centre@axisbank"
+                className="admin-input"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+              {formData.upiId ? (
+                <input
+                  value={formData.upiPayeeName || ''}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, upiPayeeName: e.target.value }))}
+                  placeholder="Account name payers will see"
+                  className="admin-input"
+                />
+              ) : null}
+            </div>
           ) : null}
           {!isPublicProgram && !formData.collectUpiPayment ? (
             <div className="space-y-3">

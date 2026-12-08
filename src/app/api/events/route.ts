@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const result = sanitizeEventInput(body, { isCreate: true });
+    const result = sanitizeEventInput(body, { isCreate: true, canSetPaymentAccount: actor?.role === "Admin" });
     if ("error" in result) {
       return NextResponse.json({ status: 400, message: result.error }, { status: 400 });
     }

@@ -6,6 +6,7 @@ import {
   AWAITING_EXPIRY_HOURS,
   OPEN_PAYMENT_STATUSES,
   buildUpiLink,
+  isValidUpiId,
   isValidUtr,
   makePaymentCode,
   normalizeUtr,
@@ -30,8 +31,25 @@ export async function getUpiSettings(): Promise<UpiSettings | null> {
   return { upiId: settings.upiId, payeeName: settings.payeeName || "Sahaja Yoga" };
 }
 
-export function isUpiCollectionOn(event: { collectUpiPayment?: boolean } | null | undefined, settings: UpiSettings | null) {
-  return !!event?.collectUpiPayment && !!settings?.upiId;
+export type PaymentAccount = UpiSettings & { ownAccount: boolean };
+
+type UpiEvent = { collectUpiPayment?: boolean; upiId?: string; upiPayeeName?: string; title?: string } | null | undefined;
+
+/** Where an event's payments go: its own UPI ID if it has one, else the trust's. */
+export function paymentAccountFor(event: UpiEvent, settings: UpiSettings | null): PaymentAccount | null {
+  const own = String(event?.upiId || "").trim();
+  if (own && isValidUpiId(own)) {
+    return {
+      upiId: own,
+      payeeName: String(event?.upiPayeeName || "").trim() || settings?.payeeName || "Sahaja Yoga",
+      ownAccount: true,
+    };
+  }
+  return settings?.upiId ? { ...settings, ownAccount: false } : null;
+}
+
+export function isUpiCollectionOn(event: UpiEvent, settings: UpiSettings | null) {
+  return !!event?.collectUpiPayment && !!paymentAccountFor(event, settings);
 }
 
 function siteUrl() {
@@ -43,7 +61,11 @@ export function paymentPageUrl(payment: { _id: unknown }, accessKey: string) {
 }
 
 /** What the payer (or the app) sees. Never includes the screenshot or the access key. */
-export function publicPayment(payment: any, settings: UpiSettings | null) {
+export function publicPayment(payment: any, trustSettings: UpiSettings | null) {
+  // Payments remember the UPI ID they were asked for; older ones went to the trust's.
+  const settings: UpiSettings | null = payment.upiId
+    ? { upiId: payment.upiId, payeeName: payment.payeeName || trustSettings?.payeeName || "Sahaja Yoga" }
+    : trustSettings;
   return {
     id: String(payment._id),
     code: payment.code,
@@ -57,6 +79,7 @@ export function publicPayment(payment: any, settings: UpiSettings | null) {
     amountPaise: payment.amountPaise,
     utr: payment.utr || "",
     hasScreenshot: !!payment.hasScreenshot,
+    ownAccount: !!payment.ownAccount,
     upiId: settings?.upiId || "",
     payeeName: settings?.payeeName || "",
     upiLink:
@@ -96,6 +119,8 @@ export async function createPayment(input: {
   participants: number;
 }) {
   await releaseExpiredPayments();
+  const account = paymentAccountFor(input.event, await getUpiSettings());
+  if (!account) throw new Error("UPI payments aren't set up for this event yet.");
   const accessKey = crypto.randomBytes(18).toString("base64url");
 
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -123,6 +148,9 @@ export async function createPayment(input: {
         amountPaise,
         code: makePaymentCode(),
         accessKey,
+        upiId: account.upiId,
+        payeeName: account.payeeName,
+        ownAccount: account.ownAccount,
       });
       return { payment, accessKey };
     } catch (error: any) {
@@ -199,6 +227,8 @@ async function markProblem(payment: any, note: string) {
 /** Tries to confirm one payment against bank credits we already have. */
 async function matchPaymentAgainstCredits(payment: any) {
   if (!OPEN_PAYMENT_STATUSES.includes(payment.status)) return;
+  // Paid into the event's own account: the trust's bank records say nothing about it.
+  if (payment.ownAccount) return;
   if (payment.utr) {
     const credit = await BankCredit.findOne({ utr: payment.utr }).lean();
     if (!credit) return;
@@ -256,12 +286,23 @@ export async function recordBankCredit(input: {
   const byUtr = await Payment.findOne({ utr });
   if (byUtr) {
     if (byUtr.status === "confirmed") return "already";
+    if (byUtr.ownAccount) {
+      if (byUtr.status !== "problem") {
+        await markProblem(byUtr, `This transaction reached the trust's account, but this event collects into ${byUtr.upiId}. Check where it was paid.`);
+      }
+      return "problem";
+    }
     await matchPaymentAgainstCredits(byUtr);
     return byUtr.status === "confirmed" ? "confirmed" : "problem";
   }
 
   // 2. The unique amount points at exactly one open payment.
-  const byAmount = await Payment.findOne({ slotOpen: true, amountPaise: input.amountPaise, status: { $in: OPEN_PAYMENT_STATUSES } });
+  const byAmount = await Payment.findOne({
+    slotOpen: true,
+    amountPaise: input.amountPaise,
+    status: { $in: OPEN_PAYMENT_STATUSES },
+    ownAccount: { $ne: true },
+  });
   if (byAmount) {
     if (byAmount.utr && byAmount.utr !== utr) {
       await markProblem(

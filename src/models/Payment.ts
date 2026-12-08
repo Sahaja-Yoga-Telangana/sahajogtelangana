@@ -21,6 +21,11 @@ const paymentSchema = new Schema(
     /** What the payer is asked to pay, e.g. 260037 for ₹2,600.37. Unique among open payments. */
     amountPaise: { type: Number, required: true },
     code: { type: String, required: true, trim: true },
+    /** The UPI ID this payment was asked for. Empty on payments made before per-event IDs (the trust's). */
+    upiId: { type: String, default: "", trim: true },
+    payeeName: { type: String, default: "", trim: true },
+    /** Paid to the event's own UPI ID, not the trust's: the trust's bank records can't confirm it. */
+    ownAccount: { type: Boolean, default: false },
     /** Secret given to the payer so they (and only they) can view and update this payment. */
     accessKey: { type: String, required: true, select: false },
 

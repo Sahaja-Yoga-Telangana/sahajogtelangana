@@ -151,6 +151,8 @@ export default function EventsManager({ scope }: { scope: 'all' | 'mine' }) {
       image: event.image ?? '',
       qrImage: event.qrImage ?? '',
       collectUpiPayment: !!(event as { collectUpiPayment?: boolean }).collectUpiPayment,
+      upiId: (event as { upiId?: string }).upiId ?? '',
+      upiPayeeName: (event as { upiPayeeName?: string }).upiPayeeName ?? '',
       state: event.state ?? 'Telangana',
       audience: event.audience ?? (event.eventType === 'public_program' ? 'seekers' : 'yogis'),
     });
@@ -219,6 +221,7 @@ export default function EventsManager({ scope }: { scope: 'all' | 'mine' }) {
             onSubmit={handleSubmit}
             submitting={submitting}
             submitLabel={editingId ? 'Update Event' : 'Create Event'}
+            canSetPaymentAccount={scope === 'all'}
           />
         </section>
       ) : null}

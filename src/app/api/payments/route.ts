@@ -54,6 +54,8 @@ export async function GET(request: NextRequest) {
       utr: p.utr,
       utrSource: p.utrSource,
       hasScreenshot: !!p.hasScreenshot,
+      upiId: p.upiId || "",
+      ownAccount: !!p.ownAccount,
       confirmSource: p.confirmSource,
       reviewedBy: p.reviewedBy,
       reviewNote: p.reviewNote,

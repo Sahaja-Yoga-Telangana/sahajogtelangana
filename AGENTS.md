@@ -73,6 +73,10 @@ Rules live in `src/lib/eventAccess.ts` (the app has a matching copy in `app/src/
 - Per event: "Collect payment via UPI" (`Event.collectUpiPayment`), used only once an Admin has set the
   trust's UPI ID on `/dashboard/payments` (`PaymentSettings`). Otherwise registration keeps the typed
   transaction number.
+- An event can have its own UPI ID (`Event.upiId`/`upiPayeeName`, Admins only via `sanitizeEventInput`
+  `canSetPaymentAccount`); empty means the trust's. `paymentAccountFor()` picks it. Each Payment stores the
+  `upiId` it was asked for, and `ownAccount: true` payments are never matched against the trust's bank
+  records; reviewers confirm them by hand.
 - Registering creates `Payment` (`src/models/Payment.ts`) as `awaiting`, with a unique amount in paise
   (₹2,600.37; partial unique index on open amounts) and a code (`SYT-4K7Q`). The response carries the
   payment and its `accessKey`; payers come back via `/pay/[id]?key=` (emails, My registrations).

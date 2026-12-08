@@ -272,3 +272,46 @@ describe('reviewing payments', () => {
     expect((await res.json()).data.status).toBe('pending');
   });
 });
+
+describe("an event with its own UPI ID", () => {
+  beforeEach(async () => {
+    await Event.updateOne({ _id: eventId }, { $set: { upiId: 'centre@axisbank', upiPayeeName: 'SY Centre' } });
+  });
+
+  it('asks payers to pay the event account, and the payment keeps it after the event changes', async () => {
+    const { payment } = await (await register()).json();
+    expect(payment.upiLink).toContain('pa=centre%40axisbank');
+    expect(payment.ownAccount).toBe(true);
+    await Event.updateOne({ _id: eventId }, { $set: { upiId: '' } });
+    const { GET } = await import('@/app/api/payments/[id]/route');
+    const res = await GET(new NextRequest(`http://localhost/api/payments/${payment.id}?key=${payment.accessKey}`), { params: { id: payment.id } });
+    expect((await res.json()).data).toMatchObject({ upiId: 'centre@axisbank', payeeName: 'SY Centre' });
+  });
+
+  it("works even before the trust's UPI ID is set", async () => {
+    await PaymentSettings.deleteMany({});
+    const { payment } = await (await register()).json();
+    expect(payment.upiLink).toContain('pa=centre%40axisbank');
+  });
+
+  it("the trust's statement never confirms it", async () => {
+    const { payment } = await (await register()).json();
+    reviewerSession = { id: 'a1', email: 'admin@test.dev', name: 'Admin', role: 'Admin' };
+    await uploadStatement(statementFile([['05/12/26', 'UPI/431298765077/PRIYA', (payment.amountPaise / 100).toFixed(2)]]));
+    expect((await Payment.findById(payment.id).lean()).status).toBe('awaiting');
+
+    await sendProof(payment, { utr: '431298765077' });
+    expect((await Payment.findById(payment.id).lean()).status).toBe('pending'); // a person checks the event's account
+  });
+
+  it('only Admins can set it, and it must be a valid UPI ID', async () => {
+    const { sanitizeEventInput } = await import('@/lib/eventAccess');
+    const body = { upiId: ' mine@okicici ', upiPayeeName: 'Me' };
+    const asVolunteer = sanitizeEventInput(body, { isCreate: false });
+    expect('data' in asVolunteer && asVolunteer.data).toEqual({});
+    const asAdmin = sanitizeEventInput(body, { isCreate: false, canSetPaymentAccount: true });
+    expect('data' in asAdmin && asAdmin.data).toEqual({ upiId: 'mine@okicici', upiPayeeName: 'Me' });
+    expect(sanitizeEventInput({ upiId: 'not an id' }, { isCreate: false, canSetPaymentAccount: true })).toHaveProperty('error');
+    expect(sanitizeEventInput({ upiId: '' }, { isCreate: false, canSetPaymentAccount: true })).toEqual({ data: { upiId: '' } });
+  });
+});

@@ -1,6 +1,7 @@
 import { getRequiredSession, exactEmailMatch } from "@/lib/auth";
 import { connect } from "@/database/mongo.config";
 import { User } from "@/models/User";
+import { isValidUpiId } from "@/lib/upi";
 import { hasFeatureAccess, normalizeRole, UserRole } from "@/lib/roles";
 import { DEFAULT_EVENT_STATE, ONLINE_STATE, isEventState } from "@/lib/indianStates";
 import { isEventType } from "@/lib/eventTypes";
@@ -133,6 +134,8 @@ const EDITABLE_FIELDS = [
   "image",
   "qrImage",
   "collectUpiPayment",
+  "upiId",
+  "upiPayeeName",
   "isActive",
   "state",
   "audience",
@@ -142,10 +145,27 @@ const EDITABLE_FIELDS = [
  * Whitelists client input. Ownership fields are never taken from the body.
  * Returns an error string for invalid state/audience/eventType.
  */
-export function sanitizeEventInput(body: Record<string, any>, { isCreate }: { isCreate: boolean }) {
+export function sanitizeEventInput(
+  body: Record<string, any>,
+  { isCreate, canSetPaymentAccount = false }: { isCreate: boolean; canSetPaymentAccount?: boolean }
+) {
   const data: Record<string, any> = {};
   for (const field of EDITABLE_FIELDS) {
     if (body[field] !== undefined) data[field] = body[field];
+  }
+
+  // Only Admins choose where an event's money goes; anyone else's value is ignored.
+  if (!canSetPaymentAccount) {
+    delete data.upiId;
+    delete data.upiPayeeName;
+  } else {
+    if (data.upiId !== undefined) {
+      data.upiId = String(data.upiId || "").trim();
+      if (data.upiId && !isValidUpiId(data.upiId)) {
+        return { error: "Enter a valid UPI ID for this event, like centre@axisbank, or leave it empty." as const };
+      }
+    }
+    if (data.upiPayeeName !== undefined) data.upiPayeeName = String(data.upiPayeeName || "").trim().slice(0, 60);
   }
 
   if (isCreate || data.eventType !== undefined) {

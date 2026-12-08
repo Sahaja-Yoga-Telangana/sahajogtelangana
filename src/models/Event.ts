@@ -100,6 +100,9 @@ const eventSchema = new Schema({
     type: Schema.Types.Boolean,
     default: false,
   },
+  // Optional: this event collects into its own UPI ID instead of the trust's (Admins only).
+  upiId: { type: Schema.Types.String, required: false, trim: true, default: "" },
+  upiPayeeName: { type: Schema.Types.String, required: false, trim: true, default: "" },
   isActive: {
     type: Schema.Types.Boolean,
     default: true,
@@ -135,6 +138,8 @@ if (existingEventModel) {
     price25AndAbove: { type: Schema.Types.Number, required: false, default: 2600 },
     qrImage: { type: Schema.Types.String, required: false, trim: true },
     collectUpiPayment: { type: Schema.Types.Boolean, default: false },
+    upiId: { type: Schema.Types.String, required: false, trim: true, default: "" },
+    upiPayeeName: { type: Schema.Types.String, required: false, trim: true, default: "" },
     subscriberNotificationSentAt: { type: Schema.Types.Date, required: false },
     state: stateField,
     audience: audienceField,

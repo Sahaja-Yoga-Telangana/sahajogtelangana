@@ -20,6 +20,8 @@ type Row = {
   utr: string;
   utrSource: string;
   hasScreenshot: boolean;
+  upiId: string;
+  ownAccount: boolean;
   confirmSource: string;
   reviewedBy: string;
   reviewNote: string;
@@ -204,6 +206,12 @@ export default function PaymentsManager() {
                         ? ` · confirmed ${when(row.confirmedAt)} (${CONFIRM_SOURCE[row.confirmSource] || row.confirmSource}${row.reviewedBy ? `, ${row.reviewedBy}` : ''})`
                         : ''}
                     </p>
+                    {row.ownAccount && (
+                      <p className="text-xs text-[color:var(--muted)]">
+                        Paid to the event&apos;s own UPI ID <span className="numeric-font">{row.upiId}</span>. Check that
+                        account; the trust&apos;s statement won&apos;t show it.
+                      </p>
+                    )}
                     {row.reviewNote && (
                       <p className="text-sm text-amber-700 dark:text-amber-300">{row.reviewNote}</p>
                     )}
