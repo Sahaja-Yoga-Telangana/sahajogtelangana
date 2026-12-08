@@ -150,6 +150,7 @@ export default function EventsManager({ scope }: { scope: 'all' | 'mine' }) {
       price25AndAbove: event.price25AndAbove ?? 2600,
       image: event.image ?? '',
       qrImage: event.qrImage ?? '',
+      collectUpiPayment: !!(event as { collectUpiPayment?: boolean }).collectUpiPayment,
       state: event.state ?? 'Telangana',
       audience: event.audience ?? (event.eventType === 'public_program' ? 'seekers' : 'yogis'),
     });

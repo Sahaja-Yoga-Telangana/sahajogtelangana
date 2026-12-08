@@ -11,6 +11,7 @@ type RegistrationRecord = {
   transactionNumber?: string;
   bulkGroupId?: string;
   receiptNumber?: string;
+  paymentStatus?: string;
   registeredAt?: Date | string;
 };
 
@@ -28,6 +29,8 @@ export type ReceiptGroup = {
   city: string;
   state: string;
   paymentState: "free" | "paid" | "pending";
+  /** UPI payment status (awaiting / pending / confirmed / ...); empty for older registrations. */
+  paymentStatus: string;
   members: Array<{
     _id: string;
     name: string;
@@ -87,7 +90,17 @@ export function groupRegistrationsByReceipt(records: RegistrationRecord[]) {
       registeredAt: normalizeDate(anchor.registeredAt).toISOString(),
       city: anchor.city,
       state: anchor.state,
-      paymentState: totalAmount === 0 ? "free" : transactionNumber ? "paid" : "pending",
+      paymentState:
+        totalAmount === 0
+          ? "free"
+          : anchor.paymentStatus
+            ? anchor.paymentStatus === "confirmed"
+              ? "paid"
+              : "pending"
+            : transactionNumber
+              ? "paid"
+              : "pending",
+      paymentStatus: anchor.paymentStatus || "",
       members: sortedMembers.map((entry) => ({
         _id: String(entry._id),
         name: entry.name,

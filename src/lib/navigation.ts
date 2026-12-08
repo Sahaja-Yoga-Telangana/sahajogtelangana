@@ -49,6 +49,7 @@ const TAB_PREFIX_MAP: Array<{ prefix: string; tab: AppTabId }> = [
   { prefix: "/profile", tab: "profile" },
   { prefix: "/tour-management", tab: "profile" },
   { prefix: "/dashboard/events", tab: "profile" },
+  { prefix: "/dashboard/payments", tab: "profile" },
   { prefix: "/dashboard/event-registrations", tab: "profile" },
   { prefix: "/dashboard/request-event", tab: "profile" },
   { prefix: "/dashboard/request-feature", tab: "profile" },
@@ -93,6 +94,7 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
       { key: "seeker-followups", label: "Seeker follow-up", href: "/dashboard/seeker-followups", iconName: "phone", requiresFeatureAccess: true },
       { key: "tour-sessions", label: "Tour sessions", href: "/tour-management", iconName: "mapPin", requiresFeatureAccess: true },
       { key: "manage-events", label: "Manage events", href: "/dashboard/events", iconName: "calendar", requiresFeatureAccess: true },
+      { key: "payments", label: "Payments", href: "/dashboard/payments", iconName: "receipt", requiresFeatureAccess: true },
     ],
   },
   {

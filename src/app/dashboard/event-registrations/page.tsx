@@ -23,6 +23,8 @@ type DashboardData = {
     registeredAt: string;
     amountPaid: number;
     transactionNumber: string;
+    paymentStatus?: string;
+    payLink?: string;
   }>;
 };
 

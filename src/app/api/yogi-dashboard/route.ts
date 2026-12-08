@@ -10,6 +10,7 @@ import { EventSubscription } from "@/models/EventSubscription";
 import { CenterConnection } from "@/models/CenterConnection";
 import { Center } from "@/models/Center";
 import { Testimonial } from "@/models/Testimonial";
+import { Payment } from "@/models/Payment";
 
 export async function GET(request: NextRequest) {
   await connect();
@@ -48,6 +49,14 @@ export async function GET(request: NextRequest) {
   const validEventIds = Array.from(new Set(typedRegistrations.map((registration) => registration.eventId).filter(Boolean)));
   const liveEvents = (await Event.find({ _id: { $in: validEventIds } }, { _id: 1, title: 1, date: 1 }).lean()) as any[];
   const eventMap = new Map(liveEvents.map((event: any) => [String(event._id), event]));
+  // Unpaid or unconfirmed UPI payments: give the owner their link back to the payment page.
+  const openPaymentIds = typedRegistrations
+    .filter((registration) => registration.paymentId && registration.paymentStatus && registration.paymentStatus !== "confirmed")
+    .map((registration) => registration.paymentId);
+  const openPayments = openPaymentIds.length
+    ? ((await Payment.find({ _id: { $in: openPaymentIds } }).select("+accessKey").lean()) as any[])
+    : [];
+  const payLinks = new Map(openPayments.map((payment: any) => [String(payment._id), `/pay/${payment._id}?key=${encodeURIComponent(payment.accessKey)}`]));
   const eventHistory = typedRegistrations
     .filter((registration) => eventMap.has(String(registration.eventId)))
     .map((registration) => ({
@@ -57,6 +66,8 @@ export async function GET(request: NextRequest) {
       registeredAt: registration.registeredAt,
       amountPaid: registration.amountPaid,
       transactionNumber: registration.transactionNumber || "",
+      paymentStatus: registration.paymentStatus || "",
+      payLink: payLinks.get(String(registration.paymentId)) || "",
     }));
   const eventInterest = Array.from(new Set(eventHistory.map((item) => item.eventTitle))).sort((a, b) => a.localeCompare(b));
 

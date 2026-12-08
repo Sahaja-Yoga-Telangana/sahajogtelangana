@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from '@/app/provider/localeProvider';
+import { paymentStatusLabel } from '@/lib/upi';
 
 type UpcomingEvent = {
   _id: string;
@@ -16,6 +18,8 @@ type EventHistoryEntry = {
   registeredAt: string;
   amountPaid: number;
   transactionNumber: string;
+  paymentStatus?: string;
+  payLink?: string;
 };
 
 export default function YogiEventRegistrationsContent({
@@ -67,6 +71,19 @@ export default function YogiEventRegistrationsContent({
                 </p>
                 {entry.transactionNumber ? (
                   <p className="numeric-font mt-1 text-sm text-[color:var(--muted)]">{t('event_regs.transaction')}: {entry.transactionNumber}</p>
+                ) : null}
+                {entry.paymentStatus && entry.paymentStatus !== 'confirmed' ? (
+                  <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">
+                    {paymentStatusLabel(entry.paymentStatus)}
+                    {entry.payLink ? (
+                      <>
+                        {' · '}
+                        <Link href={entry.payLink} className="font-medium text-[color:var(--primary)] underline">
+                          {entry.paymentStatus === 'awaiting' || entry.paymentStatus === 'expired' ? 'Pay now' : 'View payment'}
+                        </Link>
+                      </>
+                    ) : null}
+                  </p>
                 ) : null}
               </div>
             ))

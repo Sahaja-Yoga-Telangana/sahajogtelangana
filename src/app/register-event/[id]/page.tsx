@@ -7,6 +7,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { getEventDateLabel } from '@/lib/events';
+import UpiPayPanel, { type PayerPayment } from '@/components/payments/UpiPayPanel';
 import PaymentInfoCard from '@/components/events/PaymentInfoCard';
 import { FiArrowLeft, FiCalendar, FiClock, FiExternalLink, FiMapPin, FiPhone } from 'react-icons/fi';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -26,6 +27,8 @@ type EventDetails = {
   price25AndAbove?: number;
   image?: string;
   qrImage?: string;
+  /** Pay through the UPI flow (unique amount, confirmed against the bank) instead of typing a transaction number. */
+  upiPaymentReady?: boolean;
 };
 
 type Participant = {
@@ -71,6 +74,7 @@ export default function EventRegistration({ params }: { params: { id: string } }
   const [receiptData, setReceiptData] = useState<RegistrationResponse | null>(null);
   const [bulkReceiptData, setBulkReceiptData] = useState<RegistrationResponse[] | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [upiPayment, setUpiPayment] = useState<{ payment: PayerPayment; accessKey: string } | null>(null);
   const [sendingEmail, setSendingEmail] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [email, setEmail] = useState('');
@@ -151,6 +155,8 @@ export default function EventRegistration({ params }: { params: { id: string } }
     const pricing = getPricing();
     return pricing.below12 === 0 && pricing.age12To24 === 0 && pricing.age25AndAbove === 0;
   })();
+  // UPI events: no transaction number up front; the payer pays an exact amount after registering.
+  const payViaUpi = !isFreeEvent && !!event?.upiPaymentReady;
 
   const getAmountByAge = (age: number): number => {
     const pricing = getPricing();
@@ -353,7 +359,7 @@ export default function EventRegistration({ params }: { params: { id: string } }
       // For bulk registration, validate transaction number and participants
       const newErrors: Record<string, string> = {};
       
-      if (!isFreeEvent && !transactionNumber.trim()) {
+      if (!isFreeEvent && !payViaUpi && !transactionNumber.trim()) {
         newErrors.transactionNumber = 'Transaction number is required';
       }
       
@@ -405,7 +411,7 @@ export default function EventRegistration({ params }: { params: { id: string } }
         newErrors.email = 'Please enter a valid email';
       }
       
-      if (!isFreeEvent && !transactionNumber.trim()) {
+      if (!isFreeEvent && !payViaUpi && !transactionNumber.trim()) {
         newErrors.transactionNumber = 'Transaction number is required';
       }
       
@@ -444,7 +450,11 @@ export default function EventRegistration({ params }: { params: { id: string } }
           }))
         });
         
-        if (response.data.status === 201) {
+        if (response.data.status === 201 && response.data.payment) {
+          setUpiPayment({ payment: response.data.payment, accessKey: response.data.payment.accessKey });
+          setParticipants([]);
+          window.scrollTo({ top: document.getElementById('registration-form')?.offsetTop ?? 0, behavior: 'smooth' });
+        } else if (response.data.status === 201) {
           setSuccessMessage('Bulk registration successful! Thank you for registering for the event.');
           // Store registration data for receipt
           setBulkReceiptData(response.data.data);
@@ -489,7 +499,10 @@ export default function EventRegistration({ params }: { params: { id: string } }
           amountPaid: totalAmount
         });
         
-        if (response.data.status === 201) {
+        if (response.data.status === 201 && response.data.payment) {
+          setUpiPayment({ payment: response.data.payment, accessKey: response.data.payment.accessKey });
+          window.scrollTo({ top: document.getElementById('registration-form')?.offsetTop ?? 0, behavior: 'smooth' });
+        } else if (response.data.status === 201) {
           setSuccessMessage('Registration successful! Thank you for registering for the event.');
           // Store registration data for receipt
           setReceiptData(response.data.data);
@@ -648,7 +661,14 @@ export default function EventRegistration({ params }: { params: { id: string } }
             </div>
           )}
           
-          {showReceipt && (receiptData || bulkReceiptData) ? (
+          {upiPayment ? (
+            <div className="mx-auto mb-8 max-w-xl">
+              <p className="mb-4 text-center text-[color:var(--muted)]">
+                You&apos;re registered. Complete the payment to get your ticket.
+              </p>
+              <UpiPayPanel payment={upiPayment.payment} accessKey={upiPayment.accessKey} />
+            </div>
+          ) : showReceipt && (receiptData || bulkReceiptData) ? (
             <div className="mb-8">
               <div className="mb-4 rounded-[24px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_85%,transparent)] p-6 text-[color:var(--primary)]">
                 <h3 className="mb-4 text-center text-xl font-bold text-[color:var(--primary)]">Registration Successful!</h3>
@@ -1132,7 +1152,14 @@ export default function EventRegistration({ params }: { params: { id: string } }
                       </div>
                     )}
                     
-                    {!isFreeEvent ? (
+                    {payViaUpi ? (
+                      <div className="mb-5 rounded-[24px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_75%,transparent)] p-5">
+                        <p className="text-sm font-semibold text-[color:var(--ink)]">Pay after registering</p>
+                        <p className="mt-2 text-sm leading-7 text-[color:var(--muted)]">
+                          Next you&apos;ll pay with GPay, PhonePe or any UPI app, with the amount filled in. No need to pay first.
+                        </p>
+                      </div>
+                    ) : !isFreeEvent ? (
                       <div className="mb-5">
                         <label htmlFor="transactionNumber" className="mb-2 block text-sm font-medium text-[color:var(--ink)]">
                           Transaction ID / UPI Transaction ID *
@@ -1174,7 +1201,7 @@ export default function EventRegistration({ params }: { params: { id: string } }
                       disabled={submitting || (isBulkRegistration && participants.length === 0)}
                     >
                       {submitting && <LoadingSpinner />}
-                      {submitting ? 'Registering...' : 'Register for Event'}
+                      {submitting ? 'Registering...' : payViaUpi ? 'Continue to payment' : 'Register for Event'}
                     </button>
                   </form>
                 </div>
@@ -1194,7 +1221,7 @@ export default function EventRegistration({ params }: { params: { id: string } }
                     </div>
                   ) : null}
 
-                  {!isFreeEvent ? <PaymentInfoCard isBulkRegistration={isBulkRegistration} qrImage={event?.qrImage} /> : null}
+                  {!isFreeEvent && !payViaUpi ? <PaymentInfoCard isBulkRegistration={isBulkRegistration} qrImage={event?.qrImage} /> : null}
                 </div>
               </div>
             </div>

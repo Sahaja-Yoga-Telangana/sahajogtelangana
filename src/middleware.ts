@@ -61,7 +61,7 @@ export async function middleware(request: NextRequest) {
 
   // Seeker-management routes require Volunteer/Admin; unauthorized users redirect safely to /centers.
   // Adding seekers (/add-seeker) is open to every signed-in user: see authOnlyRoutes below.
-  const seekerRoutes = ["/seekers", "/dashboard/seeker-followups", "/dashboard/events"];
+  const seekerRoutes = ["/seekers", "/dashboard/seeker-followups", "/dashboard/events", "/dashboard/payments"];
   if (matchesPrefix(pathname, seekerRoutes)) {
     if (!token) {
       return NextResponse.redirect(

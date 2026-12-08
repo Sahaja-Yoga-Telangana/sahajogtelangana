@@ -31,6 +31,8 @@ export type EventFormValues = {
   price25AndAbove: number;
   image: string;
   qrImage: string;
+  /** Registrations pay through the UPI flow (exact amount, confirmed against the bank). */
+  collectUpiPayment?: boolean;
   state: string;
   audience: EventAudienceValue;
 };
@@ -293,6 +295,23 @@ export default function EventForm({
             onUploadStateChange={setImageUploading}
           />
           {!isPublicProgram ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-[20px] border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-4">
+              <input
+                type="checkbox"
+                checked={!!formData.collectUpiPayment}
+                onChange={(e) => setFormData((prev) => ({ ...prev, collectUpiPayment: e.target.checked }))}
+                className="mt-1 h-4 w-4"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-[color:var(--ink)]">Collect payment via UPI</span>
+                <span className="mt-1 block text-sm leading-6 text-[color:var(--muted)]">
+                  After registering, people pay with GPay, PhonePe or any UPI app with the amount filled in. Payments are
+                  confirmed against the bank, and you can check the rest under Payments. The QR image below is then not used.
+                </span>
+              </span>
+            </label>
+          ) : null}
+          {!isPublicProgram && !formData.collectUpiPayment ? (
             <div className="space-y-3">
               <ImageUpload
                 value={formData.qrImage}

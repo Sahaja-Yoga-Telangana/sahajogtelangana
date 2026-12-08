@@ -10,6 +10,7 @@ import {
   serializeEvent,
 } from "@/lib/eventAccess";
 import { canExportEventAttendees } from "@/lib/eventExport";
+import { getUpiSettings, isUpiCollectionOn } from "@/lib/payments";
 export const dynamic = "force-dynamic";
 
 connect();
@@ -71,6 +72,8 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
     }
 
     const canExportAttendees = await canExportEventAttendees(actor, event);
+    // True when registrations pay through the UPI flow (the event's switch is on and a UPI ID is set).
+    const upiPaymentReady = event.collectUpiPayment ? isUpiCollectionOn(event, await getUpiSettings()) : false;
 
     return NextResponse.json({
       status: 200,
@@ -78,6 +81,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
       data: {
         ...serializeEvent(event),
         canExportAttendees,
+        upiPaymentReady,
       },
     }, { status: 200 });
   } catch (error) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { paymentStatusLabel } from '@/lib/upi';
 import { connect } from "@/database/mongo.config";
 import { EventRegistration } from "@/models/EventRegistration";
 import { format } from 'date-fns';
@@ -242,7 +243,7 @@ function generatePDF(registrations: any[]) {
       : [
           ['Amount Paid', `₹${totalAmount.toLocaleString()}`],
           ['Transaction ID', firstRegistration.transactionNumber || '-'],
-          ['Payment Status', 'Confirmed'],
+          ['Payment Status', paymentStatusLabel((firstRegistration as any).paymentStatus)],
           ...(isBulk ? [['Participants', registrations.length.toString()]] : []),
         ],
     startY: currentY,

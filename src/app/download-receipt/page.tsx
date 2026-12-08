@@ -4,6 +4,7 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { FiSearch } from 'react-icons/fi';
 import axios from 'axios';
+import { paymentStatusLabel } from '@/lib/upi';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import EmptyState from '@/components/EmptyState';
@@ -19,6 +20,7 @@ type RegistrationResponse = {
   email: string;
   receiptNumber?: string;
   transactionNumber: string;
+  paymentStatus?: string;
   createdAt: string;
 };
 
@@ -335,7 +337,7 @@ export default function DownloadReceipt() {
                       </div>
                       <div>
                         <p className="text-base text-[color:var(--muted)]">Payment Status:</p>
-                        <p className="font-medium text-[color:var(--primary)]">Confirmed</p>
+                        <p className="font-medium text-[color:var(--primary)]">{paymentStatusLabel(registrations[0]?.paymentStatus)}</p>
                       </div>
                       {registrations.length > 1 && (
                         <div>
