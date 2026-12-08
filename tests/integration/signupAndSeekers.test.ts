@@ -74,6 +74,73 @@ describe('profile update (/api/me)', () => {
     expect(body.data.password).toBeUndefined();
     expect(body.data).toMatchObject({ city: 'Warangal', language: 'Telugu' });
   });
+
+  it('derives Yuva (12-28) eligibility automatically from dateOfBirth in /api/me and /api/auth/mobile-register', async () => {
+    const now = new Date();
+    const y20 = `${now.getUTCFullYear() - 20}-01-15`;
+    const y35 = `${now.getUTCFullYear() - 35}-01-15`;
+    const y12 = `${now.getUTCFullYear() - 12}-01-01`;
+    const y28 = `${now.getUTCFullYear() - 28}-01-01`;
+    const y11 = `${now.getUTCFullYear() - 11}-12-31`;
+    const y29 = `${now.getUTCFullYear() - 29}-01-01`;
+
+    const { isYuvaAge } = await import('@/lib/yuva');
+    expect(isYuvaAge(y12, now)).toBe(true);
+    expect(isYuvaAge(y28, now)).toBe(true);
+    expect(isYuvaAge(y11, now)).toBe(false);
+    expect(isYuvaAge(y29, now)).toBe(false);
+
+    const { POST: mobileRegister } = await import('@/app/api/auth/mobile-register/route');
+    const regRes = await mobileRegister(
+      json('http://localhost/api/auth/mobile-register', 'POST', {
+        name: 'Yuva Register',
+        email: 'yuva20@test.dev',
+        password: 'password123',
+        password_confirmation: 'password123',
+        city: 'Hyderabad',
+        dateOfBirth: y20,
+      }),
+    );
+    expect(regRes.status).toBe(200);
+    const regBody = await regRes.json();
+    expect(regBody.user.isYuvaShakti).toBe(true);
+    expect(regBody.user.dateOfBirth).toBe(y20);
+
+    const { PATCH, GET } = await import('@/app/api/me/route');
+    mockSession = { id: regBody.user.id, email: 'yuva20@test.dev', role: 'User' };
+    // Switching DOB to age 35 removes age-based Yuva status when no vouch/approval exists
+    const patchOlder = await PATCH(json('http://localhost/api/me', 'PATCH', {
+      name: 'Yuva Register',
+      city: 'Hyderabad',
+      dateOfBirth: y35,
+    }));
+    const olderBody = await patchOlder.json();
+    expect(patchOlder.status).toBe(200);
+    expect(olderBody.data.isYuvaShakti).toBe(false);
+    expect(olderBody.data.isYuvaByAge).toBe(false);
+
+    // Invalid DOB rejected cleanly
+    const badDob = await PATCH(json('http://localhost/api/me', 'PATCH', {
+      name: 'Yuva Register',
+      city: 'Hyderabad',
+      dateOfBirth: '99/99/2020',
+    }));
+    expect(badDob.status).toBe(400);
+
+    // Switching DOB back into 12-28 restores Yuva status automatically
+    const patchBack = await PATCH(json('http://localhost/api/me', 'PATCH', {
+      name: 'Yuva Register',
+      city: 'Hyderabad',
+      dateOfBirth: y12,
+    }));
+    expect((await patchBack.json()).data.isYuvaShakti).toBe(true);
+
+    const getRes = await GET(new NextRequest('http://localhost/api/me'));
+    const getBody = await getRes.json();
+    expect(getBody.data.dateOfBirth).toBe(y12);
+    expect(getBody.data.isYuvaShakti).toBe(true);
+    expect(getBody.data.isYuvaByAge).toBe(true);
+  });
 });
 
 describe('adding seekers', () => {

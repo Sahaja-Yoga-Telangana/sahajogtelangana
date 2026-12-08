@@ -8,6 +8,7 @@ export const registerSchema = vine.object({
   city: vine.string().trim().maxLength(100).optional(),
   language: vine.string().trim().maxLength(40).optional(),
   meditationExperienceLevel: vine.string().trim().maxLength(60).optional(),
+  dateOfBirth: vine.string().trim().maxLength(32).optional(),
 });
 
 export const loginSchema = vine.object({

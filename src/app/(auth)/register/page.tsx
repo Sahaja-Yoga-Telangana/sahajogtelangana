@@ -17,6 +17,7 @@ export default function SignUp() {
     name: "",
     password_confirmation: "",
     homePractice: "",
+    dateOfBirth: "",
   });
 
   const [errors, setError] = useState<registerErrorType>({});
@@ -235,6 +236,21 @@ export default function SignUp() {
                         setUserState({ ...userState, password_confirmation: e.target.value })
                       }
                     />
+                  </div>
+                  <div>
+                    <label htmlFor="dateOfBirth" className="mb-2 block text-[14px] font-medium text-[color:var(--muted)]">
+                      Date of Birth <span className="text-xs font-normal">(optional · ages 12–28 qualify as Yuva)</span>
+                    </label>
+                    <input
+                      className="admin-input"
+                      type="date"
+                      id="dateOfBirth"
+                      min="1900-01-01"
+                      max={new Date().toISOString().slice(0, 10)}
+                      value={userState.dateOfBirth}
+                      onChange={(e) => setUserState({ ...userState, dateOfBirth: e.target.value })}
+                    />
+                    {errors?.dateOfBirth && <span className="mt-1.5 block text-[13.5px] text-[color:var(--danger)]">{errors.dateOfBirth}</span>}
                   </div>
                   <div>
                     <label htmlFor="homePractice" className="mb-2 block text-[14px] font-medium text-[color:var(--muted)]">

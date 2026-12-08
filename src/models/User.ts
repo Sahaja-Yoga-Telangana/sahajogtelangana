@@ -65,6 +65,10 @@ const userSchema = new Schema({
     required: false,
     type: Schema.Types.Date,
   },
+  dateOfBirth: {
+    required: false,
+    type: Schema.Types.Date,
+  },
   role: {
     required: true,
     type: Schema.Types.String,
@@ -137,6 +141,10 @@ if (existingUserModel) {
       default: "",
     },
     journeyCompletedAt: {
+      type: Schema.Types.Date,
+      required: false,
+    },
+    dateOfBirth: {
       type: Schema.Types.Date,
       required: false,
     },

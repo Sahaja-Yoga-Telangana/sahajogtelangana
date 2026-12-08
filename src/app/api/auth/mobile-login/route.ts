@@ -7,6 +7,7 @@ import ErrorReporter from "@/validator/ErrorReporter";
 import { loginSchema } from "@/validator/authValidationSchema";
 export const dynamic = "force-dynamic";
 import { signMobileToken, exactEmailMatch, normalizeEmail } from "@/lib/auth";
+import { computeAgeFromDob, formatDateOfBirthIso, hasYuvaAccess } from "@/lib/yuva";
 
 connect();
 
@@ -55,7 +56,9 @@ export async function POST(request: NextRequest) {
         email: user.email,
         name: user.name || "",
         role: user.role || "User",
-        isYuvaShakti: Boolean(user.isYuvaShakti),
+        dateOfBirth: formatDateOfBirthIso(user.dateOfBirth),
+        age: computeAgeFromDob(user.dateOfBirth),
+        isYuvaShakti: hasYuvaAccess({ role: user.role, isYuvaShakti: user.isYuvaShakti, dateOfBirth: user.dateOfBirth }),
       },
     });
   } catch (error) {

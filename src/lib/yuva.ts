@@ -39,9 +39,86 @@ export const YUVA_LANGUAGE_OPTIONS = [
   "Malayalam",
 ] as const;
 
-export const YUVA_AGE_GROUPS = ["", "13-17", "18-24", "25-30", "31+"] as const;
+export const YUVA_AGE_GROUPS = ["", "12-17", "13-17", "18-24", "25-28", "25-30", "31+"] as const;
 
 export type YuvaAgeGroup = (typeof YUVA_AGE_GROUPS)[number];
+
+export const YUVA_MIN_AGE = 12;
+export const YUVA_MAX_AGE = 28;
+
+export function parseDateOfBirth(value?: string | Date | null, now = new Date()): Date | null {
+  if (!value) return null;
+  let year: number;
+  let month: number;
+  let day: number;
+
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    year = value.getUTCFullYear();
+    month = value.getUTCMonth() + 1;
+    day = value.getUTCDate();
+  } else {
+    const raw = String(value).trim();
+    if (!raw) return null;
+    const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/);
+    const dmyMatch = !isoMatch ? raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/) : null;
+    if (isoMatch) {
+      year = Number(isoMatch[1]);
+      month = Number(isoMatch[2]);
+      day = Number(isoMatch[3]);
+    } else if (dmyMatch) {
+      day = Number(dmyMatch[1]);
+      month = Number(dmyMatch[2]);
+      year = Number(dmyMatch[3]);
+    } else {
+      return null;
+    }
+  }
+
+  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) {
+    return null;
+  }
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  if (dt.getTime() > todayUtc) return null;
+  return dt;
+}
+
+export function formatDateOfBirthIso(value?: string | Date | null): string {
+  const dt = parseDateOfBirth(value);
+  if (!dt) return "";
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function computeAgeFromDob(value?: string | Date | null, now = new Date()): number | null {
+  const dt = parseDateOfBirth(value, now);
+  if (!dt) return null;
+  let age = now.getUTCFullYear() - dt.getUTCFullYear();
+  const monthDiff = now.getUTCMonth() - dt.getUTCMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < dt.getUTCDate())) {
+    age -= 1;
+  }
+  return age >= 0 && age <= 130 ? age : null;
+}
+
+export function isYuvaAge(value?: string | Date | null, now = new Date()): boolean {
+  const age = computeAgeFromDob(value, now);
+  return age !== null && age >= YUVA_MIN_AGE && age <= YUVA_MAX_AGE;
+}
+
+export function ageGroupFromDob(value?: string | Date | null, now = new Date()): YuvaAgeGroup {
+  const age = computeAgeFromDob(value, now);
+  if (age === null) return "";
+  if (age >= 12 && age <= 17) return "13-17";
+  if (age >= 18 && age <= 24) return "18-24";
+  if (age >= 25 && age <= 28) return "25-28";
+  if (age <= 30) return "25-30";
+  return "31+";
+}
 
 export const YUVA_USERNAME_RE = /^[a-z0-9._]{3,30}$/;
 
@@ -91,10 +168,13 @@ export type OwnerYuvaProfile = PublicYuvaProfile & {
   isModeratedHidden?: boolean;
 };
 
-export function hasYuvaAccess(user?: { role?: string | null; isYuvaShakti?: boolean | null } | null): boolean {
+export function hasYuvaAccess(
+  user?: { role?: string | null; isYuvaShakti?: boolean | null; dateOfBirth?: string | Date | null } | null
+): boolean {
   if (!user) return false;
-  if (Boolean(user.isYuvaShakti)) return true;
-  return String(user.role || "").trim().toLowerCase() === "admin";
+  if (String(user.role || "").trim().toLowerCase() === "admin") return true;
+  if (isYuvaAge(user.dateOfBirth)) return true;
+  return Boolean(user.isYuvaShakti);
 }
 
 export function normalizeWhatsappNumber(value?: string | null): string {

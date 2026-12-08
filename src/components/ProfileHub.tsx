@@ -34,6 +34,10 @@ type DashboardPayload = {
     email: string;
     city: string;
     centerInterest: string;
+    dateOfBirth?: string;
+    age?: number | null;
+    isYuvaByAge?: boolean;
+    isYuvaShakti?: boolean;
     role: string;
     eventInterest: string[];
   };
@@ -95,7 +99,7 @@ export default function ProfileHub() {
   const { data: session, status, update } = useSession();
   const { locale, setLocale } = useLocale();
   const [editingDetails, setEditingDetails] = useState(false);
-  const [detailForm, setDetailForm] = useState({ name: '', city: '' });
+  const [detailForm, setDetailForm] = useState({ name: '', city: '', dateOfBirth: '' });
   const [savingDetails, setSavingDetails] = useState(false);
 
   const isAuthenticated = status === 'authenticated' && Boolean(session?.user);
@@ -145,6 +149,9 @@ export default function ProfileHub() {
   const displayName = dashData?.profile?.name || sessionUser?.name || 'Sadhak';
   const displayEmail = dashData?.profile?.email || sessionUser?.email || '';
   const displayCity = dashData?.profile?.city || '';
+  const displayDob = dashData?.profile?.dateOfBirth || '';
+  const displayAge = dashData?.profile?.age ?? null;
+  const isYuvaMember = Boolean(dashData?.profile?.isYuvaShakti ?? sessionUser?.isYuvaShakti);
   const role = dashData?.profile?.role || sessionUser?.role || 'User';
   const canManageSeekers = hasFeatureAccess(role);
   const isAdmin = String(role).trim().toLowerCase() === 'admin';
@@ -156,7 +163,7 @@ export default function ProfileHub() {
     .join('') || 'S';
 
   const startEditDetails = () => {
-    setDetailForm({ name: displayName, city: displayCity });
+    setDetailForm({ name: displayName, city: displayCity, dateOfBirth: displayDob });
     setEditingDetails(true);
   };
 
@@ -218,6 +225,11 @@ export default function ProfileHub() {
               <span className="inline-flex items-center rounded-full bg-[color:var(--accent-200)] px-2.5 py-0.5 text-xs font-semibold text-[color:var(--primary-600)]">
                 {roleBadgeLabel(role)}
               </span>
+              {isYuvaMember ? (
+                <span className="inline-flex items-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface-2)] px-2.5 py-0.5 text-xs font-semibold text-[color:var(--primary)]">
+                  Yuva Shakti{displayAge !== null ? ` · ${displayAge} yrs` : ''}
+                </span>
+              ) : null}
               {displayCity ? (
                 <span className="inline-flex items-center gap-1 text-xs text-[color:var(--muted)]">
                   <FiMapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -313,6 +325,21 @@ export default function ProfileHub() {
                     className="admin-input !py-2.5 text-sm"
                   />
                 </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[color:var(--muted)]">
+                    Date of Birth <span className="font-normal">(ages 12–28 qualify as Yuva Shakti)</span>
+                  </label>
+                  <input
+                    type="date"
+                    max={new Date().toISOString().slice(0, 10)}
+                    min="1900-01-01"
+                    className="admin-input !py-2.5 text-sm"
+                    value={detailForm.dateOfBirth}
+                    onChange={(e) =>
+                      setDetailForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))
+                    }
+                  />
+                </div>
                 <div className="flex justify-end gap-2 pt-1">
                   <button
                     type="button"
@@ -352,6 +379,20 @@ export default function ProfileHub() {
                     <p className="text-xs text-[color:var(--muted)]">City</p>
                     <p className="truncate text-sm font-medium text-[color:var(--ink)]">
                       {displayCity || 'Not set'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3.5 border-t border-[color:var(--border)] px-4 py-3.5">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[color:var(--surface-2)] text-[color:var(--primary)]">
+                    <FiCalendar className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-[color:var(--muted)]">Date of Birth</p>
+                    <p className="truncate text-sm font-medium text-[color:var(--ink)]">
+                      {displayDob
+                        ? `${displayDob}${displayAge !== null ? ` (${displayAge} yrs${dashData?.profile?.isYuvaByAge ? ' · Yuva 12–28' : ''})` : ''}`
+                        : 'Not set · Add for Yuva (12–28)'}
                     </p>
                   </div>
                 </div>

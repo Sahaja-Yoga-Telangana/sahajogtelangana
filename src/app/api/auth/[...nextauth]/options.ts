@@ -7,6 +7,7 @@ import { User as UserModel } from "@/models/User";
 import { JWT } from "next-auth/jwt";
 import bcrypt from "bcryptjs";
 import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
+import { formatDateOfBirthIso, hasYuvaAccess } from "@/lib/yuva";
 
 export type CustomSession = {
   user?: CustomUser;
@@ -19,6 +20,7 @@ export type CustomUser = {
   email?: string | null;
   role?: string | null;
   isYuvaShakti?: boolean;
+  dateOfBirth?: string | null;
   avatar?: string | null;
 };
 
@@ -65,19 +67,25 @@ export const authOptions: AuthOptions = {
         const dbUser = normalizedEmail
           ? ((await UserModel.findOne(
               { email: exactEmailMatch(normalizedEmail) },
-              { _id: 1, role: 1, name: 1, email: 1, isYuvaShakti: 1 }
+              { _id: 1, role: 1, name: 1, email: 1, isYuvaShakti: 1, dateOfBirth: 1 }
             ).lean()) as any)
           : null;
 
         if (dbUser) {
           user.role = dbUser.role || "User";
-          user.isYuvaShakti = Boolean(dbUser.isYuvaShakti);
+          user.dateOfBirth = formatDateOfBirthIso(dbUser.dateOfBirth);
+          user.isYuvaShakti = hasYuvaAccess({
+            role: dbUser.role,
+            isYuvaShakti: dbUser.isYuvaShakti,
+            dateOfBirth: dbUser.dateOfBirth,
+          });
           user.id = String(dbUser._id);
           user.email = dbUser.email || normalizedEmail;
           user.name = dbUser.name || user.name;
         } else {
           console.warn("[nextauth][jwt] User missing in DB during sign-in, defaulting role to User:", normalizedEmail);
           user.role = "User";
+          user.dateOfBirth = "";
           user.isYuvaShakti = false;
           user.email = normalizedEmail || user.email;
         }
@@ -99,7 +107,7 @@ export const authOptions: AuthOptions = {
             await connect();
             const dbUser = (await UserModel.findOne(
               { email: exactEmailMatch(normalizedEmail) },
-              { _id: 1, role: 1, name: 1, email: 1, isYuvaShakti: 1 }
+              { _id: 1, role: 1, name: 1, email: 1, isYuvaShakti: 1, dateOfBirth: 1 }
             ).lean()) as any;
             if (dbUser) {
               token.user = {
@@ -108,7 +116,12 @@ export const authOptions: AuthOptions = {
                 email: dbUser.email || normalizedEmail,
                 name: dbUser.name || tokenUser.name,
                 role: dbUser.role || "User",
-                isYuvaShakti: Boolean(dbUser.isYuvaShakti),
+                dateOfBirth: formatDateOfBirthIso(dbUser.dateOfBirth),
+                isYuvaShakti: hasYuvaAccess({
+                  role: dbUser.role,
+                  isYuvaShakti: dbUser.isYuvaShakti,
+                  dateOfBirth: dbUser.dateOfBirth,
+                }),
               };
             } else if (trigger === "update") {
               console.warn("[nextauth][jwt] Refresh skipped; user missing in DB:", normalizedEmail);

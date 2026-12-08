@@ -7,12 +7,14 @@ import ErrorReporter from "@/validator/ErrorReporter";
 import bcrypt from "bcryptjs";
 export const dynamic = "force-dynamic";
 import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
+import { isYuvaAge, parseDateOfBirth } from "@/lib/yuva";
 
 interface UserPayload {
   name: string;
   email: string;
   password: string;
   avtar?: string;
+  dateOfBirth?: string;
 }
 
 connect();
@@ -23,6 +25,18 @@ export async function POST(request: NextRequest) {
     const validator = vine.compile(registerSchema);
     const output = await validator.validate(body);
     const normalizedEmail = normalizeEmail(output.email);
+
+    let parsedDob: Date | null = null;
+    if (output.dateOfBirth && String(output.dateOfBirth).trim()) {
+      parsedDob = parseDateOfBirth(output.dateOfBirth);
+      if (!parsedDob) {
+        return NextResponse.json(
+          { status: 400, errors: { dateOfBirth: "Please enter a valid date of birth." } },
+          { status: 200 }
+        );
+      }
+    }
+
     try {
       const user = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
       if (user) {
@@ -39,7 +53,17 @@ export async function POST(request: NextRequest) {
         // * To Hash the password
         const salt = bcrypt.genSaltSync(10);
         output.password = bcrypt.hashSync(output.password, salt);
-        await User.create({ ...output, email: normalizedEmail });
+        const createPayload: Record<string, any> = {
+          ...output,
+          email: normalizedEmail,
+        };
+        if (parsedDob) {
+          createPayload.dateOfBirth = parsedDob;
+          createPayload.isYuvaShakti = isYuvaAge(parsedDob);
+        } else {
+          delete createPayload.dateOfBirth;
+        }
+        await User.create(createPayload);
         return NextResponse.json(
           { status: 200, msg: "User Created successfully!" },
           { status: 200 }

@@ -3,6 +3,7 @@ import { User } from '@/models/User';
 import { connect } from "@/database/mongo.config";
 import { requireAdminSession } from '@/lib/auth';
 import { normalizeRole } from '@/lib/roles';
+import { computeAgeFromDob, formatDateOfBirthIso, hasYuvaAccess } from '@/lib/yuva';
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,13 @@ export async function GET() {
 
     await connect();
 
-    const users = await User.find({}, 'name email role isYuvaShakti').sort({ name: 1 });
+    const rawUsers = (await User.find({}, 'name email role isYuvaShakti dateOfBirth').sort({ name: 1 }).lean()) as any[];
+    const users = rawUsers.map((u) => ({
+      ...u,
+      dateOfBirth: formatDateOfBirthIso(u.dateOfBirth),
+      age: computeAgeFromDob(u.dateOfBirth),
+      isYuvaShakti: hasYuvaAccess({ role: u.role, isYuvaShakti: u.isYuvaShakti, dateOfBirth: u.dateOfBirth }),
+    }));
 
     return NextResponse.json(users, {
       headers: {

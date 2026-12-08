@@ -40,7 +40,7 @@ const yuvaProfileSchema = new Schema(
     },
     ageGroup: {
       type: Schema.Types.String,
-      enum: ["", "13-17", "18-24", "25-30", "31+"],
+      enum: ["", "12-17", "13-17", "18-24", "25-28", "25-30", "31+"],
       default: "",
     },
     studyingOrProfession: {

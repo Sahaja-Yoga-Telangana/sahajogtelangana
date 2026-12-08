@@ -7,6 +7,7 @@ import {
   YUVA_AGE_GROUPS,
   YUVA_LIMITS,
   YUVA_USERNAME_RE,
+  ageGroupFromDob,
   normalizeUsername,
   normalizeWhatsappNumber,
   resolveCityState,
@@ -25,7 +26,7 @@ function serializeOwnerProfile(doc: any, fallbackUser?: any) {
     avatarUrl: sanitizeAvatarUrl(doc?.avatarUrl || fallbackUser?.avtar || ""),
     city: doc?.city || fallbackUser?.city || "",
     state: doc?.state || resolveCityState(doc?.city || fallbackUser?.city || ""),
-    ageGroup: doc?.ageGroup || "",
+    ageGroup: doc?.ageGroup || ageGroupFromDob(fallbackUser?.dateOfBirth) || "",
     studyingOrProfession: doc?.studyingOrProfession || "",
     educationOrInstitution: doc?.educationOrInstitution || "",
     center: doc?.center || fallbackUser?.centerInterest || "",
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
 
   const [profile, user] = await Promise.all([
     YuvaProfile.findOne({ userId: actor.id }).lean(),
-    User.findById(actor.id, { name: 1, city: 1, avtar: 1, centerInterest: 1, phone: 1 }).lean(),
+    User.findById(actor.id, { name: 1, city: 1, avtar: 1, centerInterest: 1, phone: 1, dateOfBirth: 1 }).lean(),
   ]);
 
   return NextResponse.json(
@@ -126,7 +127,9 @@ export async function PUT(request: NextRequest) {
   ).lean()) as any;
 
   const ageGroupRaw = String(body.ageGroup || "").trim();
-  const ageGroup = (YUVA_AGE_GROUPS as readonly string[]).includes(ageGroupRaw) ? ageGroupRaw : "";
+  const ageGroup = (YUVA_AGE_GROUPS as readonly string[]).includes(ageGroupRaw)
+    ? ageGroupRaw
+    : ageGroupFromDob(actor.dateOfBirth);
 
   const city = String(body.city || "").trim().slice(0, 80);
   const state = resolveCityState(city, body.state);
@@ -145,8 +148,11 @@ export async function PUT(request: NextRequest) {
   const hobbies = sanitizeStringList(body.hobbies, YUVA_LIMITS.hobbies);
   const languages = sanitizeStringList(body.languages, YUVA_LIMITS.languages);
 
-  // Minors (13-17) and admin-hidden profiles cannot be self-published
-  const isMinor = ageGroup === "13-17";
+  // Minors (under 18 / 12-17 / 13-17) and admin-hidden profiles cannot be self-published
+  const isMinor =
+    ageGroup === "13-17" ||
+    ageGroup === "12-17" ||
+    (actor.age !== null && actor.age < 18);
   const isModeratedHidden = Boolean(existingOwnProfile?.isModeratedHidden);
   const isPublic = requestedPublic && !isMinor && !isModeratedHidden;
 

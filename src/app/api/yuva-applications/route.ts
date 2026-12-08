@@ -29,6 +29,9 @@ export async function GET(request: NextRequest) {
     {
       status: 200,
       isYuvaShakti: actor.allowed,
+      isYuvaByAge: actor.isYuvaByAge,
+      dateOfBirth: actor.dateOfBirth,
+      age: actor.age,
       role: actor.role,
       application: latest
         ? {
