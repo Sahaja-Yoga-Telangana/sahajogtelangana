@@ -63,7 +63,7 @@ export default function PaymentsManager() {
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -130,7 +130,7 @@ export default function PaymentsManager() {
         <p className="mt-3 max-w-3xl text-sm leading-7 text-[color:var(--muted)]">
           Payments for events that collect via UPI. Most confirm themselves from the bank&apos;s records. Check the ones
           below against the bank before confirming: the payer&apos;s screenshot or transaction ID alone is not proof.
-          {!isAdmin && ' You see payments for the events you created.'}
+          {isAdmin === false && ' You see payments for the events you created.'}
         </p>
       </section>
 

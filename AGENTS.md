@@ -69,6 +69,23 @@ Rules live in `src/lib/eventAccess.ts` (the app has a matching copy in `app/src/
 - The public website lists Telangana + Online events only (`&state=Telangana`); the app filters by state.
 - Subscriber emails (`/api/events/[id]/notify`) only go out for seeker events in Telangana or Online.
 
+## UPI payments (events)
+- Per event: "Collect payment via UPI" (`Event.collectUpiPayment`), used only once an Admin has set the
+  trust's UPI ID on `/dashboard/payments` (`PaymentSettings`). Otherwise registration keeps the typed
+  transaction number.
+- Registering creates `Payment` (`src/models/Payment.ts`) as `awaiting`, with a unique amount in paise
+  (₹2,600.37; partial unique index on open amounts) and a code (`SYT-4K7Q`). The response carries the
+  payment and its `accessKey`; payers come back via `/pay/[id]?key=` (emails, My registrations).
+- Proof: `POST /api/payments/[id]/proof` with the UTR (from the app's UPI result or typed) and/or a
+  screenshot → `pending`, emails a "payment to be confirmed" ticket (they can attend with it).
+- Confirmation only from the bank's records: Admin uploads the statement (CSV/Excel,
+  `src/lib/bankStatement.ts`), stored as `BankCredit`; matched by UTR, or by the unique amount
+  (`recordBankCredit` in `src/lib/payments.ts`). Mismatches become `problem`. Admins (all events) and the
+  event's Volunteer confirm or reject by hand on `/dashboard/payments`. Receipts email on confirmation.
+- Unpaid payments expire after 48 hours (`releaseExpiredPayments`, run lazily). Registrations mirror the
+  status in `EventRegistration.paymentStatus`; receipts and PDFs show it.
+- Never accept the payer's screenshot or UPI-app result alone as proof.
+
 ## Admin API (used by the website's /admin pages and the app's Admin screens)
 All under `/api/auth/admin/`: `analytics`, `users`, `seekers`, `volunteers`, `volunteer-requests`,
 `volunteer-assessments`, `event-requests`, `feature-requests`, `testimonials`, `messages`, `centers`,
