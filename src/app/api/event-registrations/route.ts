@@ -6,7 +6,44 @@ import mongoose from "mongoose";
 import { requireAdminSession } from "@/lib/auth";
 import { canAttendEvent, getEventActor } from "@/lib/eventAccess";
 import { groupRegistrationsByReceipt } from "@/lib/eventRegistrationGroups";
+import { createPayment, getUpiSettings, isUpiCollectionOn, publicPayment, submitPaymentProof, type UpiSettings } from "@/lib/payments";
+import { Payment } from "@/models/Payment";
+import { isValidUtr, rupeesToPaise } from "@/lib/upi";
 export const dynamic = "force-dynamic";
+
+/**
+ * Events with "Collect payment via UPI" don't take a typed transaction number up front: the
+ * registration is created as "awaiting" payment, and the response carries the UPI payment to make.
+ * Older app versions still send a transaction number; it's treated as the payer's proof.
+ */
+async function startUpiPayment(input: {
+  event: any;
+  settings: UpiSettings;
+  receiptNumber: string;
+  totalRupees: number;
+  payerName: string;
+  payerEmail: string;
+  participants: number;
+}) {
+  const { payment, accessKey } = await createPayment({
+    event: input.event,
+    receiptNumber: input.receiptNumber,
+    baseAmountPaise: rupeesToPaise(input.totalRupees),
+    payerName: input.payerName,
+    payerEmail: input.payerEmail,
+    participants: input.participants,
+  });
+  return { payment, accessKey };
+}
+
+async function finishUpiPayment(payment: any, accessKey: string, settings: UpiSettings, typedTransactionNumber?: string) {
+  let current = payment;
+  if (typedTransactionNumber && isValidUtr(typedTransactionNumber)) {
+    const result = await submitPaymentProof(String(payment._id), accessKey, { utr: typedTransactionNumber, source: "typed" });
+    if ("payment" in result) current = result.payment;
+  }
+  return { ...publicPayment(current, settings), accessKey };
+}
 
 // Connect to MongoDB
 connect();
@@ -49,9 +86,11 @@ export async function POST(request: NextRequest) {
         pricing.below12 === 0 &&
         pricing.age12To24 === 0 &&
         pricing.age25AndAbove === 0;
+      const upiSettings = isFreeEvent ? null : await getUpiSettings();
+      const upiMode = !isFreeEvent && isUpiCollectionOn(event, upiSettings);
       
       // Validate base required fields
-      if (!eventId || !eventTitle || !participants.length || !sharedDetails?.state || !sharedDetails?.city || !sharedDetails?.email || (!isFreeEvent && !transactionNumber)) {
+      if (!eventId || !eventTitle || !participants.length || !sharedDetails?.state || !sharedDetails?.city || !sharedDetails?.email || (!isFreeEvent && !upiMode && !transactionNumber)) {
         return NextResponse.json({
           status: 400,
           message: "Event ID, event title, shared state/city/email, and at least one participant are required. Transaction number is required for paid events.",
@@ -59,7 +98,7 @@ export async function POST(request: NextRequest) {
       }
       
       // Check for duplicate transaction number
-      if (!isFreeEvent && transactionNumber) {
+      if (!isFreeEvent && !upiMode && transactionNumber) {
         const existingRegistrationWithTransactionNumber = await EventRegistration.findOne({ 
           transactionNumber 
         });
@@ -135,10 +174,11 @@ export async function POST(request: NextRequest) {
           city: sharedDetails.city,
           age,
           email: sharedDetails.email,
-          transactionNumber: isFreeEvent ? '' : transactionNumber,
+          transactionNumber: isFreeEvent || upiMode ? '' : transactionNumber,
           amountPaid: expectedAmount,
           bulkGroupId,
           receiptNumber,
+          paymentStatus: upiMode ? 'awaiting' : '',
         });
       }
       
@@ -150,6 +190,33 @@ export async function POST(request: NextRequest) {
         }, { status: 400 });
       }
       
+      if (upiMode && upiSettings) {
+        const { payment, accessKey } = await startUpiPayment({
+          event,
+          settings: upiSettings,
+          receiptNumber,
+          totalRupees: totalExpectedAmount,
+          payerName: participants[0]?.name || "",
+          payerEmail: sharedDetails.email,
+          participants: registrations.length,
+        });
+        let newRegistrations;
+        try {
+          newRegistrations = await EventRegistration.insertMany(
+            registrations.map((registration) => ({ ...registration, paymentId: String(payment._id) }))
+          );
+        } catch (error) {
+          await Payment.deleteOne({ _id: payment._id });
+          throw error;
+        }
+        return NextResponse.json({
+          status: 201,
+          message: "Registered. Please complete the payment.",
+          data: newRegistrations,
+          payment: await finishUpiPayment(payment, accessKey, upiSettings, transactionNumber),
+        }, { status: 201 });
+      }
+
       // Create new registrations
       const newRegistrations = await EventRegistration.insertMany(registrations);
       
@@ -186,6 +253,8 @@ export async function POST(request: NextRequest) {
         pricing.below12 === 0 &&
         pricing.age12To24 === 0 &&
         pricing.age25AndAbove === 0;
+      const upiSettings = isFreeEvent ? null : await getUpiSettings();
+      const upiMode = !isFreeEvent && isUpiCollectionOn(event, upiSettings);
       const requiredFields = ['eventId', 'eventTitle', 'name', 'state', 'city', 'age', 'email'];
       for (const field of requiredFields) {
         if (!body[field]) {
@@ -195,7 +264,7 @@ export async function POST(request: NextRequest) {
           }, { status: 400 });
         }
       }
-      if (!isFreeEvent && !body.transactionNumber) {
+      if (!isFreeEvent && !upiMode && !body.transactionNumber) {
         return NextResponse.json({
           status: 400,
           message: "transactionNumber is required",
@@ -203,7 +272,7 @@ export async function POST(request: NextRequest) {
       }
       
       // Check for duplicate transaction number
-      if (!isFreeEvent && body.transactionNumber) {
+      if (!isFreeEvent && !upiMode && body.transactionNumber) {
         const existingRegistrationWithTransactionNumber = await EventRegistration.findOne({ 
           transactionNumber: body.transactionNumber 
         });
@@ -260,6 +329,40 @@ export async function POST(request: NextRequest) {
         }, { status: 400 });
       }
       
+      if (upiMode && upiSettings) {
+        const { payment, accessKey } = await startUpiPayment({
+          event,
+          settings: upiSettings,
+          receiptNumber,
+          totalRupees: expectedAmount,
+          payerName: body.name,
+          payerEmail: body.email,
+          participants: 1,
+        });
+        let newRegistration;
+        try {
+          newRegistration = await EventRegistration.create({
+            _id: registrationId,
+            ...body,
+            amountPaid: expectedAmount,
+            transactionNumber: '',
+            receiptNumber,
+            bulkGroupId: '',
+            paymentStatus: 'awaiting',
+            paymentId: String(payment._id),
+          });
+        } catch (error) {
+          await Payment.deleteOne({ _id: payment._id });
+          throw error;
+        }
+        return NextResponse.json({
+          status: 201,
+          message: "Registered. Please complete the payment.",
+          data: newRegistration,
+          payment: await finishUpiPayment(payment, accessKey, upiSettings, body.transactionNumber),
+        }, { status: 201 });
+      }
+
       // Create new registration
       const newRegistration = await EventRegistration.create({
         _id: registrationId,
@@ -267,6 +370,9 @@ export async function POST(request: NextRequest) {
         amountPaid: expectedAmount,
         transactionNumber: isFreeEvent ? '' : body.transactionNumber,
         receiptNumber,
+        // Never taken from the request: only the payment flow sets these.
+        paymentStatus: '',
+        paymentId: '',
       });
       
       return NextResponse.json({
@@ -277,10 +383,10 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("Error creating registration:", error);
+    const message = error instanceof Error && /payment|amount/i.test(error.message) ? error.message : "Error creating registration";
     return NextResponse.json({
       status: 500,
-      message: "Error creating registration",
-      error
+      message,
     }, { status: 500 });
   }
 }

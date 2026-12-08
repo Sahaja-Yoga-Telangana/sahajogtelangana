@@ -132,6 +132,7 @@ const EDITABLE_FIELDS = [
   "price25AndAbove",
   "image",
   "qrImage",
+  "collectUpiPayment",
   "isActive",
   "state",
   "audience",
@@ -152,6 +153,10 @@ export function sanitizeEventInput(body: Record<string, any>, { isCreate }: { is
     if (!isEventType(data.eventType)) {
       return { error: "Invalid event type." as const };
     }
+  }
+
+  if (data.collectUpiPayment !== undefined) {
+    data.collectUpiPayment = data.collectUpiPayment === true || data.collectUpiPayment === "true";
   }
 
   if (isCreate || data.endDate !== undefined) {

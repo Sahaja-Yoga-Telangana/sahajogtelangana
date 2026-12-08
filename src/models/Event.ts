@@ -95,6 +95,11 @@ const eventSchema = new Schema({
     required: false,
     trim: true,
   },
+  // Registrations pay through a UPI link/QR with a unique amount, and are confirmed against the bank.
+  collectUpiPayment: {
+    type: Schema.Types.Boolean,
+    default: false,
+  },
   isActive: {
     type: Schema.Types.Boolean,
     default: true,
@@ -129,6 +134,7 @@ if (existingEventModel) {
     price12To24: { type: Schema.Types.Number, required: false, default: 1800 },
     price25AndAbove: { type: Schema.Types.Number, required: false, default: 2600 },
     qrImage: { type: Schema.Types.String, required: false, trim: true },
+    collectUpiPayment: { type: Schema.Types.Boolean, default: false },
     subscriberNotificationSentAt: { type: Schema.Types.Date, required: false },
     state: stateField,
     audience: audienceField,

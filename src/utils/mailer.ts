@@ -1,5 +1,15 @@
 import { format } from 'date-fns';
 import { sendEmail } from '@/config/mail';
+import { paymentStatusLabel } from '@/lib/upi';
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 interface RegistrationRecord {
   _id?: string;
@@ -19,6 +29,12 @@ interface RegistrationEmailData extends RegistrationRecord {
   email: string;
   receiptNumber?: string;
   registrations?: RegistrationRecord[];
+  /** UPI payment status; empty for free events and older registrations (shown as Confirmed). */
+  paymentStatus?: string;
+  /** Total actually asked for, in rupees, when it differs from the price (unique paise). */
+  amountDue?: number;
+  /** Link where the payer can see their payment and add the transaction ID. */
+  paymentLink?: string;
 }
 
 export async function sendRegistrationEmail(data: RegistrationEmailData) {
@@ -30,7 +46,11 @@ export async function sendRegistrationEmail(data: RegistrationEmailData) {
     ? format(new Date(receiptDateValue), 'dd MMM yyyy')
     : format(new Date(), 'dd MMM yyyy');
   const isBulk = records.length > 1;
-  const totalAmount = records.reduce((sum, record) => sum + (record.amountPaid || 0), 0);
+  const totalAmount = data.amountDue ?? records.reduce((sum, record) => sum + (record.amountPaid || 0), 0);
+  const paymentStatus = data.paymentStatus || '';
+  const isConfirmed = !paymentStatus || paymentStatus === 'confirmed';
+  const statusLabel = paymentStatusLabel(paymentStatus);
+  const statusColor = isConfirmed ? '#2F855A' : '#B7791F';
 
   const participantSection = isBulk
     ? `
@@ -50,9 +70,9 @@ export async function sendRegistrationEmail(data: RegistrationEmailData) {
               .map(
                 (record) => `
                   <tr>
-                    <td>${record.name}</td>
+                    <td>${escapeHtml(record.name)}</td>
                     <td>${record.age} years</td>
-                    <td>${record.city}, ${record.state}</td>
+                    <td>${escapeHtml(record.city)}, ${escapeHtml(record.state)}</td>
                     <td>₹${record.amountPaid.toLocaleString()}</td>
                   </tr>
                 `
@@ -65,9 +85,9 @@ export async function sendRegistrationEmail(data: RegistrationEmailData) {
     : `
       <div class="section">
         <h3>Participant Information</h3>
-        <p><strong>Name:</strong> ${primaryRecord.name}</p>
+        <p><strong>Name:</strong> ${escapeHtml(primaryRecord.name)}</p>
         <p><strong>Age:</strong> ${primaryRecord.age} years</p>
-        <p><strong>Location:</strong> ${primaryRecord.city}, ${primaryRecord.state}</p>
+        <p><strong>Location:</strong> ${escapeHtml(primaryRecord.city)}, ${escapeHtml(primaryRecord.state)}</p>
       </div>
     `;
 
@@ -92,27 +112,29 @@ export async function sendRegistrationEmail(data: RegistrationEmailData) {
       <div class="container">
         <div class="header">
           <h2>Sahaja Yoga Telangana</h2>
-          <p>Event Registration Receipt</p>
+          <p>${isConfirmed ? 'Event Registration Receipt' : 'Event Ticket'}</p>
         </div>
         
         <div class="receipt">
           <div class="section">
-            <p><strong>Receipt #:</strong> ${receiptNumber}</p>
+            <p><strong>Receipt #:</strong> ${escapeHtml(receiptNumber)}</p>
             <p><strong>Date:</strong> ${formattedDate}</p>
           </div>
           
           <div class="section">
             <h3>Event Details</h3>
-            <p><strong>${primaryRecord.eventTitle}</strong></p>
+            <p><strong>${escapeHtml(primaryRecord.eventTitle)}</strong></p>
           </div>
           
           ${participantSection}
           
           <div class="section">
             <h3>Payment Information</h3>
-            <p><strong>Amount Paid:</strong> <span class="amount">₹${totalAmount.toLocaleString()}</span></p>
-            <p><strong>Transaction ID:</strong> ${primaryRecord.transactionNumber || '-'}</p>
-            <p><strong>Payment Status:</strong> <span style="color: #2F855A;">Confirmed</span></p>
+            <p><strong>Amount Paid:</strong> <span class="amount">₹${totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span></p>
+            <p><strong>Transaction ID:</strong> ${escapeHtml(primaryRecord.transactionNumber || '-')}</p>
+            <p><strong>Payment Status:</strong> <span style="color: ${statusColor};">${statusLabel}</span></p>
+            ${!isConfirmed ? `<p style="color:#555">We'll email you again once the payment shows in our bank account. You can still attend with this ticket.</p>` : ''}
+            ${!isConfirmed && data.paymentLink ? `<p><a href="${escapeHtml(data.paymentLink)}">See your payment</a></p>` : ''}
             ${isBulk ? `<p><strong>Participants:</strong> ${records.length}</p>` : ''}
           </div>
         </div>
@@ -128,7 +150,9 @@ export async function sendRegistrationEmail(data: RegistrationEmailData) {
 
   const messageId = await sendEmail(
     data.email,
-    `Registration Confirmation - ${primaryRecord.eventTitle}`,
+    isConfirmed
+      ? `Registration Confirmation - ${primaryRecord.eventTitle}`
+      : `Your ticket (payment to be confirmed) - ${primaryRecord.eventTitle}`,
     htmlContent
   );
 

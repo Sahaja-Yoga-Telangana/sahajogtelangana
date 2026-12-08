@@ -59,6 +59,19 @@ const eventRegistrationSchema = new Schema({
     default: "",
     trim: true,
   },
+  // UPI payments (events with "Collect payment via UPI"). Empty for older and free registrations.
+  paymentStatus: {
+    type: Schema.Types.String,
+    required: false,
+    default: "",
+    trim: true,
+  },
+  paymentId: {
+    type: Schema.Types.String,
+    required: false,
+    default: "",
+    trim: true,
+  },
   registeredAt: {
     type: Schema.Types.Date,
     default: Date.now,
@@ -94,6 +107,8 @@ if (existingEventRegistrationModel) {
       default: "",
       trim: true,
     },
+    paymentStatus: { type: Schema.Types.String, required: false, default: "", trim: true },
+    paymentId: { type: Schema.Types.String, required: false, default: "", trim: true },
   });
 }
 

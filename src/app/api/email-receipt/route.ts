@@ -63,6 +63,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // UPI registrations get their ticket from the payment flow once the payer has paid.
+    const paymentStatus = String(registration.paymentStatus || '');
+    if (paymentStatus === 'awaiting' || paymentStatus === 'expired' || paymentStatus === 'rejected') {
+      return NextResponse.json(
+        { message: 'The ticket is emailed once the payment is made.', status: 409 },
+        { status: 409 }
+      );
+    }
+
     // Send email with registration details
     try {
       const registrationObject = registration.toObject();
@@ -82,6 +91,7 @@ export async function POST(request: NextRequest) {
           ...registrationObject,
           email,
           receiptNumber,
+          paymentStatus,
           registrations: groupedRegistrations.map((item: any) => ({
             ...item.toObject(),
             _id: item._id.toString(),
@@ -94,6 +104,7 @@ export async function POST(request: NextRequest) {
           ...registrationObject,
           email,
           receiptNumber,
+          paymentStatus,
           _id: registration._id.toString(),
         });
       }
