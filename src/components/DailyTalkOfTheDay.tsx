@@ -2,6 +2,14 @@ import { FiExternalLink } from 'react-icons/fi';
 import { getDailyTalk } from '@/lib/dailyTalk';
 import Reveal from '@/components/motion/Reveal';
 
+function resolveWebEmbedUrl(talk: { youtubeUrl?: string | null; soundcloudUrl: string | null; vimeoUrl: string | null }): string | null {
+  if (talk.youtubeUrl) {
+    const m = talk.youtubeUrl.match(/(?:v=|\/embed\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`;
+  }
+  return talk.soundcloudUrl ?? talk.vimeoUrl;
+}
+
 export default async function DailyTalkOfTheDay({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   let talk;
   try {
@@ -11,7 +19,7 @@ export default async function DailyTalkOfTheDay({ eyebrow, title, description }:
     return null;
   }
 
-  const embedUrl = talk.talk.vimeoUrl ?? talk.talk.soundcloudUrl;
+  const embedUrl = resolveWebEmbedUrl(talk.talk);
   if (!embedUrl) return null;
 
   return (

@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
+  VERIFIED_YOUTUBE_TALKS,
   buildDailyTalk,
   hashSeed,
   istDateKey,
   mediaUrl,
+  parseYouTubeRssFeed,
   pickIndex,
+  toDailyTalkFromYouTube,
 } from "@/lib/dailyTalk";
 
 describe("daily talk helpers", () => {
@@ -90,5 +93,18 @@ describe("daily talk helpers", () => {
     expect(mediaUrl(detail, "soundcloud")).toBe("https://sc.example");
     expect(mediaUrl(detail, "vimeo")).toBeNull();
     expect(mediaUrl({}, "soundcloud")).toBeNull();
+  });
+
+  it("parses official YouTube RSS entries and builds playable daily talks", () => {
+    const sampleRss = `<feed><entry><yt:videoId>W9HE_57L2Ks</yt:videoId><title>True Resurrection (1980-10-31)</title><published>2026-11-10T00:00:00+00:00</published></entry></feed>`;
+    const parsed = parseYouTubeRssFeed(sampleRss);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].videoId).toBe("W9HE_57L2Ks");
+    expect(parsed[0].date).toBe("1980-10-31");
+
+    const talk = toDailyTalkFromYouTube("2026-12-08", VERIFIED_YOUTUBE_TALKS[0]);
+    expect(talk.date).toBe("2026-12-08");
+    expect(talk.talk.youtubeUrl).toMatch(/youtube\.com\/watch\?v=/);
+    expect(talk.talk.webUrl).toMatch(/youtube\.com\/watch\?v=/);
   });
 });
