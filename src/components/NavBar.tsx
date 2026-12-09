@@ -65,11 +65,11 @@ const Navbar = () => {
       }`}
     >
       <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
-        <div className="flex items-center justify-between min-h-[72px] max-md:min-h-[64px] py-3">
+        <div className="flex items-center justify-between min-h-[60px] lg:min-h-[72px] py-2 lg:py-3">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group" aria-label="Sahaja Yoga Telangana — Home">
-            <div className="relative h-9 w-40 transition-opacity group-hover:opacity-85">
+          <Link href="/" className="flex min-h-[44px] items-center gap-2 group" aria-label="Sahaja Yoga Telangana — Home">
+            <div className="relative h-8 w-36 sm:h-9 sm:w-40 transition-opacity group-hover:opacity-85">
               <Image
                 src="/logo-brown.svg"
                 alt="Sahaja Yoga Telangana"
@@ -347,7 +347,7 @@ const Navbar = () => {
           id="mobile-site-menu"
           className="lg:hidden border-t border-[color:var(--border)] bg-[color:var(--surface)] shadow-pop"
         >
-          <div className="px-5 py-4 space-y-2 max-h-[calc(100vh-72px)] overflow-y-auto">
+          <div className="px-4 py-3 space-y-1 max-h-[calc(100dvh-64px)] overflow-y-auto">
             {NAV_LINKS.map((link, linkIndex) => {
               if (link.children) {
                 return (
@@ -360,7 +360,7 @@ const Navbar = () => {
                         key={child.key}
                         href={child.href}
                         onClick={() => setIsMenuOpen(false)}
-                        className="block rounded-xl px-4 py-2.5 text-[15px] text-[color:var(--muted)] transition-colors hover:bg-[color:var(--surface-2)] hover:text-[color:var(--ink)]"
+                        className="flex min-h-[44px] items-center rounded-xl px-4 py-2 text-[15px] text-[color:var(--muted)] transition-colors hover:bg-[color:var(--surface-2)] hover:text-[color:var(--ink)]"
                         style={{ animationDelay: `${linkIndex * 40 + childIndex * 30}ms` }}
                       >
                         {t(`nav.${child.key}` as MessageKey)}
@@ -378,7 +378,7 @@ const Navbar = () => {
                   key={link.key}
                   href={link.href!}
                   onClick={() => setIsMenuOpen(false)}
-                  className={`block rounded-xl px-4 py-2.5 text-[15px] transition-colors ${
+                  className={`flex min-h-[44px] items-center rounded-xl px-4 py-2 text-[15px] transition-colors ${
                     isActive
                       ? 'bg-[color:var(--surface-2)] font-medium text-[color:var(--ink)]'
                       : 'text-[color:var(--muted)] hover:bg-[color:var(--surface-2)] hover:text-[color:var(--ink)]'
@@ -390,11 +390,11 @@ const Navbar = () => {
               );
             })}
 
-            <div className="px-2 pt-3 space-y-3">
-              <LanguageToggle locale={locale} setLocale={setLocale} mobile />
-              <div className="flex items-center gap-3 pt-1">
+            <div className="px-2 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--border)] mt-2">
+              <LanguageToggle locale={locale} setLocale={setLocale} />
+              <div className="flex items-center gap-2">
                 <ThemeToggle />
-                <span className="text-sm text-[color:var(--muted)]">Toggle theme</span>
+                <span className="text-sm text-[color:var(--muted)]">Theme</span>
               </div>
             </div>
 

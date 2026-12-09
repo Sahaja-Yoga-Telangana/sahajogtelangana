@@ -159,28 +159,28 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-4 pt-6 lg:px-6 lg:pt-8">
-      <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[radial-gradient(70%_120%_at_12%_0%,color-mix(in_srgb,var(--accent)_9%,transparent),transparent_55%),linear-gradient(135deg,color-mix(in_srgb,var(--surface)_94%,transparent),color-mix(in_srgb,var(--surface-2)_86%,transparent))] px-6 py-10 shadow-card md:px-10 md:py-12">
+    <div className="mx-auto max-w-6xl px-4 pb-4 pt-4 sm:pt-6 lg:px-6 lg:pt-8">
+      <div className="relative overflow-hidden rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[radial-gradient(70%_120%_at_12%_0%,color-mix(in_srgb,var(--accent)_9%,transparent),transparent_55%),linear-gradient(135deg,color-mix(in_srgb,var(--surface)_94%,transparent),color-mix(in_srgb,var(--surface-2)_86%,transparent))] px-4 py-5 sm:px-6 sm:py-8 shadow-card md:px-10 md:py-12">
         <div aria-hidden className="absolute -right-8 -top-8 h-28 w-28 rotate-45 border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)]" />
         <p className="eyebrow">{copy.finder}</p>
-        <h1 className="mt-3 font-display text-[clamp(28px,3.4vw,40px)] leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]">
+        <h1 className="mt-2 sm:mt-3 font-display text-[clamp(26px,3.4vw,40px)] leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]">
           {copy.title}
         </h1>
-        <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-[color:var(--muted)]">
+        <p className="mt-2 max-w-2xl text-[14.5px] sm:text-base leading-relaxed text-[color:var(--muted)]">
           {copy.welcome}
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] px-4 py-1.5 text-[13px] font-semibold text-[color:var(--accent)]">
+        <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-semibold text-[color:var(--accent)]">
             <span className="h-1.5 w-1.5 rotate-45 bg-[color:var(--accent)]" aria-hidden />
             {copy.always_free}
           </span>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)] px-4 py-1.5 text-[13px] font-medium text-[color:var(--muted)]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)] px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-medium text-[color:var(--muted)]">
             {query.trim() ? `${filteredCenters.length} / ` : ""}{centers.length} {copy.centers_count}
           </span>
         </div>
       </div>
 
-      <div className="relative mb-6 mt-6">
+      <div className="relative mb-3.5 mt-4 sm:mb-6 sm:mt-6">
         <svg
           className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
           width="18"
@@ -204,11 +204,11 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
       </div>
 
       {allZones.length > 0 && (
-        <div className="mb-6 flex flex-wrap items-center gap-2">
+        <div className="hide-scrollbar mb-4 sm:mb-6 flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
           <button
             type="button"
             onClick={() => setQuery("")}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`shrink-0 min-h-[40px] sm:min-h-[36px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
               query.trim() === ""
                 ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
                 : "border border-[color:var(--border)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
@@ -221,7 +221,7 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
               key={zone}
               type="button"
               onClick={() => setQuery(zone)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`shrink-0 min-h-[40px] sm:min-h-[36px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 query.trim().toLowerCase() === zone.toLowerCase()
                   ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
                   : "border border-[color:var(--border)] bg-[color:var(--surface-2)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
@@ -319,7 +319,7 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
                 <div className="mt-auto flex items-center justify-between gap-3 pt-4">
                   <Link
                     href={`/centers/${centerSlug(center)}`}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[color:var(--primary)] transition-colors hover:underline"
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1 text-sm font-medium text-[color:var(--primary)] transition-colors hover:underline"
                   >
                     {copy.view_details}
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -331,7 +331,7 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
                       href={center.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs font-medium text-[color:var(--muted)] transition-colors hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
+                      className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs font-medium text-[color:var(--muted)] transition-colors hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />

@@ -64,12 +64,12 @@ export default function EventsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--accent-200)_42%,transparent),_transparent_28%),linear-gradient(180deg,_color-mix(in_srgb,var(--surface)_82%,transparent),_var(--bg))] py-14">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--accent-200)_42%,transparent),_transparent_28%),linear-gradient(180deg,_color-mix(in_srgb,var(--surface)_82%,transparent),_var(--bg))] py-6 md:py-14">
       <div className="mx-auto max-w-6xl px-4 md:px-6 lg:px-8">
-        <div className="rounded-[32px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)] px-6 py-10 shadow-soft backdrop-blur-sm md:px-10">
+        <div className="rounded-[24px] md:rounded-[32px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)] px-5 py-5 shadow-soft backdrop-blur-sm md:px-10 md:py-10">
           <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[color:var(--muted)]">{t('events.eyebrow')}</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">{t('events.title')}</h1>
-          <p className="mt-4 max-w-3xl text-sm leading-7 text-[color:var(--muted)] md:text-base">
+          <h1 className="mt-2.5 md:mt-4 text-2xl sm:text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">{t('events.title')}</h1>
+          <p className="mt-2.5 md:mt-4 max-w-3xl text-sm leading-6 md:leading-7 text-[color:var(--muted)] md:text-base">
             {t('events.body')}
           </p>
           {status === 'authenticated' ? (

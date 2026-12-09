@@ -12,36 +12,35 @@ const Hero = () => {
   return (
     <section className="relative w-full overflow-hidden wash-dawn">
       <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
-        <div className="grid min-h-[88vh] max-lg:min-h-0 grid-cols-1 items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] py-[clamp(72px,10vh,120px)]">
+        <div className="grid min-h-[88vh] max-lg:min-h-0 grid-cols-1 items-center gap-7 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 py-6 sm:py-10 lg:py-[clamp(72px,10vh,120px)]">
 
           {/* Left Content */}
-          <div className="relative z-10 space-y-7 max-lg:pt-2">
-            <p className="eyebrow hero-anim" style={{ ['--hero-delay' as string]: '120ms' }}>
+          <div className="relative z-10 space-y-4 sm:space-y-6 lg:space-y-7 max-lg:pt-1">
+            <p className="eyebrow hero-anim" style={{ ['--hero-delay' as string]: '40ms' }}>
               {t('hero.eyebrow')}
             </p>
 
             <MaskedReveal
               as="h1"
-              delay={240}
+              delay={100}
               text={t('hero.title')}
-              className="text-[clamp(44px,5.2vw,68px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
+              className="text-[clamp(30px,5.2vw,68px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
             />
 
-            <p className="max-w-xl text-[19px] leading-[1.7] text-[color:var(--muted)] hero-anim" style={{ ['--hero-delay' as string]: '560ms' }}>
+            <p className="max-w-xl text-[15.5px] leading-[1.6] sm:text-[17px] lg:text-[19px] lg:leading-[1.7] text-[color:var(--muted)] hero-anim" style={{ ['--hero-delay' as string]: '140ms' }}>
               {t('hero.body')}
             </p>
 
-            <blockquote className="max-w-xl hero-anim" style={{ ['--hero-delay' as string]: '660ms' }}>
-              <span className="font-display text-5xl leading-none text-[color:var(--accent)] select-none">“</span>
-              <p className="-mt-5 border-l-2 border-[color:var(--accent)] pl-5 text-[17px] italic leading-relaxed text-[color:var(--ink-soft)]">
+            <blockquote className="max-w-xl hero-anim" style={{ ['--hero-delay' as string]: '180ms' }}>
+              <p className="border-l-2 border-[color:var(--accent)] pl-3.5 sm:pl-5 text-[14.5px] sm:text-[16px] lg:text-[17px] italic leading-relaxed text-[color:var(--ink-soft)]">
                 {t('hero.quote')}
               </p>
-              <footer className="mt-3 pl-7 text-[14px] font-medium text-[color:var(--muted)]">
+              <footer className="mt-1.5 sm:mt-2.5 pl-4 sm:pl-5 text-[13px] sm:text-[14px] font-medium text-[color:var(--muted)]">
                 — {t('hero.quote_author')}
               </footer>
             </blockquote>
 
-            <div className="flex flex-col gap-4 pt-1 sm:flex-row hero-anim" style={{ ['--hero-delay' as string]: '780ms' }}>
+            <div className="flex flex-col gap-2.5 sm:gap-4 pt-1 sm:flex-row hero-anim" style={{ ['--hero-delay' as string]: '220ms' }}>
               <Link
                 href="#VirtualTour"
                 className="btn btn-primary btn-lg"
@@ -61,28 +60,28 @@ const Hero = () => {
           </div>
 
           {/* Right Image — temple arch */}
-          <div className="relative flex justify-center lg:justify-end hero-anim-fade" style={{ ['--hero-delay' as string]: '760ms' }}>
+          <div className="relative flex justify-center lg:justify-end hero-anim-fade" style={{ ['--hero-delay' as string]: '220ms' }}>
             {/* Offset gold wash */}
-            <div className="pointer-events-none absolute right-1/2 top-8 h-[420px] w-[320px] translate-x-1/2 rounded-full bg-[color:var(--accent-200)] blur-3xl lg:right-4 lg:translate-x-0" />
+            <div className="pointer-events-none absolute right-1/2 top-4 sm:top-8 h-[260px] w-[220px] sm:h-[420px] sm:w-[320px] translate-x-1/2 rounded-full bg-[color:var(--accent-200)] blur-3xl lg:right-4 lg:translate-x-0" />
 
             {/* Thin orbit ring */}
             <div className="pointer-events-none absolute -right-6 top-12 hidden h-40 w-40 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] lg:block" />
 
             <Parallax strength={18} className="relative">
-              <div className="arch relative h-[440px] w-[330px] overflow-hidden border border-[color:var(--border)] bg-[color:var(--surface-2)] shadow-pop md:h-[520px] md:w-[390px]">
+              <div className="arch relative h-[260px] w-[200px] sm:h-[360px] sm:w-[270px] md:h-[520px] md:w-[390px] overflow-hidden border border-[color:var(--border)] bg-[color:var(--surface-2)] shadow-pop">
                 <Image
                   src="/Shri-Mataji-Nirmala-Devi-Lane-Cove-Sydney-X4.jpg"
                   alt="Shri Mataji Nirmala Devi"
                   fill
                   priority
-                  sizes="(max-width: 768px) 330px, 390px"
+                  sizes="(max-width: 640px) 200px, (max-width: 768px) 270px, 390px"
                   className="object-cover"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[color:color-mix(in_srgb,var(--primary-700)_20%,transparent)] via-transparent to-transparent" />
               </div>
               {/* Arch base plaque */}
-              <div className="mx-auto -mt-2 flex h-14 w-40 items-center justify-center rounded-b-[20px] border border-t-0 border-[color:var(--border)] bg-[color:var(--surface)] shadow-card">
-                <p className="eyebrow !tracking-[0.3em]">Sahaja&nbsp;Yoga</p>
+              <div className="mx-auto -mt-2 flex h-10 w-32 sm:h-12 sm:w-36 md:h-14 md:w-40 items-center justify-center rounded-b-[20px] border border-t-0 border-[color:var(--border)] bg-[color:var(--surface)] shadow-card">
+                <p className="eyebrow !tracking-[0.26em] sm:!tracking-[0.3em]">Sahaja&nbsp;Yoga</p>
               </div>
             </Parallax>
           </div>

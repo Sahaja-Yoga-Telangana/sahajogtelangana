@@ -179,25 +179,25 @@ export default function ShriMatajiPage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--accent-200)_55%,transparent),_transparent_45%)]" />
-        <div className="relative mx-auto max-w-[1200px] px-[var(--gutter)] py-[clamp(64px,8vh,96px)] text-center">
+        <div className="relative mx-auto max-w-[1200px] px-[var(--gutter)] py-8 sm:py-12 lg:py-[clamp(64px,8vh,96px)] text-center">
           <p className="eyebrow">{c.eyebrow}</p>
           <MaskedReveal
             as="h1"
             delay={60}
             text={c.title}
-            className="mx-auto mt-5 max-w-3xl text-[clamp(34px,4.6vw,52px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
+            className="mx-auto mt-3 sm:mt-5 max-w-3xl text-[clamp(28px,4.6vw,52px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
           />
-          <p className="mx-auto mt-6 max-w-2xl text-[16.5px] leading-[1.8] text-[color:var(--muted)]">
+          <p className="mx-auto mt-4 sm:mt-6 max-w-2xl text-[15.5px] sm:text-[16.5px] leading-[1.7] sm:leading-[1.8] text-[color:var(--muted)]">
             {c.heroIntro}
           </p>
-          <Link href="/meditate" className="btn btn-primary mt-8">
+          <Link href="/meditate" className="btn btn-primary mt-6 sm:mt-8">
             {c.ctaMeditate}
           </Link>
         </div>
       </section>
 
       {/* Founder + portrait */}
-      <section className="py-[clamp(56px,7vh,80px)]">
+      <section className="overflow-hidden py-10 sm:py-14 lg:py-[clamp(56px,7vh,80px)]">
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-[var(--gutter)] lg:grid-cols-2">
           <Reveal variant="scale">
             <div className="relative mx-auto max-w-md">

@@ -140,18 +140,18 @@ export default function AboutSahajaYogaPage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--accent-200)_55%,transparent),_transparent_45%)]" />
-        <div className="relative mx-auto max-w-[1200px] px-[var(--gutter)] py-[clamp(64px,8vh,96px)] text-center">
+        <div className="relative mx-auto max-w-[1200px] px-[var(--gutter)] py-8 sm:py-12 lg:py-[clamp(64px,8vh,96px)] text-center">
           <p className="eyebrow">{copy.eyebrow}</p>
           <MaskedReveal
             as="h1"
             delay={60}
             text={copy.title}
-            className="mx-auto mt-5 max-w-4xl text-[clamp(36px,5vw,56px)] font-display leading-[1.05] tracking-[-0.02em] text-[color:var(--ink)]"
+            className="mx-auto mt-3 sm:mt-5 max-w-4xl text-[clamp(30px,5vw,56px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
           />
-          <p className="mx-auto mt-6 max-w-3xl text-[17px] leading-[1.8] text-[color:var(--muted)] md:text-lg">
+          <p className="mx-auto mt-4 sm:mt-6 max-w-3xl text-[15.5px] sm:text-[17px] leading-[1.7] sm:leading-[1.8] text-[color:var(--muted)] md:text-lg">
             {copy.intro}
           </p>
-          <div className="mt-8 flex justify-center gap-3">
+          <div className="mt-6 sm:mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/meditate" className="btn btn-primary">
               {copy.ctaButton}
             </Link>
@@ -163,8 +163,8 @@ export default function AboutSahajaYogaPage() {
       </section>
 
       {/* What is Sahaja Yoga */}
-      <section className="py-[clamp(56px,7vh,80px)]">
-        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-[var(--gutter)] lg:grid-cols-2">
+      <section className="overflow-hidden py-10 sm:py-14 lg:py-[clamp(56px,7vh,80px)]">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-8 lg:gap-12 px-[var(--gutter)] lg:grid-cols-2">
           <Reveal variant="slide-left">
             <div>
                             <h2 className="mt-4 text-[clamp(26px,3vw,34px)] font-display leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">
@@ -335,17 +335,17 @@ export default function AboutSahajaYogaPage() {
       </section>
 
       {/* CTA */}
-      <section className="pb-[clamp(72px,9vh,104px)]">
+      <section className="px-[var(--gutter)] pb-12 sm:pb-[clamp(72px,9vh,104px)]">
         <Reveal>
-          <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[var(--radius-xl)] px-[var(--gutter)] py-16 text-center">
+          <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] px-5 sm:px-[var(--gutter)] py-10 sm:py-16 text-center">
             <div className="absolute inset-0 bg-[linear-gradient(135deg,var(--primary-700),var(--primary-600))]" />
             <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] blur-3xl" />
             <div className="relative">
-              <h2 className="text-[clamp(28px,3.4vw,38px)] font-display leading-[1.15] text-[color:var(--on-primary)]">
+              <h2 className="text-[clamp(24px,3.4vw,38px)] font-display leading-[1.15] text-[color:var(--on-primary)]">
                 {copy.ctaTitle}
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-[15.5px] leading-[1.8] text-[color:color-mix(in_srgb,var(--on-primary)_85%,transparent)]">{copy.ctaBody}</p>
-              <div className="mt-8 flex justify-center gap-3">
+              <p className="mx-auto mt-3 sm:mt-4 max-w-xl text-[15px] sm:text-[15.5px] leading-[1.7] sm:leading-[1.8] text-[color:color-mix(in_srgb,var(--on-primary)_85%,transparent)]">{copy.ctaBody}</p>
+              <div className="mt-6 sm:mt-8 flex flex-wrap justify-center gap-3">
                 <Link href="/meditate" className="btn bg-[color:var(--on-primary)] text-[color:var(--primary-700)] hover:bg-[color:color-mix(in_srgb,var(--on-primary)_90%,transparent)]">
                   {copy.ctaButton}
                 </Link>

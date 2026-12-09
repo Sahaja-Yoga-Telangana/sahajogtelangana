@@ -29,20 +29,20 @@ const Footer = () => {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <footer className="bg-[color:var(--surface)] pt-16 pb-8 border-t border-[color:var(--border)]">
-      <div className="mx-auto max-w-[1200px] px-[var(--gutter)] flex flex-col gap-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] gap-10 lg:gap-8">
+    <footer className="bg-[color:var(--surface)] pt-10 pb-6 sm:pt-16 sm:pb-8 border-t border-[color:var(--border)]">
+      <div className="mx-auto max-w-[1200px] px-[var(--gutter)] flex flex-col gap-7 sm:gap-10">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-5 gap-y-7 lg:gap-8">
           {/* Brand */}
-          <div>
-            <Link href="/" className="inline-block">
+          <div className="col-span-2 lg:col-span-1">
+            <Link href="/" className="inline-flex min-h-[44px] items-center">
               <div className="relative h-10 w-44">
                 <Image src="/logo-brown.svg" alt="Sahaja Yoga Telangana" fill className="object-contain" />
               </div>
             </Link>
-            <p className="mt-4 max-w-sm text-[15px] text-[color:var(--muted)] leading-relaxed">
+            <p className="mt-3 sm:mt-4 max-w-sm text-[14.5px] sm:text-[15px] text-[color:var(--muted)] leading-relaxed">
               {t('footer.about')}
             </p>
-            <div className="mt-6">
+            <div className="mt-5 sm:mt-6">
               <p className="eyebrow mb-3">{t('footer.connect')}</p>
               <ul className="flex gap-2.5">
                 {SOCIALS.links.map((link, index) => (
@@ -51,7 +51,7 @@ const Footer = () => {
                     key={index}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--border)] text-[color:var(--muted)] transition-all duration-200 hover:border-[color:var(--accent)] hover:text-[color:var(--accent)] hover:-translate-y-0.5"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--border)] text-[color:var(--muted)] transition-all duration-200 hover:border-[color:var(--accent)] hover:text-[color:var(--accent)] hover:-translate-y-0.5"
                     aria-label={link.platform}
                   >
                     {getSocialIcon(link.platform)}
@@ -60,7 +60,7 @@ const Footer = () => {
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--border)] text-[color:var(--muted)] transition-all duration-200 hover:border-[color:var(--accent)] hover:text-[color:var(--accent)] hover:-translate-y-0.5"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--border)] text-[color:var(--muted)] transition-all duration-200 hover:border-[color:var(--accent)] hover:text-[color:var(--accent)] hover:-translate-y-0.5"
                   aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 >
                   {theme === 'dark' ? (
@@ -80,12 +80,12 @@ const Footer = () => {
           {/* Link columns */}
           {FOOTER_LINKS.map((columns) => (
             <FooterColumn title={t(columns.titleKey as MessageKey)} key={columns.titleKey}>
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex flex-col gap-0.5 sm:gap-1.5">
                 {columns.links.map((link) => (
                   <li key={link.labelKey}>
                     <Link
                       href={link.path}
-                      className="text-[15px] text-[color:var(--muted)] transition-all duration-200 hover:text-[color:var(--ink)] hover:translate-x-0.5"
+                      className="inline-flex min-h-[44px] sm:min-h-[34px] items-center text-[14.5px] sm:text-[15px] text-[color:var(--muted)] transition-all duration-200 hover:text-[color:var(--ink)] hover:translate-x-0.5"
                     >
                       {t(link.labelKey as MessageKey)}
                     </Link>
@@ -96,27 +96,29 @@ const Footer = () => {
           ))}
 
           {/* Contact */}
-          <FooterColumn title={t(FOOTER_CONTACT_INFO.titleKey as MessageKey)}>
-            <ul className="flex flex-col gap-4">
-              {FOOTER_CONTACT_INFO.links.map((link) => (
-                <li key={link.labelKey} className="flex flex-col gap-1">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                    {t(link.labelKey as MessageKey)}
-                  </span>
-                  <span className="text-[15px] text-[color:var(--ink)]">{link.value}</span>
-                </li>
-              ))}
-            </ul>
-          </FooterColumn>
+          <div className="col-span-2 md:col-span-1">
+            <FooterColumn title={t(FOOTER_CONTACT_INFO.titleKey as MessageKey)}>
+              <ul className="flex flex-col gap-3 sm:gap-4">
+                {FOOTER_CONTACT_INFO.links.map((link) => (
+                  <li key={link.labelKey} className="flex flex-col gap-0.5 sm:gap-1">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+                      {t(link.labelKey as MessageKey)}
+                    </span>
+                    <span className="text-[14.5px] sm:text-[15px] text-[color:var(--ink)]">{link.value}</span>
+                  </li>
+                ))}
+              </ul>
+            </FooterColumn>
+          </div>
         </div>
 
-        <div className="border-t border-[color:var(--border)] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="border-t border-[color:var(--border)] pt-5 sm:pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
           <p className="text-sm text-[color:var(--muted)]">{t('footer.copyright')}</p>
           <div className="flex items-center gap-5">
-            <Link href="/privacy-policy" className="text-sm text-[color:var(--muted)] transition-colors hover:text-[color:var(--ink)]">
+            <Link href="/privacy-policy" className="inline-flex min-h-[44px] sm:min-h-0 items-center text-sm text-[color:var(--muted)] transition-colors hover:text-[color:var(--ink)]">
               Privacy Policy
             </Link>
-            <Link href="/delete-account" className="text-sm text-[color:var(--muted)] transition-colors hover:text-[color:var(--ink)]">
+            <Link href="/delete-account" className="inline-flex min-h-[44px] sm:min-h-0 items-center text-sm text-[color:var(--muted)] transition-colors hover:text-[color:var(--ink)]">
               Data Deletion
             </Link>
           </div>

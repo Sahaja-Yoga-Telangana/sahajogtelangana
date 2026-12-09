@@ -10,7 +10,7 @@ const VirtualTour = () => {
   const t = useTranslations();
 
   return (
-    <section id="VirtualTour" className="py-[clamp(72px,9vh,104px)] bg-[color:var(--surface-2)]">
+    <section id="VirtualTour" className="py-10 sm:py-14 lg:py-[clamp(72px,9vh,104px)] bg-[color:var(--surface-2)]">
       <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
         <SectionTitle
           title={t('virtual.title')}
@@ -18,8 +18,8 @@ const VirtualTour = () => {
         />
 
         <Reveal delay={120}>
-          <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-3 shadow-panel md:p-5">
-            <div className="relative w-full overflow-hidden rounded-[var(--radius-lg)] bg-[color:var(--surface-3)] pb-[56.25%]">
+          <div className="overflow-hidden rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-2.5 shadow-panel md:p-5">
+            <div className="relative w-full overflow-hidden rounded-[var(--radius-md)] sm:rounded-[var(--radius-lg)] bg-[color:var(--surface-3)] pb-[56.25%]">
               <iframe
                 src="https://www.youtube.com/embed/wIfjGQDAcdI?si=VpyUB-iWskYTRaJq"
                 title="Virtual Tour of Sahaja Yoga Center"
@@ -30,7 +30,7 @@ const VirtualTour = () => {
               ></iframe>
             </div>
 
-            <div className="flex justify-center py-6">
+            <div className="flex justify-center py-4 sm:py-6">
               <Link href="/meditate" className="btn btn-primary btn-icon-shift">
                 {t('virtual.learn_more')}
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">

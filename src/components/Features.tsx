@@ -40,41 +40,43 @@ const Features = () => {
   ];
 
   return (
-    <section className="relative w-full overflow-hidden bg-[color:var(--surface)] py-[clamp(72px,9vh,104px)]">
+    <section className="relative w-full overflow-hidden bg-[color:var(--surface)] py-10 sm:py-14 lg:py-[clamp(72px,9vh,104px)]">
       <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
         {/* Decorative elements */}
         <div className="pointer-events-none absolute left-10 top-12 hidden h-40 w-40 rounded-full bg-[color:color-mix(in_srgb,var(--accent-200)_40%,transparent)] blur-3xl lg:block"></div>
         <div className="pointer-events-none absolute bottom-12 right-10 hidden h-44 w-44 rounded-full bg-[color:color-mix(in_srgb,var(--surface-3)_60%,transparent)] blur-3xl lg:block"></div>
 
         {/* Title */}
-        <div className="relative z-10 mb-14 text-center">
+        <div className="relative z-10 mb-7 sm:mb-10 lg:mb-14 text-center">
           <p className="eyebrow">{t('features.eyebrow')}</p>
           <MaskedReveal
             as="h2"
             delay={60}
             text={t('features.title')}
-            className="mt-4 text-[clamp(28px,3.4vw,40px)] font-display leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]"
+            className="mt-3 sm:mt-4 text-[clamp(24px,3.4vw,40px)] font-display leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]"
           />
-          <div className="mt-5 flex items-center justify-center gap-2">
+          <div className="mt-3 sm:mt-5 flex items-center justify-center gap-2">
             <div className="h-[2px] w-16 bg-[color:var(--accent)]"></div>
             <div className="h-1.5 w-1.5 rotate-45 bg-[color:var(--accent)]"></div>
           </div>
         </div>
 
         {/* Feature cards */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3.5 sm:gap-5 lg:gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {localizedFeatures.map((feature, index) => (
-            <Reveal key={feature.title} delay={index * 80}>
-              <div className="group flex h-full flex-col rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-panel md:p-7">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[linear-gradient(135deg,var(--accent-200),var(--surface-2))] text-[color:var(--primary)] transition-transform duration-300 group-hover:scale-105 dark:text-[color:var(--accent)]">
-                  <span className="block h-[26px] w-[26px] [&_svg]:h-full [&_svg]:w-full">{FEATURE_ICONS[feature.icon]}</span>
+            <Reveal key={feature.title} delay={index * 60}>
+              <div className="group flex h-full flex-row items-start gap-3.5 sm:flex-col sm:gap-0 rounded-[var(--radius-md)] sm:rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-panel sm:p-6 md:p-7">
+                <div className="flex h-11 w-11 shrink-0 sm:h-14 sm:w-14 items-center justify-center rounded-xl sm:rounded-2xl border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[linear-gradient(135deg,var(--accent-200),var(--surface-2))] text-[color:var(--primary)] transition-transform duration-300 group-hover:scale-105 dark:text-[color:var(--accent)]">
+                  <span className="block h-[22px] w-[22px] sm:h-[26px] sm:w-[26px] [&_svg]:h-full [&_svg]:w-full">{FEATURE_ICONS[feature.icon]}</span>
                 </div>
-                <h3 className="mt-5 text-[19px] font-semibold leading-snug text-[color:var(--ink)]">
-                  {feature.title}
-                </h3>
-                <p className="mt-3 text-[14.5px] leading-[1.7] text-[color:var(--muted)]">
-                  {feature.description}
-                </p>
+                <div className="min-w-0 flex-1">
+                  <h3 className="sm:mt-5 text-[17px] sm:text-[19px] font-semibold leading-snug text-[color:var(--ink)]">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-1.5 sm:mt-3 text-[14px] sm:text-[14.5px] leading-[1.6] sm:leading-[1.7] text-[color:var(--muted)]">
+                    {feature.description}
+                  </p>
+                </div>
               </div>
             </Reveal>
           ))}

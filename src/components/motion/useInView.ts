@@ -11,6 +11,8 @@ type UseInViewOptions = {
 export function useInView<T extends HTMLElement = HTMLDivElement>(
   options?: UseInViewOptions
 ) {
+  const { threshold = 0, rootMargin = '250px 0px 250px 0px', once = true } =
+    options ?? {};
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
 
@@ -23,14 +25,29 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(
       return;
     }
 
-    const { threshold = 0.15, rootMargin = '0px 0px -8% 0px', once = true } =
-      options ?? {};
+    let rafId = 0;
+
+    const checkPosition = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight + 120 && rect.bottom > -120) {
+        setInView(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (checkPosition() && once) {
+      return;
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setInView(true);
-          if (once) observer.unobserve(entry.target);
+          if (once) {
+            observer.disconnect();
+            window.removeEventListener('scroll', onScroll);
+          }
         } else if (!once) {
           setInView(false);
         }
@@ -38,9 +55,25 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(
       { threshold, rootMargin }
     );
 
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        if (checkPosition() && once) {
+          observer.disconnect();
+          window.removeEventListener('scroll', onScroll);
+        }
+      });
+    };
+
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [options?.threshold, options?.rootMargin, options?.once]);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [threshold, rootMargin, once]);
 
   return { ref, inView };
 }

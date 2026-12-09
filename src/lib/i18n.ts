@@ -217,7 +217,7 @@ export const messages = {
     'testimonials.eyebrow': 'Yogi Voices',
     'testimonials.title': 'Real experiences from the collective.',
     'testimonials.body':
-      'A rotating glimpse of how Sahaja Yoga is being lived and felt. Each refresh surfaces a different set of authentic experiences from yogis in the community.',
+      'Words from people practicing Sahaja Yoga across Hyderabad and Telangana.',
     'testimonials.story': 'Story',
     'testimonials.default_name': 'Sahaja Yogi',
     'testimonials.login_required': 'Login Required',
@@ -559,7 +559,7 @@ export const messages = {
     'testimonials.eyebrow': 'యోగి స్వరాలు',
     'testimonials.title': 'సమష్టి నుండి నిజమైన అనుభవాలు.',
     'testimonials.body':
-      'సహజ యోగను ఎలా అనుభవిస్తున్నారో, ఎలా జీవిస్తున్నారో చూపించే మారుతూ ఉండే అనుభవాల జాబితా. ప్రతి రిఫ్రెష్‌తో కొత్త నిజమైన యోగి అనుభవాలు కనిపిస్తాయి.',
+      'హైదరాబాద్ మరియు తెలంగాణ అంతటా సహజ యోగను సాధన చేస్తున్న వారి అనుభవాలు.',
     'testimonials.story': 'కథ',
     'testimonials.default_name': 'సహజ యోగి',
     'testimonials.login_required': 'లాగిన్ అవసరం',

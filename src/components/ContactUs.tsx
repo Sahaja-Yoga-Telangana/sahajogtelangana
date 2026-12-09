@@ -55,31 +55,31 @@ const ContactUs = () => {
   };
 
   return (
-    <section id="contact-us" className="py-[clamp(72px,9vh,104px)] bg-[color:var(--surface-2)] text-[color:var(--ink)]">
+    <section id="contact-us" className="overflow-hidden py-10 sm:py-14 lg:py-[clamp(72px,9vh,104px)] bg-[color:var(--surface-2)] text-[color:var(--ink)]">
       <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
         {/* Header */}
-        <div className="mb-12 text-center">
+        <div className="mb-7 sm:mb-12 text-center">
           <p className="eyebrow">{t('contact.eyebrow')}</p>
           <MaskedReveal
             as="h2"
             delay={60}
             text={t('contact.title')}
-            className="mt-4 text-[clamp(30px,3.8vw,44px)] font-display leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]"
+            className="mt-3 sm:mt-4 text-[clamp(24px,3.8vw,44px)] font-display leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]"
           />
-          <p className="mx-auto mt-4 max-w-xl text-[17px] text-[color:var(--muted)]">
+          <p className="mx-auto mt-2.5 sm:mt-4 max-w-xl text-[15px] sm:text-[17px] text-[color:var(--muted)]">
             {t('contact.body')}
           </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-5 sm:gap-6 lg:grid-cols-2">
           {/* Left Info Panel */}
           <Reveal variant="slide-left">
-            <div className="flex h-full flex-col rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-8 shadow-panel md:p-10">
-              <h3 className="text-2xl font-display leading-tight text-[color:var(--ink)]">
+            <div className="flex h-full flex-col rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-5 sm:p-8 shadow-panel md:p-10">
+              <h3 className="text-xl sm:text-2xl font-display leading-tight text-[color:var(--ink)]">
                 {t('contact.free_title')}
               </h3>
-              <p className="mt-3 text-[15px] text-[color:var(--muted)]">{t('contact.free_body')}</p>
-              <ul className="mt-5 space-y-2.5 text-[15px] text-[color:var(--muted)]">
+              <p className="mt-2.5 sm:mt-3 text-[14.5px] sm:text-[15px] text-[color:var(--muted)]">{t('contact.free_body')}</p>
+              <ul className="mt-3.5 sm:mt-5 space-y-2 sm:space-y-2.5 text-[14.5px] sm:text-[15px] text-[color:var(--muted)]">
                 {[t('contact.item_corporate'), t('contact.item_schools'), t('contact.item_other')].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
@@ -87,11 +87,11 @@ const ContactUs = () => {
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-[15px] text-[color:var(--muted)]">
+              <p className="mt-3.5 sm:mt-5 text-[14.5px] sm:text-[15px] text-[color:var(--muted)]">
                 {t('contact.free_footer')}
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-5 sm:mt-8 flex flex-col gap-2.5 sm:gap-3 sm:flex-row">
                 <Link href="/corporate-register" className="btn btn-primary btn-sm">
                   {t('contact.corporate_registration')}
                 </Link>
@@ -104,7 +104,7 @@ const ContactUs = () => {
 
           {/* Right Form Panel */}
           <Reveal variant="slide-right" delay={100}>
-            <div className="h-full rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-8 shadow-panel md:p-10">
+            <div className="h-full rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-5 sm:p-8 shadow-panel md:p-10">
               {success ? (
                 <div className="flex h-full flex-col items-center justify-center py-10 text-center">
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[color:var(--accent-200)]">
