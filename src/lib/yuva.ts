@@ -173,8 +173,16 @@ export function hasYuvaAccess(
 ): boolean {
   if (!user) return false;
   if (String(user.role || "").trim().toLowerCase() === "admin") return true;
-  if (isYuvaAge(user.dateOfBirth)) return true;
   return Boolean(user.isYuvaShakti);
+}
+
+export function isEligibleForYuvaApplication(
+  user?: { role?: string | null; isYuvaShakti?: boolean | null; dateOfBirth?: string | Date | null } | null,
+  now = new Date()
+): boolean {
+  if (!user) return false;
+  if (hasYuvaAccess(user)) return false;
+  return isYuvaAge(user.dateOfBirth, now);
 }
 
 export function normalizeWhatsappNumber(value?: string | null): string {

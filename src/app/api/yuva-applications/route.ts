@@ -62,6 +62,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (!actor.dateOfBirth) {
+    return NextResponse.json(
+      { message: "Please add your Date of Birth in Profile to check Yuva Shakti eligibility (ages 12–28)." },
+      { status: 403 }
+    );
+  }
+
+  if (!actor.isYuvaByAge) {
+    return NextResponse.json(
+      { message: "Only yogis and seekers aged 12–28 are eligible to apply for Yuva Shakti." },
+      { status: 403 }
+    );
+  }
+
   const rateLimit = await enforceJourneyRateLimit({
     request,
     routeKey: "yuva:application",

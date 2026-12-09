@@ -239,7 +239,7 @@ export default function SignUp() {
                   </div>
                   <div>
                     <label htmlFor="dateOfBirth" className="mb-2 block text-[14px] font-medium text-[color:var(--muted)]">
-                      Date of Birth <span className="text-xs font-normal">(optional · ages 12–28 qualify as Yuva)</span>
+                      Date of Birth <span className="text-xs font-normal">(optional)</span>
                     </label>
                     <input
                       className="admin-input"

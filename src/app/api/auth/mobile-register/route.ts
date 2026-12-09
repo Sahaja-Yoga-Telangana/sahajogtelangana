@@ -46,10 +46,10 @@ export async function POST(request: NextRequest) {
     };
     if (parsedDob) {
       createPayload.dateOfBirth = parsedDob;
-      createPayload.isYuvaShakti = isYuvaAge(parsedDob);
     } else {
       delete createPayload.dateOfBirth;
     }
+    createPayload.isYuvaShakti = false;
 
     const newUser = await User.create(createPayload);
 
@@ -70,7 +70,8 @@ export async function POST(request: NextRequest) {
         role: newUser.role || "User",
         dateOfBirth: formatDateOfBirthIso(newUser.dateOfBirth),
         age: computeAgeFromDob(newUser.dateOfBirth),
-        isYuvaShakti: hasYuvaAccess({ role: newUser.role, isYuvaShakti: newUser.isYuvaShakti, dateOfBirth: newUser.dateOfBirth }),
+        isYuvaByAge: isYuvaAge(newUser.dateOfBirth),
+        isYuvaShakti: hasYuvaAccess({ role: newUser.role, isYuvaShakti: newUser.isYuvaShakti }),
       },
     });
   } catch (error) {

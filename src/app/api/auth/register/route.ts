@@ -7,7 +7,7 @@ import ErrorReporter from "@/validator/ErrorReporter";
 import bcrypt from "bcryptjs";
 export const dynamic = "force-dynamic";
 import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
-import { isYuvaAge, parseDateOfBirth } from "@/lib/yuva";
+import { parseDateOfBirth } from "@/lib/yuva";
 
 interface UserPayload {
   name: string;
@@ -59,10 +59,10 @@ export async function POST(request: NextRequest) {
         };
         if (parsedDob) {
           createPayload.dateOfBirth = parsedDob;
-          createPayload.isYuvaShakti = isYuvaAge(parsedDob);
         } else {
           delete createPayload.dateOfBirth;
         }
+        createPayload.isYuvaShakti = false;
         await User.create(createPayload);
         return NextResponse.json(
           { status: 200, msg: "User Created successfully!" },

@@ -58,17 +58,15 @@ export async function getYuvaActor(request: NextRequest): Promise<YuvaActor | nu
 }
 
 /**
- * Determine whether a user's stored `isYuvaShakti` flag should be active for a given DOB.
- * Ages 12-28 qualify automatically; outside 12-28 remains active only if granted via
- * an approved Yuva application or a redeemed peer vouch invite.
+ * Determine whether a user's stored `isYuvaShakti` flag should remain active based on explicit
+ * approval (an approved Yuva application or a redeemed peer vouch invite).
+ * Age 12-28 establishes eligibility to apply, rather than auto-granting Yuva Shakti access.
  */
 export async function resolveYuvaStatusForDob(
   userId: string,
   normalizedEmail: string,
-  parsedDob: Date | null
+  _parsedDob: Date | null
 ): Promise<boolean> {
-  if (parsedDob && isYuvaAge(parsedDob)) return true;
-
   const [approvedApp, usedInvite] = await Promise.all([
     YuvaApplication.findOne({ userId, status: "Approved" }, { _id: 1 }).lean(),
     YuvaInvite.findOne({ usedByEmail: normalizedEmail, status: "used" }, { _id: 1 }).lean(),

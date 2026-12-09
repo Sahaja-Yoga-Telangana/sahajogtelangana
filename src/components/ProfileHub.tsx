@@ -327,7 +327,7 @@ export default function ProfileHub() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[color:var(--muted)]">
-                    Date of Birth <span className="font-normal">(ages 12–28 qualify as Yuva Shakti)</span>
+                    Date of Birth
                   </label>
                   <input
                     type="date"
@@ -391,8 +391,8 @@ export default function ProfileHub() {
                     <p className="text-xs text-[color:var(--muted)]">Date of Birth</p>
                     <p className="truncate text-sm font-medium text-[color:var(--ink)]">
                       {displayDob
-                        ? `${displayDob}${displayAge !== null ? ` (${displayAge} yrs${dashData?.profile?.isYuvaByAge ? ' · Yuva 12–28' : ''})` : ''}`
-                        : 'Not set · Add for Yuva (12–28)'}
+                        ? `${displayDob}${displayAge !== null ? ` (${displayAge} yrs)` : ''}`
+                        : 'Not set'}
                     </p>
                   </div>
                 </div>

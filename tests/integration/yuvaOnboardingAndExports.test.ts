@@ -53,11 +53,13 @@ beforeEach(async () => {
 
 describe('Yuva gating, open-ended applications, peer vouches, event seekers & Excel export', () => {
   it('blocks non-Yuva users/volunteers (403) and grants independent isYuvaShakti via full application or peer vouch', async () => {
+    const nowYear = new Date().getUTCFullYear();
     const dummyVolunteer = await User.create({
       name: 'Vikram Volunteer',
       email: 'vikram@example.com',
       role: 'Volunteer',
       city: 'Hyderabad',
+      dateOfBirth: new Date(`${nowYear - 22}-05-10T00:00:00Z`),
       isYuvaShakti: false,
     });
     const peerUser = await User.create({
@@ -65,6 +67,22 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
       email: 'neha@example.com',
       role: 'User',
       city: 'Pune',
+      dateOfBirth: new Date(`${nowYear - 21}-08-15T00:00:00Z`),
+      isYuvaShakti: false,
+    });
+    const olderUser = await User.create({
+      name: 'Ramesh Elder',
+      email: 'ramesh@example.com',
+      role: 'User',
+      city: 'Hyderabad',
+      dateOfBirth: new Date(`${nowYear - 35}-03-20T00:00:00Z`),
+      isYuvaShakti: false,
+    });
+    const adminUser = await User.create({
+      name: 'Admin Coordinator',
+      email: 'admin@example.com',
+      role: 'Admin',
+      city: 'Hyderabad',
       isYuvaShakti: false,
     });
 
@@ -75,6 +93,25 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
     const { POST: createInvite } = await import('@/app/api/yuva-invites/route');
     const { POST: redeemInvite } = await import('@/app/api/yuva-invites/[token]/route');
 
+    // Admins always have Yuva/Mentorship access regardless of age or isYuvaShakti flag
+    mockSession = { id: String(adminUser._id), email: 'admin@example.com', role: 'Admin' };
+    expect((await getProfile(new NextRequest('http://localhost:3000/api/yuva-profile'))).status).toBe(200);
+
+    // Outside 12-28 users are blocked from submitting the Yuva Shakti form
+    mockSession = { id: String(olderUser._id), email: 'ramesh@example.com', role: 'User' };
+    const ineligibleRes = await submitApp(
+      new NextRequest('http://localhost:3000/api/yuva-applications', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Ramesh Elder',
+          city: 'Hyderabad',
+          answers: {},
+        }),
+      })
+    );
+    expect(ineligibleRes.status).toBe(403);
+
+    // Age 12-28 user without approval/vouch still cannot access Yuva profile or directory yet
     mockSession = { id: String(dummyVolunteer._id), email: 'vikram@example.com', role: 'Volunteer' };
     expect((await getProfile(new NextRequest('http://localhost:3000/api/yuva-profile'))).status).toBe(403);
     expect((await getDir(new NextRequest('http://localhost:3000/api/yuva-shakti?searchOnly=1&q=Tabla'))).status).toBe(403);
@@ -92,7 +129,7 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
     );
     expect(partialRes.status).toBe(400);
 
-    // Full thoughtful answers accepted
+    // Full thoughtful answers accepted -> stays Pending until Admin approves (or Peer Vouch used)
     const fullAnswers: Record<string, string> = {};
     for (const q of YUVA_APPLICATION_QUESTIONS) {
       fullAnswers[q.id] = 'Participating in weekly programs, supporting arrangements and learning Sahaja Yoga daily.';
@@ -110,7 +147,10 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
       })
     );
     expect(submitRes.status).toBe(201);
-    const appId = (await submitRes.json()).application.id;
+    const submitBody = await submitRes.json();
+    expect(submitBody.application.status).toBe('Pending');
+    const appId = submitBody.application.id;
+    expect((await getProfile(new NextRequest('http://localhost:3000/api/yuva-profile'))).status).toBe(403);
 
     // Admin approves application -> grants isYuvaShakti independently
     mockAdminSession = { user: { id: 'admin1', email: 'admin@example.com', role: 'Admin' } };

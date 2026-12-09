@@ -5,7 +5,6 @@ import { User } from "@/models/User";
 import { EventRegistration } from "@/models/EventRegistration";
 import { Event } from "@/models/Event";
 import { computeAgeFromDob, formatDateOfBirthIso, hasYuvaAccess, isYuvaAge, parseDateOfBirth } from "@/lib/yuva";
-import { resolveYuvaStatusForDob } from "@/lib/yuvaAccess";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
@@ -78,10 +77,6 @@ export async function PATCH(request: NextRequest) {
     const rawDob = String(body.dateOfBirth || "").trim();
     if (!rawDob) {
       updateUnset.dateOfBirth = "";
-      const existing = (await User.findOne({ email: exactEmailMatch(normalizedEmail) }, { _id: 1 }).lean()) as any;
-      if (existing) {
-        updateSet.isYuvaShakti = await resolveYuvaStatusForDob(String(existing._id), normalizedEmail, null);
-      }
     } else {
       const parsedDob = parseDateOfBirth(rawDob);
       if (!parsedDob) {
@@ -91,10 +86,6 @@ export async function PATCH(request: NextRequest) {
         );
       }
       updateSet.dateOfBirth = parsedDob;
-      const existing = (await User.findOne({ email: exactEmailMatch(normalizedEmail) }, { _id: 1 }).lean()) as any;
-      updateSet.isYuvaShakti = existing
-        ? await resolveYuvaStatusForDob(String(existing._id), normalizedEmail, parsedDob)
-        : isYuvaAge(parsedDob);
     }
   }
 

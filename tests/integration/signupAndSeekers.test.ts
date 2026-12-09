@@ -75,7 +75,7 @@ describe('profile update (/api/me)', () => {
     expect(body.data).toMatchObject({ city: 'Warangal', language: 'Telugu' });
   });
 
-  it('derives Yuva (12-28) eligibility automatically from dateOfBirth in /api/me and /api/auth/mobile-register', async () => {
+  it('derives Yuva (12-28) form eligibility from dateOfBirth while requiring Admin approval or Peer Vouch for isYuvaShakti access', async () => {
     const now = new Date();
     const y20 = `${now.getUTCFullYear() - 20}-01-15`;
     const y35 = `${now.getUTCFullYear() - 35}-01-15`;
@@ -103,12 +103,13 @@ describe('profile update (/api/me)', () => {
     );
     expect(regRes.status).toBe(200);
     const regBody = await regRes.json();
-    expect(regBody.user.isYuvaShakti).toBe(true);
+    expect(regBody.user.isYuvaByAge).toBe(true);
+    expect(regBody.user.isYuvaShakti).toBe(false);
     expect(regBody.user.dateOfBirth).toBe(y20);
 
     const { PATCH, GET } = await import('@/app/api/me/route');
     mockSession = { id: regBody.user.id, email: 'yuva20@test.dev', role: 'User' };
-    // Switching DOB to age 35 removes age-based Yuva status when no vouch/approval exists
+    // Switching DOB to age 35 marks user outside 12-28 eligibility
     const patchOlder = await PATCH(json('http://localhost/api/me', 'PATCH', {
       name: 'Yuva Register',
       city: 'Hyderabad',
@@ -127,19 +128,21 @@ describe('profile update (/api/me)', () => {
     }));
     expect(badDob.status).toBe(400);
 
-    // Switching DOB back into 12-28 restores Yuva status automatically
+    // Switching DOB back into 12-28 restores form eligibility (still requires approval/vouch for Mentorship access)
     const patchBack = await PATCH(json('http://localhost/api/me', 'PATCH', {
       name: 'Yuva Register',
       city: 'Hyderabad',
       dateOfBirth: y12,
     }));
-    expect((await patchBack.json()).data.isYuvaShakti).toBe(true);
+    const backBody = await patchBack.json();
+    expect(backBody.data.isYuvaByAge).toBe(true);
+    expect(backBody.data.isYuvaShakti).toBe(false);
 
     const getRes = await GET(new NextRequest('http://localhost/api/me'));
     const getBody = await getRes.json();
     expect(getBody.data.dateOfBirth).toBe(y12);
-    expect(getBody.data.isYuvaShakti).toBe(true);
     expect(getBody.data.isYuvaByAge).toBe(true);
+    expect(getBody.data.isYuvaShakti).toBe(false);
   });
 });
 
