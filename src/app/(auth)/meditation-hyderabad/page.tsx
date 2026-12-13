@@ -58,6 +58,9 @@ const content = {
     exploreLinks: [
       ['Browse Hyderabad centers by day & time', '/centers'],
       ['Try the 10-minute meditation & Self-Realization guide', '/meditate'],
+      ['Kundalini meditation & safe awakening guide', '/kundalini-meditation'],
+      ['Chakra meditation & 7-chakra balance', '/chakra-meditation'],
+      ['Why Sahaja Yoga is always 100% free', '/free-meditation'],
       ['See upcoming collective programs & events', '/events'],
       ['Request a session or ask a question', '/contact-us'],
     ],
@@ -121,6 +124,9 @@ const content = {
     exploreLinks: [
       ['రోజు & సమయం వారీగా హైదరాబాద్ కేంద్రాలను చూడండి', '/centers'],
       ['10 నిమిషాల ధ్యానం & సాక్షాత్కార మార్గదర్శిని చూడండి', '/meditate'],
+      ['కుండలిని ధ్యానం & సురక్షిత జాగృతి మార్గదర్శి', '/kundalini-meditation'],
+      ['చక్ర ధ్యానం & 7 చక్రాల సమతుల్యత', '/chakra-meditation'],
+      ['సహజ యోగ ఎందుకు ఎల్లప్పుడూ ఉచితం', '/free-meditation'],
       ['రాబోయే సామూహిక కార్యక్రమాలను చూడండి', '/events'],
       ['సెషన్ కోసం అభ్యర్థించండి లేదా సంప్రదించండి', '/contact-us'],
     ],
@@ -137,10 +143,20 @@ const content = {
 const PILLAR_ICONS = [FiHeart, FiMapPin, FiCompass];
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Meditation in Hyderabad — Free Sahaja Yoga Classes',
+  title: 'Meditation Classes in Hyderabad — 30+ Free Centers',
   description:
-    'Join free Sahaja Yoga meditation classes in Hyderabad, Telangana. Find nearby centers by day and time, try beginner guided meditation, and read answers to common questions.',
+    'Join 100% free meditation classes in Hyderabad & Telangana. Filter 30+ weekly centers by area, day & time, or try guided Kundalini & chakra meditation.',
   path: '/meditation-hyderabad',
+  keywords: [
+    'meditation classes in Hyderabad',
+    'free meditation classes in Hyderabad',
+    'meditation in Hyderabad',
+    'free meditation Hyderabad',
+    'kundalini meditation Hyderabad',
+    'chakra meditation Hyderabad',
+    'Sahaja Yoga Hyderabad',
+    'meditation centers in Hyderabad',
+  ],
 });
 
 export default function MeditationHyderabadPage() {
@@ -156,11 +172,19 @@ export default function MeditationHyderabadPage() {
             '@type': 'WebPage',
             name: copy.seoName,
             url: absoluteUrl('/meditation-hyderabad'),
+            isAccessibleForFree: true,
             about: { '@type': 'Thing', name: 'Sahaja Yoga Meditation' },
             mainEntity: {
               '@type': 'Service',
-              serviceType: 'Meditation classes',
+              serviceType: 'Free Meditation Classes',
               name: copy.seoName,
+              isAccessibleForFree: true,
+              offers: {
+                '@type': 'Offer',
+                price: '0',
+                priceCurrency: 'INR',
+                availability: 'https://schema.org/InStock',
+              },
               areaServed: ['Hyderabad', 'Telangana'],
               provider: { '@type': 'Organization', name: 'Sahaja Yoga Telangana', url: absoluteUrl('/') },
             },
@@ -187,6 +211,7 @@ export default function MeditationHyderabadPage() {
             '@type': 'LocalBusiness',
             name: 'Sahaja Yoga Telangana',
             url: absoluteUrl('/'),
+            priceRange: 'Free',
             areaServed: ['Hyderabad', 'Telangana'],
             address: {
               '@type': 'PostalAddress',

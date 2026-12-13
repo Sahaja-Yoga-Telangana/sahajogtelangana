@@ -19,6 +19,13 @@ const panelCopy = {
     ],
     areasLabel: 'Explore hubs:',
     hubs: ['Hyderabad', 'Gachibowli', 'Secunderabad', 'Kukatpally', 'Miyapur', 'LB Nagar'],
+    guidesLabel: 'Meditation guides:',
+    guides: [
+      ['Free Meditation', '/free-meditation'],
+      ['Kundalini Meditation', '/kundalini-meditation'],
+      ['Chakra Meditation', '/chakra-meditation'],
+      ['10-Min Guided Practice', '/meditate'],
+    ],
   },
   te: {
     cardEyebrow: 'ఉచిత స్థానిక సెషన్లు',
@@ -30,6 +37,13 @@ const panelCopy = {
     ],
     areasLabel: 'ప్రధాన ప్రాంతాలు:',
     hubs: ['Hyderabad', 'Gachibowli', 'Secunderabad', 'Kukatpally', 'Miyapur', 'LB Nagar'],
+    guidesLabel: 'ధ్యాన మార్గదర్శులు:',
+    guides: [
+      ['ఉచిత ధ్యానం', '/free-meditation'],
+      ['కుండలిని ధ్యానం', '/kundalini-meditation'],
+      ['చక్ర ధ్యానం', '/chakra-meditation'],
+      ['10-నిమిషాల ధ్యానం', '/meditate'],
+    ],
   },
 } as const;
 
@@ -76,6 +90,18 @@ export default function LocalSeoSection() {
                 <FiMapPin className="h-4 w-4" aria-hidden="true" />
                 <span>{t('local_seo.cta_secondary')}</span>
               </Link>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[color:var(--muted)]">
+              <span className="uppercase tracking-[0.14em]">{panel.guidesLabel}</span>
+              {panel.guides.map(([label, href]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="text-[13px] font-semibold text-[color:var(--primary)] hover:underline"
+                >
+                  {label}
+                </Link>
+              ))}
             </div>
           </div>
 

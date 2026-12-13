@@ -5,7 +5,7 @@ import EventBanner from '@/components/EventBanner';
 import type { Metadata } from 'next';
 import { pageMetadata, absoluteUrl } from '@/lib/seo';
 import SeoJsonLd from '@/components/SeoJsonLd';
-import { FOOTER_CONTACT_INFO } from "../../constants";
+import { FOOTER_CONTACT_INFO, SOCIALS } from "../../constants";
 import { connect } from "@/database/mongo.config";
 import { Testimonial } from "@/models/Testimonial";
 import { Event } from "@/models/Event";
@@ -16,14 +16,19 @@ import { AppEvent } from "@/lib/events";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Sahaja Yoga Meditation in Hyderabad, Telangana — Free Meditation Classes',
-  description: 'Learn Sahaja Yoga meditation in Hyderabad, Telangana. Join free meditation classes, explore upcoming events, and connect with local centers for guided meditation.',
+  title: 'Free Meditation Classes in Hyderabad — Sahaja Yoga Telangana',
+  description:
+    'Free Sahaja Yoga meditation, Kundalini awakening & chakra balancing in Hyderabad and Telangana. Try a 10-min guided session or visit 30+ free centers.',
   path: '/',
   keywords: [
-    'meditation in Hyderabad',
+    'meditation',
+    'free meditation',
+    'meditation classes in Hyderabad',
     'free meditation classes in Hyderabad',
+    'meditation in Hyderabad',
+    'kundalini meditation',
+    'chakra meditation',
     'Sahaja Yoga Hyderabad',
-    'yoga classes Hyderabad',
     'Sahaja Yoga Telangana',
     'guided meditation Hyderabad',
     'self realization meditation',
@@ -121,7 +126,19 @@ export default async function Home() {
             name: 'Sahaja Yoga Telangana',
             url: absoluteUrl('/'),
             logo: absoluteUrl('/assets/images/logo.svg'),
-            areaServed: ['Hyderabad', 'Telangana'],
+            description:
+              'Non-profit meditation collective offering 100% free Sahaja Yoga meditation classes, Kundalini awakening, and 7-chakra balancing across Hyderabad and Telangana.',
+            sameAs: SOCIALS.links.map((s) => s.url),
+            knowsAbout: [
+              'Meditation',
+              'Free Meditation',
+              'Meditation Classes in Hyderabad',
+              'Kundalini Meditation',
+              'Chakra Meditation',
+              'Self-Realization',
+              'Sahaja Yoga',
+            ],
+            areaServed: ['Hyderabad', 'Telangana', 'India'],
             contactPoint: [
               {
                 '@type': 'ContactPoint',
@@ -140,15 +157,22 @@ export default async function Home() {
             url: absoluteUrl('/'),
             potentialAction: {
               '@type': 'SearchAction',
-              target: `${absoluteUrl('')}/search?q={query}`,
-              'query-input': 'required name=query'
-            }
+              target: `${absoluteUrl('/centers')}?q={search_term_string}`,
+              'query-input': 'required name=search_term_string',
+            },
           },
           {
             '@context': 'https://schema.org',
             '@type': 'Service',
-            serviceType: 'Meditation classes',
-            name: 'Free Sahaja Yoga Meditation Classes in Hyderabad',
+            serviceType: 'Free Meditation Classes',
+            name: 'Free Sahaja Yoga Meditation Classes in Hyderabad & Telangana',
+            isAccessibleForFree: true,
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'INR',
+              availability: 'https://schema.org/InStock',
+            },
             provider: {
               '@type': 'Organization',
               name: 'Sahaja Yoga Telangana',
@@ -165,7 +189,7 @@ export default async function Home() {
                 name: 'Are Sahaja Yoga meditation classes in Hyderabad free?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'Yes. Sahaja Yoga meditation classes are offered free of cost in Hyderabad and across Telangana.',
+                  text: 'Yes. Sahaja Yoga meditation classes are offered 100% free of cost in Hyderabad and across Telangana, with zero fees or donations required.',
                 },
               },
               {
@@ -173,7 +197,23 @@ export default async function Home() {
                 name: 'Where can I attend meditation classes in Hyderabad?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'You can join sessions at Sahaja Yoga centers across Hyderabad. Visit the Centers page to find a location near you.',
+                  text: 'You can join weekly free sessions at 30+ Sahaja Yoga centers across Hyderabad including Gachibowli, Secunderabad, Kukatpally, Miyapur, Nizampet, Kondapur, and LB Nagar.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'What is Kundalini meditation and is it safe for beginners?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'In Sahaja Yoga, Kundalini awakening (Self-Realization) is completely spontaneous, gentle, and safe—without forceful breathwork or strenuous postures.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'How does Sahaja Yoga balance the 7 chakras?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'When the Kundalini rises naturally through the central channel (Sushumna Nadi), it clears and balances all seven chakras from Mooladhara to Sahasrara in just 10 minutes of daily meditation.',
                 },
               },
               {
@@ -181,15 +221,7 @@ export default async function Home() {
                 name: 'Do I need prior experience to join?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'No prior experience is required. Sessions are beginner-friendly and guided by experienced volunteers.',
-                },
-              },
-              {
-                '@type': 'Question',
-                name: 'How long is a typical meditation session?',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'Most sessions last around 45 to 60 minutes, including guided meditation and a short introduction.',
+                  text: 'No prior experience is required. Chair and floor seating are available, and sessions last 45 to 60 minutes.',
                 },
               },
             ],

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getRequestLocale } from '@/lib/serverLocale';
 import SeoJsonLd from '@/components/SeoJsonLd';
+import { absoluteUrl } from '@/lib/seo';
 import Reveal from '@/components/motion/Reveal';
 import MaskedReveal from '@/components/motion/MaskedReveal';
 
@@ -130,9 +131,23 @@ export default function AboutSahajaYogaPage() {
         json={[
           {
             '@context': 'https://schema.org',
-            '@type': 'WebPage',
-            name: copy.title,
+            '@type': 'Article',
+            headline: copy.title,
             description: copy.intro,
+            mainEntityOfPage: absoluteUrl('/sahaja-yoga'),
+            url: absoluteUrl('/sahaja-yoga'),
+            isAccessibleForFree: true,
+            about: ['Sahaja Yoga', 'Kundalini meditation', 'Chakra meditation', 'Self-Realization', 'Free meditation'],
+            author: { '@type': 'Organization', name: 'Sahaja Yoga Telangana', url: absoluteUrl('/') },
+            publisher: { '@type': 'Organization', name: 'Sahaja Yoga Telangana', url: absoluteUrl('/') },
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
+              { '@type': 'ListItem', position: 2, name: 'What Is Sahaja Yoga', item: absoluteUrl('/sahaja-yoga') },
+            ],
           },
         ]}
       />

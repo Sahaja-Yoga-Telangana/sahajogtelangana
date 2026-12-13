@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'What Is Sahaja Yoga Meditation? — Free Classes in Hyderabad',
-  description: 'Learn what Sahaja Yoga meditation is, how self-realization works, and why classes are always free in Hyderabad and Telangana.',
+  title: 'What Is Sahaja Yoga Meditation? — Kundalini & Chakras',
+  description:
+    'Learn how Sahaja Yoga meditation awakens Kundalini effortlessly, balances 7 chakras, reduces stress (MRI/EEG verified), and stays 100% free.',
   path: '/sahaja-yoga',
   keywords: [
     'what is Sahaja Yoga',
     'Sahaja Yoga meditation',
+    'kundalini meditation',
+    'chakra meditation',
+    'free meditation',
     'free meditation classes in Hyderabad',
     'self realization meditation',
   ],

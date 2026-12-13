@@ -24,25 +24,49 @@ export const shouldAllowIndexing =
 export const site = {
   name: 'Sahaja Yoga Telangana',
   shortName: 'Sahaja Yoga',
-  description: 'Official website of Sahaja Yoga Telangana: learn meditation, explore upcoming events, and connect with centers across Telangana.',
+  description:
+    'Official website of Sahaja Yoga Telangana: free meditation classes in Hyderabad and across Telangana, guided Kundalini awakening, 7-chakra balancing meditation, and local weekly centers.',
   url: Env.APP_URL || 'https://www.sahajayogatelangana.org',
   locale: 'en_IN',
   twitter: '@sahajayoga',
   ogImage: '/assets/images/sahaja.jpg',
   logo: '/assets/images/logo.svg',
   keywords: [
+    'meditation',
+    'free meditation',
+    'meditation classes in Hyderabad',
+    'free meditation classes in Hyderabad',
+    'meditation in Hyderabad',
+    'kundalini meditation',
+    'kundalini awakening meditation',
+    'chakra meditation',
+    '7 chakras meditation',
+    'chakra balancing meditation',
     'Sahaja Yoga',
     'Sahaja Yoga Telangana',
     'Sahaja Yoga Hyderabad',
-    'meditation in Hyderabad',
-    'free meditation classes in Hyderabad',
-    'yoga classes Hyderabad',
-    'meditation classes Telangana',
     'self realization meditation',
     'guided meditation Hyderabad',
-    'free meditation sessions',
+    'meditation centers in Hyderabad',
   ],
 };
+
+export const INDEXING_ROBOTS: Metadata['robots'] = shouldAllowIndexing
+  ? {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-snippet': -1,
+        'max-image-preview': 'large',
+        'max-video-preview': -1,
+      },
+    }
+  : {
+      index: false,
+      follow: false,
+    };
 
 export function absoluteUrl(path: string = ''): string {
   const base = site.url?.replace(/\/$/, '') || '';
@@ -81,15 +105,7 @@ export function defaultMetadata(overrides?: Metadata): Metadata {
       description: site.description,
       images: [site.ogImage],
     },
-    robots: shouldAllowIndexing
-      ? {
-          index: true,
-          follow: true,
-        }
-      : {
-          index: false,
-          follow: false,
-        },
+    robots: INDEXING_ROBOTS,
     icons: {
       icon: '/favicon.ico',
     },
@@ -139,6 +155,6 @@ export function pageMetadata({
     robots:
       noindex || !shouldAllowIndexing
         ? { index: false, follow: false }
-        : { index: true, follow: true },
+        : INDEXING_ROBOTS,
   };
 }

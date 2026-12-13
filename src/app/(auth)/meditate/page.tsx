@@ -390,11 +390,21 @@ const content = {
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Simple Daily Sahaja Yoga Meditation',
+  title: 'Guided Kundalini & Chakra Meditation (Free 10-Min Practice)',
   description:
-    'Experience Self-Realization at home with a calm 10-minute Sahaja Yoga routine, clean channel-balancing steps, subtle system guide, and free local centers.',
+    'Try free Sahaja Yoga meditation at home: 7-step Kundalini awakening (Self-Realization), 7-chakra & channel balancing guide, and free local Hyderabad centers.',
   path: '/meditate',
   image: '/meditate-hero.png',
+  keywords: [
+    'meditation',
+    'free meditation',
+    'guided meditation',
+    'kundalini meditation',
+    'chakra meditation',
+    'self realization meditation',
+    '10 minute meditation at home',
+    'Sahaja Yoga meditation',
+  ],
 });
 
 function SectionHeader({
@@ -437,6 +447,29 @@ export default function MeditatePage() {
             name: copy.heroTitle,
             url: absoluteUrl('/meditate'),
             description: copy.heroBody,
+            isAccessibleForFree: true,
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'HowTo',
+            name: copy.realizationTitle,
+            description: copy.realizationIntro,
+            totalTime: 'PT10M',
+            isAccessibleForFree: true,
+            step: copy.realizationSteps.map((step, index) => ({
+              '@type': 'HowToStep',
+              position: index + 1,
+              name: step.place,
+              text: `${step.affirmation} ${step.hint}`,
+            })),
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
+              { '@type': 'ListItem', position: 2, name: 'Guided Meditation', item: absoluteUrl('/meditate') },
+            ],
           },
         ]}
       />
@@ -626,6 +659,14 @@ export default function MeditatePage() {
             </div>
 
             <p className="mt-6 text-sm italic leading-relaxed text-[color:var(--muted)]">{copy.subtleFootnote}</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link href="/chakra-meditation" className="btn btn-secondary btn-sm">
+                {locale === 'te' ? '7 చక్రాల మార్గదర్శి' : '7 Chakras & Subtle System Guide'}
+              </Link>
+              <Link href="/kundalini-meditation" className="btn btn-secondary btn-sm">
+                {locale === 'te' ? 'కుండలిని ధ్యాన మార్గదర్శి' : 'Kundalini Meditation Guide'}
+              </Link>
+            </div>
           </div>
 
           <div className="mx-auto w-full max-w-[540px]">

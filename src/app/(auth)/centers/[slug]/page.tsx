@@ -112,7 +112,9 @@ export default async function CenterDetailPage({ params }: Params) {
       "@type": "LocalBusiness",
       name: `Sahaja Yoga ${center.zone}`,
       url: centerUrl,
-      description: `Free Sahaja Yoga meditation classes at ${center.zone}, ${center.city || "Hyderabad"}.`,
+      description: `Free Sahaja Yoga Kundalini and chakra meditation classes at ${center.zone}, ${center.city || "Hyderabad"}.`,
+      priceRange: "Free",
+      isAccessibleForFree: true,
       telephone: center.contactNumbers,
       address: {
         "@type": "PostalAddress",

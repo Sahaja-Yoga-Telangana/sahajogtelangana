@@ -19,6 +19,18 @@ export const NAV_LINKS = [
         key: 'meditation',
         href: '/meditate',
       },
+      {
+        key: 'kundalini',
+        href: '/kundalini-meditation',
+      },
+      {
+        key: 'chakras',
+        href: '/chakra-meditation',
+      },
+      {
+        key: 'free_meditation',
+        href: '/free-meditation',
+      },
     ],
   },
   {
@@ -95,6 +107,9 @@ export const NAV_LINKS = [
       titleKey: 'footer.quick_links',
       links: [
         { labelKey: 'footer.meditation_hyderabad', path: '/meditation-hyderabad' },
+        { labelKey: 'footer.free_meditation', path: '/free-meditation' },
+        { labelKey: 'footer.kundalini_meditation', path: '/kundalini-meditation' },
+        { labelKey: 'footer.chakra_meditation', path: '/chakra-meditation' },
         { labelKey: 'footer.shri_mataji', path: '/shri-mataji' },
         { labelKey: 'footer.sahaja_yoga', path: '/sahaja-yoga' },
         { labelKey: 'footer.school_programs', path: '/school-programs' },

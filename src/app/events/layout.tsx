@@ -1,13 +1,35 @@
 import type { Metadata } from 'next';
-import { pageMetadata } from '@/lib/seo';
+import SeoJsonLd from '@/components/SeoJsonLd';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Sahaja Yoga Events',
-  description: 'Member events and registrations for Sahaja Yoga Telangana.',
+  title: 'Free Meditation Events in Hyderabad & Telangana',
+  description:
+    'Explore upcoming free Sahaja Yoga meditation events, Self-Realization workshops, and collective programs across Hyderabad and Telangana.',
   path: '/events',
-  noindex: true,
+  keywords: [
+    'meditation events Hyderabad',
+    'free meditation workshop Hyderabad',
+    'Sahaja Yoga programs Telangana',
+    'guided meditation events near me',
+    'free meditation classes in Hyderabad',
+  ],
 });
 
 export default function EventsLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <SeoJsonLd
+        json={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Free Meditation Events in Hyderabad & Telangana',
+          url: absoluteUrl('/events'),
+          isAccessibleForFree: true,
+          about: ['Free Meditation Events', 'Sahaja Yoga', 'Hyderabad Meditation Programs'],
+        }}
+      />
+      {children}
+    </>
+  );
 }
