@@ -19,7 +19,7 @@ const SectionTitle: React.FC<SectionTitleProps> = ({
   return (
     <Reveal className={`flex flex-col ${alignment} mb-6 sm:mb-9 lg:mb-12`}>
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-      <h2 className="mt-2.5 sm:mt-3 text-[clamp(24px,3.4vw,40px)] font-display leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]">
+      <h2 className="mt-2.5 sm:mt-3 text-[clamp(22px,2.8vw,34px)] font-display leading-[1.18] tracking-[-0.02em] text-[color:var(--ink)]">
         {title}
       </h2>
       <div className={`mt-3 sm:mt-5 flex items-center gap-2 ${align === 'center' ? 'justify-center' : ''}`}>

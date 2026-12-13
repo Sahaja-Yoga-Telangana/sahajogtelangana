@@ -39,7 +39,7 @@ const Guide = () => {
               as="h2"
               delay={60}
               text={t('guide.shri_mataji')}
-              className="mt-3 sm:mt-4 text-[clamp(26px,4vw,44px)] font-display leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]"
+              className="mt-3 sm:mt-4 text-[clamp(24px,3vw,36px)] font-display leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]"
             />
             <p className="mt-4 sm:mt-6 max-w-xl text-[15.5px] sm:text-[17px] leading-[1.65] sm:leading-[1.75] text-[color:var(--muted)]">
               {t('guide.shri_mataji_body')}

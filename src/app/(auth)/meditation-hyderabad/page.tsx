@@ -203,7 +203,7 @@ export default function MeditationHyderabadPage() {
         <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-[var(--gutter)] py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-20">
           <div>
             <p className="eyebrow">{copy.eyebrow}</p>
-            <h1 className="mt-3 font-display text-[clamp(30px,4.4vw,50px)] leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]">
+            <h1 className="mt-3 font-display text-[clamp(26px,3.4vw,40px)] leading-[1.12] tracking-[-0.02em] text-[color:var(--ink)]">
               {copy.heroTitle}
             </h1>
             <p className="mt-4 max-w-xl text-[15.5px] leading-[1.75] text-[color:var(--muted)] md:text-[17px]">

@@ -211,7 +211,7 @@ export default function SchoolRegisterClient() {
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
             <div>
               <p className="eyebrow">School Programs</p>
-              <h1 className="mt-3 font-display text-[clamp(30px,4vw,46px)] leading-[1.1] tracking-[-0.02em] text-[color:var(--ink)]">
+              <h1 className="mt-3 font-display text-[clamp(26px,3.3vw,38px)] leading-[1.12] tracking-[-0.02em] text-[color:var(--ink)]">
                 {copy.heroTitle}
               </h1>
 

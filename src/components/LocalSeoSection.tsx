@@ -61,7 +61,7 @@ export default function LocalSeoSection() {
         <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
           <div>
             <p className="eyebrow">{t('local_seo.eyebrow')}</p>
-            <h2 className="mt-3 text-[clamp(24px,3.2vw,38px)] font-display leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]">
+            <h2 className="mt-3 text-[clamp(24px,2.8vw,34px)] font-display leading-[1.18] tracking-[-0.02em] text-[color:var(--ink)]">
               {t('local_seo.title')}
             </h2>
             <p className="mt-4 max-w-2xl text-[15.5px] sm:text-[17px] leading-[1.7] text-[color:var(--muted)]">

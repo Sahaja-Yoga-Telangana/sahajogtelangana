@@ -26,7 +26,7 @@ export default async function ShareYourExperiencePage() {
         <div className="mx-auto max-w-4xl">
           <section className="mb-8 rounded-[32px] border border-[color:var(--border)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--surface)_92%,transparent),color-mix(in_srgb,var(--surface-2)_96%,transparent))] p-7 shadow-soft md:p-10">
             <p className="eyebrow">{getMessage(locale, 'share.eyebrow')}</p>
-            <h1 className="mt-4 font-display text-[clamp(30px,3.6vw,42px)] leading-[1.12] tracking-[-0.015em] text-[color:var(--ink)]">{getMessage(locale, 'share.title')}</h1>
+            <h1 className="mt-4 font-display text-[clamp(24px,2.8vw,34px)] leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]">{getMessage(locale, 'share.title')}</h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-[color:var(--muted)] md:text-base">
               {getMessage(locale, 'share.body')}
             </p>

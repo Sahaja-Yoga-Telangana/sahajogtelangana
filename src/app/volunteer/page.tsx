@@ -263,7 +263,7 @@ export default function VolunteerRequestPage() {
                 <p className="eyebrow">
                   {isVolunteerOrAdmin ? 'Volunteer Details' : t('volunteer.eyebrow')}
                 </p>
-                <h1 className="mt-4 font-display text-[clamp(30px,3.6vw,42px)] leading-[1.12] tracking-[-0.015em] text-[color:var(--ink)]">
+                <h1 className="mt-4 font-display text-[clamp(24px,2.8vw,34px)] leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]">
                   {isVolunteerOrAdmin ? 'Your volunteer profile' : t('volunteer.title')}
                 </h1>
                 <p className="mt-4 text-sm leading-7 text-[color:var(--muted)]">

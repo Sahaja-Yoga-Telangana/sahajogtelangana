@@ -158,7 +158,7 @@ export default async function CenterDetailPage({ params }: Params) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
           <div className="absolute inset-0 flex flex-col justify-end p-7 md:p-10">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/70">{copy.subtitle}</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white md:text-5xl">
+            <h1 className="mt-2 font-display text-[clamp(24px,3vw,34px)] font-semibold leading-[1.18] tracking-[-0.02em] text-white">
               {center.zone}
             </h1>
             <p className="mt-1 text-sm text-white/70 md:text-base">{center.city || "Hyderabad"}, Telangana</p>

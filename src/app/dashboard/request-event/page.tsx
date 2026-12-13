@@ -66,7 +66,7 @@ export default async function RequestEventPageWrapper() {
         <div className="mx-auto max-w-4xl">
           <section className="mb-8 rounded-[32px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_96%,transparent)] p-7 shadow-soft md:p-10">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--muted)]">{copy.eyebrow}</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">{copy.title}</h1>
+            <h1 className="mt-4 font-display text-[clamp(24px,2.8vw,32px)] font-semibold leading-[1.2] tracking-[-0.02em] text-[color:var(--ink)]">{copy.title}</h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-[color:var(--muted)] md:text-base">{copy.body}</p>
 
             <div className="mt-6 rounded-[24px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_55%,transparent)] p-5">

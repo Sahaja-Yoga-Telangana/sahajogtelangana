@@ -292,7 +292,7 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
       <div className="relative overflow-hidden rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[radial-gradient(70%_120%_at_12%_0%,color-mix(in_srgb,var(--accent)_9%,transparent),transparent_55%),linear-gradient(135deg,color-mix(in_srgb,var(--surface)_94%,transparent),color-mix(in_srgb,var(--surface-2)_86%,transparent))] px-4 py-5 sm:px-6 sm:py-8 shadow-card md:px-10 md:py-10">
         <div aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rotate-45 border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)]" />
         <p className="eyebrow">{copy.finder}</p>
-        <h1 className="mt-2 sm:mt-3 font-display text-[clamp(26px,3.4vw,40px)] leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]">
+        <h1 className="mt-2 sm:mt-3 font-display text-[clamp(24px,3vw,34px)] leading-[1.18] tracking-[-0.02em] text-[color:var(--ink)]">
           {copy.title}
         </h1>
         <p className="mt-2 max-w-2xl text-[14.5px] sm:text-base leading-relaxed text-[color:var(--muted)]">

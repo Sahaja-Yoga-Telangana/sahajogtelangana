@@ -165,7 +165,7 @@ export default function DashboardPage() {
       <main className="min-w-0 flex-1 space-y-6">
         <section className="rounded-[32px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_88%,transparent)] p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[color:var(--muted)]">{t('dashboard.shell_title')}</p>
-          <h1 className="mt-4 font-display text-[clamp(30px,3.6vw,42px)] leading-[1.12] tracking-[-0.015em] text-[color:var(--ink)]">{t('dashboard.title')}</h1>
+          <h1 className="mt-4 font-display text-[clamp(24px,2.8vw,34px)] leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]">{t('dashboard.title')}</h1>
           <p className="mt-4 text-sm leading-7 text-[color:var(--muted)]">
             {t('dashboard.body')}
           </p>

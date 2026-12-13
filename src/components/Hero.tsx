@@ -24,7 +24,7 @@ const Hero = () => {
               as="h1"
               delay={100}
               text={t('hero.title')}
-              className="text-[clamp(30px,5.2vw,68px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
+              className="text-[clamp(30px,3.8vw,48px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
             />
 
             <p className="max-w-xl text-[15.5px] leading-[1.6] sm:text-[17px] lg:text-[19px] lg:leading-[1.7] text-[color:var(--muted)] hero-anim" style={{ ['--hero-delay' as string]: '140ms' }}>

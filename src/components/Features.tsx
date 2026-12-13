@@ -53,7 +53,7 @@ const Features = () => {
             as="h2"
             delay={60}
             text={t('features.title')}
-            className="mt-3 sm:mt-4 text-[clamp(24px,3.4vw,40px)] font-display leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]"
+            className="mt-3 sm:mt-4 text-[clamp(22px,2.8vw,34px)] font-display leading-[1.18] tracking-[-0.02em] text-[color:var(--ink)]"
           />
           <div className="mt-3 sm:mt-5 flex items-center justify-center gap-2">
             <div className="h-[2px] w-16 bg-[color:var(--accent)]"></div>

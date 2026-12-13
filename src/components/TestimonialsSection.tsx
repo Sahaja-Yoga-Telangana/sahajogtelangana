@@ -54,7 +54,7 @@ export default function TestimonialsSection({
           <p className="eyebrow">{t('testimonials.empty_eyebrow')}</p>
           <div className="mt-3 sm:mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <h2 className="text-[clamp(24px,3.4vw,40px)] font-display leading-[1.15] text-[color:var(--ink)]">
+              <h2 className="text-[clamp(22px,2.8vw,34px)] font-display leading-[1.18] text-[color:var(--ink)]">
                 {t('testimonials.empty_title')}
               </h2>
               <p className="mt-3 sm:mt-4 text-[15px] sm:text-[16px] leading-relaxed text-[color:var(--muted)]">
@@ -81,7 +81,7 @@ export default function TestimonialsSection({
               as="h2"
               delay={60}
               text={t('testimonials.title')}
-              className="mt-3 sm:mt-4 text-[clamp(24px,3.4vw,38px)] font-display leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]"
+              className="mt-3 sm:mt-4 text-[clamp(22px,2.8vw,34px)] font-display leading-[1.18] tracking-[-0.02em] text-[color:var(--ink)]"
             />
             <p className="mt-2.5 sm:mt-3 text-[14.5px] sm:text-[16px] leading-relaxed text-[color:var(--muted)]">
               {t('testimonials.body')}

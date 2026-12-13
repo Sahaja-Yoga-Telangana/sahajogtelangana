@@ -35,7 +35,7 @@ export default function YogiEventRegistrationsContent({
     <div className="space-y-6">
       <section className="rounded-[32px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_88%,transparent)] p-6 shadow-soft md:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[color:var(--muted)]">{t('event_regs.eyebrow')}</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[color:var(--ink)]">{t('event_regs.title')}</h1>
+        <h1 className="mt-4 font-display text-[clamp(24px,2.8vw,32px)] font-semibold leading-[1.2] tracking-[-0.02em] text-[color:var(--ink)]">{t('event_regs.title')}</h1>
         <p className="mt-4 text-sm leading-7 text-[color:var(--muted)]">
           {t('event_regs.body')}
         </p>

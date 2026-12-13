@@ -409,7 +409,7 @@ function SectionHeader({
   return (
     <div className="max-w-2xl">
       <p className="eyebrow">{eyebrow}</p>
-      <h2 className="mt-3 font-display text-[clamp(24px,3vw,36px)] leading-[1.18] tracking-[-0.015em] text-[color:var(--ink)]">
+      <h2 className="mt-3 font-display text-[clamp(22px,2.6vw,30px)] leading-[1.18] tracking-[-0.015em] text-[color:var(--ink)]">
         {title}
       </h2>
       <p className="mt-3 text-[15.5px] leading-[1.75] text-[color:var(--muted)] md:text-base">{description}</p>
@@ -446,7 +446,7 @@ export default function MeditatePage() {
         <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-[var(--gutter)] py-8 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-20">
           <div>
             <p className="eyebrow">{copy.heroEyebrow}</p>
-            <h1 className="mt-3 font-display text-[clamp(28px,4.2vw,48px)] leading-[1.1] tracking-[-0.02em] text-[color:var(--ink)]">
+            <h1 className="mt-3 font-display text-[clamp(26px,3.3vw,38px)] leading-[1.12] tracking-[-0.02em] text-[color:var(--ink)]">
               {copy.heroTitle}
             </h1>
             <p className="mt-4 max-w-xl text-[15.5px] leading-[1.75] text-[color:var(--muted)] md:text-[17px]">

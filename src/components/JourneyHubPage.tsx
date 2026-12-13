@@ -244,7 +244,7 @@ export default function JourneyHubPage({ citySuggestions: _citySuggestions }: { 
         <div className="rounded-[28px] border border-[color:var(--border)] bg-[linear-gradient(145deg,_color-mix(in_srgb,var(--surface)_95%,transparent),_color-mix(in_srgb,var(--accent-200)_42%,transparent))] p-5 shadow-soft sm:rounded-[36px] sm:p-6 md:p-10">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--muted)]">Seeker Journey Hub</p>
-            <h1 className="mt-3 font-display text-[clamp(30px,4vw,46px)] leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]">
+            <h1 className="mt-3 font-display text-[clamp(26px,3.3vw,38px)] leading-[1.12] tracking-[-0.02em] text-[color:var(--ink)]">
               We will help you find the gentlest way to begin.
             </h1>
             <p className="mt-4 text-base leading-7 text-[color:var(--muted)] sm:text-lg sm:leading-8">

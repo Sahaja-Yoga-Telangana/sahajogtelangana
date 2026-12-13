@@ -146,7 +146,7 @@ export default function AboutSahajaYogaPage() {
             as="h1"
             delay={60}
             text={copy.title}
-            className="mx-auto mt-3 sm:mt-5 max-w-4xl text-[clamp(30px,5vw,56px)] font-display leading-[1.08] tracking-[-0.02em] text-[color:var(--ink)]"
+            className="mx-auto mt-3 sm:mt-5 max-w-4xl text-[clamp(26px,3.4vw,40px)] font-display leading-[1.12] tracking-[-0.02em] text-[color:var(--ink)]"
           />
           <p className="mx-auto mt-4 sm:mt-6 max-w-3xl text-[15.5px] sm:text-[17px] leading-[1.7] sm:leading-[1.8] text-[color:var(--muted)] md:text-lg">
             {copy.intro}

@@ -73,7 +73,7 @@ export default async function ExternalCenterDetailPage({ params }: Params) {
 
         <section className="mt-6 rounded-[32px] border border-[color:var(--border)] bg-[color:var(--surface)] p-7 shadow-soft md:p-10">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--muted)]">Weekly Sahaja Yoga meditation center</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
+          <h1 className="mt-4 font-display text-[clamp(24px,3vw,34px)] font-semibold leading-[1.18] tracking-[-0.02em] text-[color:var(--ink)]">
             {center.name}
           </h1>
           <p className="mt-3 text-lg text-[color:var(--muted)]">{center.city || center.district}, {center.state}</p>

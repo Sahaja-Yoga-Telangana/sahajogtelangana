@@ -94,7 +94,7 @@ export default function VolunteerScreeningPage() {
     <div className="mx-auto max-w-[840px] px-[var(--gutter)] py-[clamp(56px,7vh,80px)]">
       <header className="max-w-[680px]">
         <p className="eyebrow">Volunteer with us</p>
-        <h1 className="mt-4 font-display text-[clamp(32px,5vw,48px)] leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]">
+        <h1 className="mt-4 font-display text-[clamp(26px,3.3vw,38px)] leading-[1.12] tracking-[-0.02em] text-[color:var(--ink)]">
           Volunteer Form
         </h1>
         <div className="mt-6 h-[2px] w-12 bg-[color:var(--accent)]" />

@@ -64,7 +64,7 @@ const ContactUs = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' }) => {
             immediate={headingAs === 'h1'}
             delay={60}
             text={t('contact.title')}
-            className="mt-3 sm:mt-4 text-[clamp(24px,3.8vw,44px)] font-display leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]"
+            className="mt-3 sm:mt-4 text-[clamp(24px,3vw,36px)] font-display leading-[1.15] tracking-[-0.02em] text-[color:var(--ink)]"
           />
           <p className="mx-auto mt-2.5 sm:mt-4 max-w-xl text-[15px] sm:text-[17px] text-[color:var(--muted)]">
             {t('contact.body')}
