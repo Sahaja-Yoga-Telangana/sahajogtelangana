@@ -49,8 +49,8 @@ body {
   --focus: #B98F56;
 
   /* Type */
-  --font-sans: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-  --font-display: "Lora", Georgia, serif;
+  --font-sans: "DM Sans", "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-display: "Manrope", "DM Sans", system-ui, sans-serif;
   --font-telugu: "Noto Sans Telugu", "Nirmala UI", sans-serif;
   --text-display: clamp(32px, 5.5vw, 76px);
   --text-h1: clamp(28px, 4.5vw, 56px);
@@ -187,8 +187,8 @@ html[lang='te'] body {
 }
 
 h1, h2, h3 {
-  font-family: var(--font-display), var(--font-sans), serif;
-  font-weight: 500;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-weight: 600;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -227,8 +227,8 @@ a[href*='wa.me/'] {
 /* === TAILWIND LAYERS === */
 @layer utilities {
   .font-display {
-    font-family: var(--font-display), var(--font-sans), serif;
-    font-weight: 500;
+    font-family: var(--font-display), var(--font-sans), sans-serif;
+    font-weight: 600;
   }
 
   html[lang='te'] .font-display {

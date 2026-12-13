@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import useSWR, { mutate } from "swr";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -158,6 +158,19 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
   const [timeFilter, setTimeFilter] = useState("all");
   const [showAllZones, setShowAllZones] = useState(false);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const cityParam = params.get("city") || params.get("q");
+    const zoneParam = params.get("zone");
+    const dayParam = params.get("day");
+    const timeParam = params.get("time");
+    if (cityParam) setQuery(cityParam);
+    if (zoneParam) setZoneFilter(zoneParam);
+    if (dayParam) setDayFilter(dayParam);
+    if (timeParam) setTimeFilter(timeParam);
+  }, []);
   const connections = ((connectionsResponse?.data || []) as any[]).map(normalizeConnection);
   const copy = languageCopy[locale as keyof typeof languageCopy] || languageCopy.en;
 

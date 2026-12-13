@@ -9,7 +9,6 @@ import { FiActivity, FiFeather, FiCompass, FiSun } from 'react-icons/fi';
 import { useLocale } from '@/app/provider/localeProvider';
 import CityPicker from '@/components/CityPicker';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import Reveal from '@/components/motion/Reveal';
 import CountUp from '@/components/motion/CountUp';
 
 const content = {
@@ -236,156 +235,149 @@ export default function CorporateRegisterPage() {
     <div className="min-h-screen bg-[color:var(--bg)]">
 
       {/* ================= HERO ================= */}
-      <section className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_15%_20%,color-mix(in_srgb,var(--accent)_10%,transparent),transparent_60%),radial-gradient(45%_60%_at_90%_90%,color-mix(in_srgb,var(--accent)_8%,transparent),transparent_60%)]" />
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-[var(--gutter)] py-[clamp(44px,7vh,76px)] md:grid-cols-2">
-          <div>
-            <p className="eyebrow">Corporate Wellness</p>
-            <h1 className="mt-4 font-display text-[clamp(30px,3.8vw,44px)] leading-[1.12] tracking-[-0.015em] text-[color:var(--ink)]">
-              {copy.heroTitle}
-            </h1>
+      <section className="wash-dawn border-b border-[color:var(--border)]">
+        <div className="mx-auto max-w-[1200px] px-[var(--gutter)] py-10 sm:py-14 lg:py-16">
+          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+            <div>
+              <p className="eyebrow">Corporate Wellness</p>
+              <h1 className="mt-3 font-display text-[clamp(30px,4vw,46px)] leading-[1.1] tracking-[-0.02em] text-[color:var(--ink)]">
+                {copy.heroTitle}
+              </h1>
 
-            <p className="mt-5 max-w-xl text-[15.5px] leading-[1.8] text-[color:var(--muted)]">
-              {copy.heroBody}
-            </p>
+              <p className="mt-4 max-w-xl text-[15.5px] leading-[1.75] text-[color:var(--muted)] md:text-[17px]">
+                {copy.heroBody}
+              </p>
 
-            <ul className="mt-7 space-y-3 text-[14.5px] text-[color:var(--muted)]">
-              {copy.heroPoints.map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+              <ul className="mt-6 grid gap-2.5 text-[14.5px] text-[color:var(--muted)] sm:grid-cols-2">
+                {copy.heroPoints.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
 
-          <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] shadow-panel">
-            <Image
-              src="/corporate.jpg"
-              alt="Corporate meditation session"
-              width={1200}
-              height={800}
-              className="h-full w-full object-cover"
-              priority
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ================= STATS BAND ================= */}
-      <section className="mx-auto max-w-[1200px] px-[var(--gutter)] pb-[clamp(48px,6vh,64px)]">
-        <div className="grid grid-cols-2 gap-y-8 rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--surface)_96%,transparent),color-mix(in_srgb,var(--surface-2)_88%,transparent))] px-6 py-10 shadow-card md:grid-cols-4">
-          {copy.stats.map(([value, label], index) => (
-            <div key={label} className={`flex flex-col items-center gap-1.5 px-4 text-center ${index > 0 ? 'md:border-l md:border-[color:var(--border)]' : ''}`}>
-              {value.includes('%') ? (
-                <span className="numeric-font font-display text-[clamp(28px,3.4vw,40px)] leading-none text-[color:var(--ink)]">
-                  {value}
-                </span>
-              ) : (
-                <CountUp
-                  value={value.endsWith('K') ? Math.round(parseFloat(value) * 1000) : parseInt(value, 10)}
-                  suffix="+"
-                  className="font-display text-[clamp(28px,3.4vw,40px)] leading-none text-[color:var(--ink)]"
-                />
-              )}
-              <p className="text-[13px] uppercase tracking-[0.14em] text-[color:var(--muted)]">{label}</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <a href="#corporate-request-form" className="btn btn-primary btn-sm">
+                  {copy.formTitle}
+                </a>
+                <a href="#corporate-benefits" className="btn btn-secondary btn-sm">
+                  {copy.benefitsTitle.split(' ')[0]} &amp; Outcomes
+                </a>
+              </div>
             </div>
-          ))}
+
+            <div className="overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] shadow-soft">
+              <Image
+                src="/corporate.jpg"
+                alt="Corporate meditation session"
+                width={1200}
+                height={800}
+                className="aspect-[3/2] h-auto w-full object-cover"
+                priority
+              />
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-2 gap-y-6 rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] px-6 py-7 shadow-sm md:grid-cols-4">
+            {copy.stats.map(([value, label], index) => (
+              <div key={label} className={`flex flex-col items-center gap-1.5 px-4 text-center ${index > 0 ? 'md:border-l md:border-[color:var(--border)]' : ''}`}>
+                {value.includes('%') ? (
+                  <span className="numeric-font font-display text-[clamp(26px,3.2vw,36px)] leading-none text-[color:var(--ink)]">
+                    {value}
+                  </span>
+                ) : (
+                  <CountUp
+                    value={value.endsWith('K') ? Math.round(parseFloat(value) * 1000) : parseInt(value, 10)}
+                    suffix="+"
+                    className="font-display text-[clamp(26px,3.2vw,36px)] leading-none text-[color:var(--ink)]"
+                  />
+                )}
+                <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-[color:var(--muted)]">{label}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ================= WHY CORPORATES ================= */}
-      <section className="mx-auto max-w-[900px] px-[var(--gutter)] pb-[clamp(48px,6vh,72px)]">
-        <Reveal>
-          <div className="rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-8 shadow-card md:p-10">
+      {/* ================= WHY CORPORATES + QUOTE ================= */}
+      <section className="border-b border-[color:var(--border)] bg-[color:var(--surface-2)] py-12 sm:py-16">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-[var(--gutter)] lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
+          <div>
             <p className="eyebrow">Why Sahaja Yoga</p>
-            <h2 className="mt-4 font-display text-[clamp(24px,2.8vw,32px)] leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">
+            <h2 className="mt-3 font-display text-[clamp(24px,3vw,34px)] leading-[1.18] tracking-[-0.015em] text-[color:var(--ink)]">
               {copy.whyTitle}
             </h2>
-
-            <p className="mt-4 leading-relaxed text-[color:var(--muted)]">
+            <p className="mt-4 text-[15.5px] leading-[1.8] text-[color:var(--muted)]">
               {copy.whyBody}
             </p>
           </div>
-        </Reveal>
-      </section>
 
-      {/* ================= QUOTE ================= */}
-      <section className="mx-auto max-w-[900px] px-[var(--gutter)] pb-[clamp(48px,6vh,72px)]">
-        <Reveal>
-          <blockquote className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--surface-2)_92%,transparent),color-mix(in_srgb,var(--surface)_96%,transparent))] p-8 shadow-card md:p-12">
-            <span aria-hidden className="pointer-events-none absolute -left-2 -top-8 select-none font-display text-[120px] leading-none text-[color:color-mix(in_srgb,var(--accent)_25%,transparent)]">“</span>
-            <p className="relative font-display text-[clamp(20px,2.4vw,27px)] leading-[1.45] tracking-[-0.01em] text-[color:var(--ink)]">
-              {copy.quote}
-            </p>
-            <footer className="mt-5 flex items-center gap-2.5">
-              <span className="h-1.5 w-1.5 rotate-45 bg-[color:var(--accent)]" aria-hidden />
-              <span className="text-[13px] uppercase tracking-[0.2em] text-[color:var(--muted)]">Sahaja Yoga Meditation</span>
-            </footer>
+          <blockquote className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm sm:p-8">
+            <div className="border-l-2 border-[color:var(--accent)] pl-4">
+              <p className="font-display text-[clamp(19px,2.2vw,24px)] font-medium leading-[1.45] text-[color:var(--ink)]">
+                “{copy.quote}”
+              </p>
+              <footer className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+                Sahaja Yoga Workplace Wellness
+              </footer>
+            </div>
           </blockquote>
-        </Reveal>
-      </section>
-
-      {/* ================= BENEFITS ================= */}
-      <section className="mx-auto max-w-[1200px] px-[var(--gutter)] pb-[clamp(48px,6vh,72px)]">
-        <Reveal>
-          <h2 className="mx-auto max-w-2xl text-center font-display text-[clamp(26px,3vw,34px)] leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">
-            {copy.benefitsTitle}
-          </h2>
-
-          <p className="mx-auto mt-3 max-w-3xl text-center text-[color:var(--muted)]">
-            {copy.benefitsBody}
-          </p>
-        </Reveal>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {copy.benefits.map(([title, text], index) => (
-            <Reveal key={title} delay={index * 80}>
-              <InfoCard icon={BENEFIT_ICONS[index % BENEFIT_ICONS.length]} title={title} text={text} />
-            </Reveal>
-          ))}
         </div>
       </section>
 
-      {/* ================= CUSTOMIZED SESSIONS ================= */}
-      <section className="mx-auto max-w-[900px] px-[var(--gutter)] pb-[clamp(48px,6vh,72px)]">
-        <Reveal>
-          <div className="rounded-[var(--radius-xl)] border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-8 shadow-card md:p-10">
+      {/* ================= BENEFITS ================= */}
+      <section id="corporate-benefits" className="scroll-mt-24 bg-[color:var(--bg)] py-12 sm:py-16 lg:py-20">
+        <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
+          <div className="max-w-2xl">
+            <p className="eyebrow">Organizational Impact</p>
+            <h2 className="mt-3 font-display text-[clamp(24px,3vw,34px)] leading-[1.18] tracking-[-0.015em] text-[color:var(--ink)]">
+              {copy.benefitsTitle}
+            </h2>
+            <p className="mt-3 text-[15.5px] leading-relaxed text-[color:var(--muted)]">
+              {copy.benefitsBody}
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {copy.benefits.map(([title, text], index) => (
+              <InfoCard key={title} icon={BENEFIT_ICONS[index % BENEFIT_ICONS.length]} title={title} text={text} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= TAILORED SESSIONS + REQUEST FORM ================= */}
+      <section id="corporate-request-form" className="scroll-mt-24 border-t border-[color:var(--border)] bg-[color:var(--surface-2)] py-12 sm:py-16 lg:py-20">
+        <div className="mx-auto grid max-w-[1200px] items-start gap-8 px-[var(--gutter)] lg:grid-cols-[0.78fr_1.22fr] lg:gap-12">
+          <div className="lg:sticky lg:top-24 rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] p-6 shadow-sm sm:p-7">
             <p className="eyebrow">Tailored Sessions</p>
-            <h2 className="mt-4 font-display text-[clamp(24px,2.8vw,32px)] leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">
+            <h2 className="mt-3 font-display text-[clamp(22px,2.5vw,28px)] leading-[1.2] text-[color:var(--ink)]">
               {copy.customTitle}
             </h2>
-
-            <p className="mt-4 leading-relaxed text-[color:var(--muted)]">
+            <p className="mt-3 text-sm leading-relaxed text-[color:var(--muted)] sm:text-[15px]">
               {copy.customBody}
             </p>
-
-            <ul className="mt-6 space-y-2 text-[color:var(--muted)]">
+            <ul className="mt-5 space-y-2.5 text-sm text-[color:var(--muted)]">
               {copy.customPoints.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
+                  <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
-
-            <p className="mt-6 text-[color:var(--muted)]">
+            <p className="mt-5 border-t border-[color:var(--border)] pt-4 text-sm leading-relaxed text-[color:var(--muted)]">
               {copy.customFooter}
             </p>
           </div>
-        </Reveal>
-      </section>
 
-      {/* ================= FORM ================= */}
-      <section className="mx-auto max-w-[860px] px-[var(--gutter)] pb-28">
-        <Reveal>
-          <div className="rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-8 shadow-panel md:p-12">
+          <div className="rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] p-6 shadow-sm sm:p-8 md:p-10">
             <p className="eyebrow">Request a Session</p>
-            <h2 className="mt-4 font-display text-[clamp(24px,2.8vw,32px)] leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">
+            <h2 className="mt-3 font-display text-[clamp(24px,2.8vw,32px)] leading-[1.2] tracking-[-0.015em] text-[color:var(--ink)]">
               {copy.formTitle}
             </h2>
 
-            <p className="mt-2 max-w-2xl text-[color:var(--muted)]">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)] sm:text-[15px]">
               {copy.formBody}
             </p>
 
@@ -462,13 +454,13 @@ export default function CorporateRegisterPage() {
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="btn btn-primary mt-10 w-full"
+              className="btn btn-primary mt-8 w-full"
             >
               {loading && <LoadingSpinner />}
               {loading ? copy.submitting : copy.submit}
             </button>
           </div>
-        </Reveal>
+        </div>
       </section>
     </div>
   );
@@ -504,12 +496,12 @@ function Input({
 
 function InfoCard({ icon: Icon, title, text }: { icon: any; title: string; text: string }) {
   return (
-    <div className="h-full rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-panel">
-      <div className="inline-flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-[color:var(--accent)]">
+    <div className="h-full rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] p-6 shadow-sm">
+      <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[color:var(--surface-2)] text-[color:var(--primary)]">
         <Icon className="h-5 w-5" aria-hidden />
       </div>
-      <h3 className="mt-5 font-display text-[19px] leading-snug text-[color:var(--ink)]">{title}</h3>
-      <p className="mt-3 text-[14.5px] leading-[1.75] text-[color:var(--muted)]">{text}</p>
+      <h3 className="mt-4 font-display text-[19px] font-semibold leading-snug text-[color:var(--ink)]">{title}</h3>
+      <p className="mt-2 text-[14.5px] leading-[1.7] text-[color:var(--muted)]">{text}</p>
     </div>
   );
 }
