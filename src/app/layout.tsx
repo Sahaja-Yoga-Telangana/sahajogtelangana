@@ -8,7 +8,6 @@ import Footer from '@/components/Footer'
 import { Toaster } from 'react-hot-toast'
 import { defaultMetadata } from '@/lib/seo'
 import { Analytics } from "@vercel/analytics/react"
-import ClientExitIntentNote from '@/components/ClientExitIntentNote'
 import { getRequestLocale } from '@/lib/serverLocale'
 
 export const metadata: Metadata = defaultMetadata();
@@ -53,7 +52,6 @@ export default function RootLayout({
           </NextAuthSessionProvider>
         </LocaleProvider>
         </ThemeProvider>
-        <ClientExitIntentNote />
       </body>
     </html>
   )
