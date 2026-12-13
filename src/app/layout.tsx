@@ -39,11 +39,11 @@ export default function RootLayout({
               <Toaster position="top-center" />
               <div aria-hidden className="grain-overlay" />
 
-              <header className="sticky top-0 z-30">
+              <header className="sticky top-0 z-[90] [transform:translate3d(0,0,0)] will-change-transform">
                 <Navbar />
               </header>
 
-              <main className="flex-grow">
+              <main className="relative z-0 isolate flex-grow">
                 {children}
                 <Analytics />
               </main>

@@ -6,8 +6,16 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useLocale } from "@/app/provider/localeProvider";
 import type { PublicCenter } from "@/lib/centers";
-import { centerSlug, formatCenterTime } from "@/lib/centers";
-import Reveal from "@/components/motion/Reveal";
+import {
+  CENTER_WEEKDAYS,
+  centerMatchesDay,
+  centerMatchesTime,
+  centerSlug,
+  extractCenterDays,
+  formatCenterTime,
+  getTimePeriod,
+  parseCenterStartHour,
+} from "@/lib/centers";
 
 type Connection = {
   centerId: string;
@@ -36,7 +44,34 @@ const languageCopy = {
     default_city: "Hyderabad",
     view_details: "View details",
     centers_count: "centers",
-    no_results: "No centers match your search — try a different zone or clear the filters.",
+    showing_prefix: "Showing",
+    of: "of",
+    all: "All",
+    all_areas: "All areas",
+    all_days: "All days",
+    weekends: "Weekends",
+    weekdays: "Weekdays",
+    all_times: "All times",
+    morning: "Morning",
+    afternoon: "Afternoon",
+    evening: "Evening",
+    exact_time: "Exact time",
+    filter_day: "Day",
+    filter_time: "Time",
+    filter_area: "Area",
+    more_areas: "more areas",
+    fewer_areas: "Show fewer",
+    clear_filters: "Clear filters",
+    no_results: "No centers match your selected filters — try another day, time, or clear filters.",
+    day_labels: {
+      Sunday: "Sunday",
+      Monday: "Monday",
+      Tuesday: "Tuesday",
+      Wednesday: "Wednesday",
+      Thursday: "Thursday",
+      Friday: "Friday",
+      Saturday: "Saturday",
+    },
   },
   te: {
     title: "కేంద్రాలు",
@@ -59,7 +94,34 @@ const languageCopy = {
     default_city: "హైదరాబాద్",
     view_details: "వివరాలు చూడండి",
     centers_count: "కేంద్రాలు",
-    no_results: "మీ శోధనకు సరిపోయే కేంద్రాలు లేవు — వేరే జోన్ ప్రయత్నించండి లేదా ఫిల్టర్లను తీసివేయండి.",
+    showing_prefix: "చూపిస్తున్నవి",
+    of: "లో",
+    all: "అన్నీ",
+    all_areas: "అన్ని ప్రాంతాలు",
+    all_days: "అన్ని రోజులు",
+    weekends: "వారాంతం",
+    weekdays: "వారపు రోజులు",
+    all_times: "అన్ని సమయాలు",
+    morning: "ఉదయం",
+    afternoon: "మధ్యాహ్నం",
+    evening: "సాయంత్రం",
+    exact_time: "నిర్దిష్ట సమయం",
+    filter_day: "రోజు",
+    filter_time: "సమయం",
+    filter_area: "ప్రాంతం",
+    more_areas: "మరిన్ని ప్రాంతాలు",
+    fewer_areas: "తక్కువ చూపించు",
+    clear_filters: "ఫిల్టర్లు క్లియర్ చేయండి",
+    no_results: "మీ ఫిల్టర్లకు సరిపోయే కేంద్రాలు లేవు — వేరే రోజు లేదా సమయం ప్రయత్నించండి.",
+    day_labels: {
+      Sunday: "ఆదివారం",
+      Monday: "సోమవారం",
+      Tuesday: "మంగళవారం",
+      Wednesday: "బుధవారం",
+      Thursday: "గురువారం",
+      Friday: "శుక్రవారం",
+      Saturday: "శనివారం",
+    },
   },
 } as const;
 
@@ -91,27 +153,83 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
   });
   const { data: connectionsResponse } = useSWR(status === "authenticated" ? "/api/center-connections" : null, fetcher);
   const [query, setQuery] = useState("");
+  const [zoneFilter, setZoneFilter] = useState("all");
+  const [dayFilter, setDayFilter] = useState("all");
+  const [timeFilter, setTimeFilter] = useState("all");
+  const [showAllZones, setShowAllZones] = useState(false);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const connections = ((connectionsResponse?.data || []) as any[]).map(normalizeConnection);
   const copy = languageCopy[locale as keyof typeof languageCopy] || languageCopy.en;
 
   const allZones = useMemo(() => {
-    const zoneSet = new Set(centers.map((c) => c.zone));
+    const zoneSet = new Set(centers.map((c) => c.zone).filter(Boolean));
     return Array.from(zoneSet).sort();
   }, [centers]);
 
+  const availableDays = useMemo(() => {
+    const present = new Set<string>();
+    centers.forEach((c) => {
+      extractCenterDays(c.day || "").forEach((d) => present.add(d));
+    });
+    return CENTER_WEEKDAYS.filter((day) => present.has(day));
+  }, [centers]);
+
+  const availablePeriods = useMemo(() => {
+    const periods = new Set<string>();
+    centers.forEach((c) => {
+      const p = getTimePeriod(c.time || "");
+      if (p) periods.add(p);
+    });
+    return (["morning", "afternoon", "evening"] as const).filter((p) => periods.has(p));
+  }, [centers]);
+
+  const availableTimes = useMemo(() => {
+    const seen = new Map<string, number>();
+    centers.forEach((c) => {
+      if (!c.time?.trim()) return;
+      const formatted = formatCenterTime(c.time);
+      const hour = parseCenterStartHour(c.time) ?? 99;
+      if (!seen.has(formatted)) {
+        seen.set(formatted, hour);
+      }
+    });
+    return Array.from(seen.entries())
+      .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+      .map(([formatted]) => formatted);
+  }, [centers]);
+
+  const hasActiveFilters =
+    query.trim() !== "" || zoneFilter !== "all" || dayFilter !== "all" || timeFilter !== "all";
+
+  const clearAllFilters = () => {
+    setQuery("");
+    setZoneFilter("all");
+    setDayFilter("all");
+    setTimeFilter("all");
+  };
+
   const filteredCenters = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    if (!normalized) {
-      return centers;
-    }
 
-    return centers.filter((center) =>
-      [center.zone, center.city, center.address]
+    return centers.filter((center) => {
+      if (zoneFilter !== "all" && center.zone.toLowerCase() !== zoneFilter.toLowerCase()) {
+        return false;
+      }
+      if (!centerMatchesDay(center.day || "", dayFilter)) {
+        return false;
+      }
+      if (!centerMatchesTime(center.time || "", timeFilter)) {
+        return false;
+      }
+      if (!normalized) {
+        return true;
+      }
+
+      return [center.zone, center.city, center.address, center.day, formatCenterTime(center.time || "")]
         .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(normalized))
-    );
-  }, [centers, query]);
+        .some((value) => String(value).toLowerCase().includes(normalized));
+    });
+  }, [centers, query, zoneFilter, dayFilter, timeFilter]);
 
   const isFollowing = (centerId: string) =>
     connections.some((item) => item.centerId === String(centerId) && item.connectionType === "joined");
@@ -154,14 +272,12 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
   if (error) return <div className="mt-4 text-center text-red-600">{copy.load_error}</div>;
   if (isLoading && centers.length === 0) return <div className="mt-4 text-center">{copy.loading}</div>;
 
-  const zoneChips = allZones.filter((z) =>
-    z.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const visibleZones = showAllZones || zoneFilter !== "all" ? allZones : allZones.slice(0, 10);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-4 pt-4 sm:pt-6 lg:px-6 lg:pt-8">
-      <div className="relative overflow-hidden rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[radial-gradient(70%_120%_at_12%_0%,color-mix(in_srgb,var(--accent)_9%,transparent),transparent_55%),linear-gradient(135deg,color-mix(in_srgb,var(--surface)_94%,transparent),color-mix(in_srgb,var(--surface-2)_86%,transparent))] px-4 py-5 sm:px-6 sm:py-8 shadow-card md:px-10 md:py-12">
-        <div aria-hidden className="absolute -right-8 -top-8 h-28 w-28 rotate-45 border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)]" />
+      <div className="relative overflow-hidden rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[radial-gradient(70%_120%_at_12%_0%,color-mix(in_srgb,var(--accent)_9%,transparent),transparent_55%),linear-gradient(135deg,color-mix(in_srgb,var(--surface)_94%,transparent),color-mix(in_srgb,var(--surface-2)_86%,transparent))] px-4 py-5 sm:px-6 sm:py-8 shadow-card md:px-10 md:py-10">
+        <div aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rotate-45 border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)]" />
         <p className="eyebrow">{copy.finder}</p>
         <h1 className="mt-2 sm:mt-3 font-display text-[clamp(26px,3.4vw,40px)] leading-[1.15] tracking-[-0.015em] text-[color:var(--ink)]">
           {copy.title}
@@ -169,83 +285,233 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
         <p className="mt-2 max-w-2xl text-[14.5px] sm:text-base leading-relaxed text-[color:var(--muted)]">
           {copy.welcome}
         </p>
-        <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="inline-flex items-center gap-2 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-semibold text-[color:var(--accent)]">
             <span className="h-1.5 w-1.5 rotate-45 bg-[color:var(--accent)]" aria-hidden />
             {copy.always_free}
           </span>
           <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)] px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-medium text-[color:var(--muted)]">
-            {query.trim() ? `${filteredCenters.length} / ` : ""}{centers.length} {copy.centers_count}
+            {hasActiveFilters ? `${filteredCenters.length} / ` : ""}{centers.length} {copy.centers_count}
           </span>
         </div>
       </div>
 
-      <div className="relative mb-3.5 mt-4 sm:mb-6 sm:mt-6">
-        <svg
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.35-4.35" />
-        </svg>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="admin-input admin-input-with-icon w-full"
-          placeholder={copy.search}
-        />
+      {/* Filters Toolbar */}
+      <div className="mb-5 mt-4 sm:mb-7 sm:mt-6 rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 sm:p-5 shadow-sm">
+        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto] md:items-center">
+          <div className="relative">
+            <svg
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[color:var(--muted)]"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="admin-input admin-input-with-icon w-full pr-10"
+              placeholder={copy.search}
+              aria-label={copy.search}
+            />
+            {query.trim() ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={copy.clear_filters}
+                className="absolute right-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-sm text-[color:var(--muted)] hover:bg-[color:var(--surface-2)] hover:text-[color:var(--ink)]"
+              >
+                ×
+              </button>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 md:flex md:items-center">
+            <label className="flex flex-col gap-1 md:flex-row md:items-center md:gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+                {copy.filter_day}
+              </span>
+              <select
+                value={dayFilter}
+                onChange={(e) => setDayFilter(e.target.value)}
+                aria-label={copy.filter_day}
+                className="admin-input min-h-[42px] py-2 pr-8 text-sm md:w-40"
+              >
+                <option value="all">{copy.all_days}</option>
+                <option value="weekends">{copy.weekends}</option>
+                <option value="weekdays">{copy.weekdays}</option>
+                {availableDays.map((day) => (
+                  <option key={day} value={day}>
+                    {copy.day_labels[day]}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1 md:flex-row md:items-center md:gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+                {copy.filter_time}
+              </span>
+              <select
+                value={timeFilter}
+                onChange={(e) => setTimeFilter(e.target.value)}
+                aria-label={copy.filter_time}
+                className="admin-input min-h-[42px] py-2 pr-8 text-sm md:w-40"
+              >
+                <option value="all">{copy.all_times}</option>
+                {availablePeriods.map((period) => (
+                  <option key={period} value={period}>
+                    {copy[period]}
+                  </option>
+                ))}
+                {availableTimes.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {/* Quick Day & Time pills + Area chips */}
+        <div className="mt-3.5 space-y-2.5 border-t border-[color:var(--border)] pt-3.5">
+          <div className="hide-scrollbar flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+            <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+              {copy.filter_day}:
+            </span>
+            {[
+              { id: "all", label: copy.all },
+              { id: "Sunday", label: copy.day_labels.Sunday },
+              { id: "Saturday", label: copy.day_labels.Saturday },
+              { id: "weekdays", label: copy.weekdays },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setDayFilter(item.id)}
+                className={`shrink-0 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  dayFilter === item.id
+                    ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
+                    : "border border-[color:var(--border)] bg-[color:var(--bg)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+
+            <span className="mx-1.5 hidden h-4 w-px bg-[color:var(--border)] sm:inline-block" aria-hidden />
+            <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+              {copy.filter_time}:
+            </span>
+            {[
+              { id: "all", label: copy.all },
+              ...availablePeriods.map((p) => ({ id: p, label: copy[p] })),
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTimeFilter(item.id)}
+                className={`shrink-0 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  timeFilter === item.id
+                    ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
+                    : "border border-[color:var(--border)] bg-[color:var(--bg)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {allZones.length > 0 && (
+            <div className="hide-scrollbar flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+              <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+                {copy.filter_area}:
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoneFilter("all")}
+                className={`shrink-0 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  zoneFilter === "all"
+                    ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
+                    : "border border-[color:var(--border)] bg-[color:var(--bg)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
+                }`}
+              >
+                {copy.all_areas}
+              </button>
+              {visibleZones.map((zone) => (
+                <button
+                  key={zone}
+                  type="button"
+                  onClick={() => setZoneFilter(zoneFilter === zone ? "all" : zone)}
+                  className={`shrink-0 min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    zoneFilter.toLowerCase() === zone.toLowerCase()
+                      ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
+                      : "border border-[color:var(--border)] bg-[color:var(--surface-2)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
+                  }`}
+                >
+                  {zone}
+                </button>
+              ))}
+              {allZones.length > 10 && zoneFilter === "all" && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllZones((v) => !v)}
+                  className="shrink-0 min-h-[36px] rounded-full border border-dashed border-[color:var(--border-strong)] px-3.5 py-1.5 text-xs font-semibold text-[color:var(--primary)] hover:bg-[color:var(--surface-2)]"
+                >
+                  {showAllZones ? copy.fewer_areas : `+${allZones.length - 10} ${copy.more_areas}`}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {hasActiveFilters && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--border)] pt-3 text-xs text-[color:var(--muted)]">
+            <span>
+              {copy.showing_prefix} <strong className="text-[color:var(--ink)]">{filteredCenters.length}</strong>{" "}
+              {copy.of} {centers.length} {copy.centers_count}
+            </span>
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="font-semibold text-[color:var(--primary)] underline underline-offset-2 hover:text-[color:var(--primary-600)]"
+            >
+              {copy.clear_filters}
+            </button>
+          </div>
+        )}
       </div>
 
-      {allZones.length > 0 && (
-        <div className="hide-scrollbar mb-4 sm:mb-6 flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            className={`shrink-0 min-h-[40px] sm:min-h-[36px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-              query.trim() === ""
-                ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
-                : "border border-[color:var(--border)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
-            }`}
-          >
-            All
-          </button>
-          {(query.trim() ? zoneChips : allZones).slice(0, 9).map((zone) => (
-            <button
-              key={zone}
-              type="button"
-              onClick={() => setQuery(zone)}
-              className={`shrink-0 min-h-[40px] sm:min-h-[36px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                query.trim().toLowerCase() === zone.toLowerCase()
-                  ? "bg-[color:var(--primary)] text-[color:var(--on-primary)]"
-                  : "border border-[color:var(--border)] bg-[color:var(--surface-2)] text-[color:var(--muted)] hover:border-[color:var(--primary)] hover:text-[color:var(--primary)]"
-              }`}
-            >
-              {zone}
-            </button>
-          ))}
-        </div>
-      )}
-
       {filteredCenters.length === 0 ? (
-        <div className="rounded-[var(--radius-lg)] border border-dashed border-[color:var(--border)] py-20 text-center">
+        <div className="rounded-[var(--radius-lg)] border border-dashed border-[color:var(--border)] py-16 px-4 text-center">
           <span className="mx-auto block h-2.5 w-2.5 rotate-45 bg-[color:color-mix(in_srgb,var(--accent)_60%,transparent)]" aria-hidden />
           <p className="mt-4 text-[color:var(--muted)]">{copy.no_results}</p>
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="btn btn-secondary btn-sm mt-5"
+          >
+            {copy.clear_filters}
+          </button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredCenters.map((center, idx) => {
+          {filteredCenters.map((center) => {
             const joined = isFollowing(center._id);
 
             return (
-              <Reveal key={center._id} delay={Math.min(idx * 80, 400)}>
-              <article className="flex h-full flex-col rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-panel">
+              <article
+                key={center._id}
+                className="flex h-full flex-col rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-panel"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Link
@@ -342,7 +608,6 @@ export default function CentersClient({ initialCenters }: { initialCenters: Publ
                   ) : null}
                 </div>
               </article>
-              </Reveal>
             );
           })}
         </div>

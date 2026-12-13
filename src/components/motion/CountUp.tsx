@@ -17,10 +17,10 @@ type CountUpProps = {
 export default function CountUp({
   value,
   suffix = '',
-  duration = 1400,
+  duration = 750,
   className = '',
 }: CountUpProps) {
-  const { ref, inView } = useInView<HTMLSpanElement>({ threshold: 0.4 });
+  const { ref, inView } = useInView<HTMLSpanElement>({ threshold: 0 });
   const [display, setDisplay] = useState('0');
 
   useEffect(() => {

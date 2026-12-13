@@ -844,16 +844,16 @@ a[href*='wa.me/'] {
 /* Scroll-reveal: elements hidden until observer adds .is-visible */
 [data-reveal] {
   opacity: 0;
-  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
+  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
   transition-delay: var(--reveal-delay, 0ms);
   will-change: opacity, transform;
 }
 
-[data-reveal="fade-up"] { transform: translateY(14px); }
+[data-reveal="fade-up"] { transform: translateY(10px); }
 [data-reveal="fade"] { transform: none; }
-[data-reveal="scale"] { transform: scale(0.98); }
-[data-reveal="slide-left"] { transform: translateX(-24px); }
-[data-reveal="slide-right"] { transform: translateX(24px); }
+[data-reveal="scale"] { transform: scale(0.99); }
+[data-reveal="slide-left"] { transform: translateX(-16px); }
+[data-reveal="slide-right"] { transform: translateX(16px); }
 
 @media (max-width: 767px) {
   [data-reveal] {
@@ -997,6 +997,11 @@ a[href*='wa.me/'] {
 /* Arch crop (temple motif) for portraits */
 .arch {
   border-radius: 999px 999px var(--radius-xl) var(--radius-xl);
+}
+
+/* Keep brand wordmark high-contrast in dark mode */
+html.dark .brand-logo {
+  filter: brightness(0) invert(0.92);
 }
 
 /* === REDUCED MOTION: everything visible, nothing moves === */

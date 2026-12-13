@@ -70,7 +70,7 @@ export default function MeditationHyderabadPage() {
   const copy = content[locale];
 
   return (
-    <main className="bg-[color:var(--bg)] py-16">
+    <div className="bg-[color:var(--bg)] py-10 sm:py-16">
       <SeoJsonLd
         json={[
           {
@@ -130,21 +130,21 @@ export default function MeditationHyderabadPage() {
         ]}
       />
 
-      <section className="max-w-6xl mx-auto px-6">
-        <h1 className="text-4xl md:text-5xl font-semibold text-[color:var(--ink)]">{copy.heroTitle}</h1>
-        <p className="mt-6 text-lg text-[color:var(--muted)] max-w-3xl">{copy.heroBody}</p>
+      <section className="max-w-6xl mx-auto px-[var(--gutter)]">
+        <h1 className="font-display text-[clamp(30px,4.4vw,48px)] leading-[1.1] tracking-[-0.02em] text-[color:var(--ink)]">{copy.heroTitle}</h1>
+        <p className="mt-5 text-[16px] sm:text-lg leading-relaxed text-[color:var(--muted)] max-w-3xl">{copy.heroBody}</p>
 
-        <div className="mt-8 flex flex-col sm:flex-row gap-4">
-          <Link href="/centers" className="inline-flex items-center justify-center rounded-full bg-[color:var(--primary)] px-6 py-3 text-[color:var(--on-primary)] font-semibold hover:bg-[color:var(--primary-600)] transition-colors">
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Link href="/centers" className="btn btn-primary btn-sm">
             {copy.ctaPrimary}
           </Link>
-          <Link href="/contact-us" className="inline-flex items-center justify-center rounded-full border border-[color:var(--border)] px-6 py-3 text-[color:var(--ink)] font-semibold hover:bg-[color:var(--surface-2)] transition-colors">
+          <Link href="/contact-us" className="btn btn-secondary btn-sm">
             {copy.ctaSecondary}
           </Link>
         </div>
       </section>
 
-      <section className="max-w-6xl mx-auto px-6 mt-14 grid md:grid-cols-3 gap-6">
+      <section className="max-w-6xl mx-auto px-[var(--gutter)] mt-12 grid md:grid-cols-3 gap-6">
         {copy.cards.map(([title, body]) => (
           <div key={title} className="rounded-2xl bg-[color:var(--surface)] border border-[color:var(--border)] shadow-soft p-6">
             <h2 className="text-xl font-semibold text-[color:var(--ink)]">{title}</h2>
@@ -153,7 +153,7 @@ export default function MeditationHyderabadPage() {
         ))}
       </section>
 
-      <section className="max-w-5xl mx-auto px-6 mt-14">
+      <section className="max-w-5xl mx-auto px-[var(--gutter)] mt-14">
         <h2 className="font-display text-[clamp(24px,2.8vw,32px)] font-medium leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">{copy.faqTitle}</h2>
         <div className="mt-6 space-y-4 text-[color:var(--muted)]">
           {copy.faqs.map(([question, answer], index) => (
@@ -173,7 +173,7 @@ export default function MeditationHyderabadPage() {
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-6 mt-14">
+      <section className="max-w-5xl mx-auto px-[var(--gutter)] mt-14">
         <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-soft">
           <h2 className="font-display text-[clamp(24px,2.8vw,32px)] font-medium leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">{copy.exploreTitle}</h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -189,6 +189,6 @@ export default function MeditationHyderabadPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

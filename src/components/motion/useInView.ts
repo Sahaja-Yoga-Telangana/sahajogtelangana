@@ -11,7 +11,7 @@ type UseInViewOptions = {
 export function useInView<T extends HTMLElement = HTMLDivElement>(
   options?: UseInViewOptions
 ) {
-  const { threshold = 0, rootMargin = '250px 0px 250px 0px', once = true } =
+  const { threshold = 0, rootMargin = '500px 0px 500px 0px', once = true } =
     options ?? {};
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
@@ -29,7 +29,7 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(
 
     const checkPosition = () => {
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight + 120 && rect.bottom > -120) {
+      if (rect.top < window.innerHeight + 450 && rect.bottom > -450) {
         setInView(true);
         return true;
       }
@@ -47,6 +47,7 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(
           if (once) {
             observer.disconnect();
             window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onScroll);
           }
         } else if (!once) {
           setInView(false);
@@ -62,16 +63,21 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(
         if (checkPosition() && once) {
           observer.disconnect();
           window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onScroll);
         }
       });
     };
 
     observer.observe(el);
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    const postLayoutRaf = window.requestAnimationFrame(onScroll);
     return () => {
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(postLayoutRaf);
     };
   }, [threshold, rootMargin, once]);
 

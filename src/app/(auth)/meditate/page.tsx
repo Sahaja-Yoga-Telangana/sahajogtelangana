@@ -1,185 +1,793 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 import type { IconType } from 'react-icons';
-import { FiArrowRight, FiBookOpen, FiHeadphones, FiSmartphone } from 'react-icons/fi';
-import JourneyHubEntry from '@/components/JourneyHubEntry';
+import { FiArrowRight, FiBookOpen, FiHeadphones, FiMapPin, FiSmartphone } from 'react-icons/fi';
 import SeoJsonLd from '@/components/SeoJsonLd';
 import DailyTalkOfTheDay from '@/components/DailyTalkOfTheDay';
-import MaskedReveal from '@/components/motion/MaskedReveal';
-import Reveal from '@/components/motion/Reveal';
 import { absoluteUrl, pageMetadata } from '@/lib/seo';
 import { getRequestLocale } from '@/lib/serverLocale';
 
 const content = {
   en: {
     heroEyebrow: 'Beginner-friendly daily practice',
-    heroTitle: 'A calm daily meditation practice that fits into 10 minutes.',
+    heroTitle: 'Experience Self-Realization & Daily Meditation',
     heroBody:
-      'Start with a simple Sahaja Yoga meditation routine, stay grounded with balancing guidance, and deepen your experience with guided sessions and the 21-day meditation path.',
-    need: 'What you need: a quiet corner, a chair or floor cushion, and a few undisturbed minutes.',
-    rhythm: 'Best rhythm: morning or evening. If you miss a day, continue gently the next day.',
-    start: 'Start Meditation Steps',
-    guide: 'Download Meditation Guide (PDF)',
-    online: 'Guided Online Meditation',
-    featureCards: [
-      ['Download Meditation & Balancing Guide', 'Keep a simple reference with meditation steps and balancing techniques for home practice.', 'Download Guide'],
-      ['Join Guided Online Meditation', 'Experience live and recorded guided meditations to deepen your practice.', 'Start Guided Meditation'],
-      ['21 Days Meditation Path', 'Deepen your meditation experience through a structured 21-day journey in the We Meditate app.', ''],
+      'Discover an effortless 10-minute meditation routine you can practice anywhere. Follow the simple Self-Realization steps below, gently balance your subtle channels, and settle into inner stillness.',
+    needLabel: 'What you need:',
+    need: 'A quiet spot, a chair or floor cushion, and 10 undisturbed minutes.',
+    rhythmLabel: 'Best rhythm:',
+    rhythm: 'Once in the morning and evening. Keep it gentle, without force or expectation.',
+    ctaPrimary: 'Begin Self-Realization',
+    ctaSecondary: 'Balancing Steps',
+    ctaCenters: 'Find a Free Center',
+
+    realizationEyebrow: 'First Experience',
+    realizationTitle: 'Experience Self-Realization at home',
+    realizationIntro:
+      'Sit comfortably with your shoes off, back relaxed, and left hand resting palm-up on your lap. Close your eyes gently and follow the seven guided steps below using your right hand.',
+    beforeNotes: [
+      'Sit comfortably on a chair or floor cushion with bare feet if possible',
+      'Keep your left palm open on your lap throughout',
+      'Close your eyes softly and address the inner Mother / Kundalini respectfully',
+      'If distracted by a thought, forgive yourself and let it pass without effort',
     ],
-    stepsHeader: ['Balancing Our Channels', 'Clear the subtle system through three guided balancing steps', 'Use these three simple balancing practices to settle the left, right, and central channels before meditation.'],
-    stepsMatajiNote: 'Practice these balancing steps in front of Shri Mataji with gentle attention and sincerity.',
+    portraitCaption: 'Practice with sincere attention before Shri Mataji’s photograph or simply in quiet inward stillness.',
+    afterTitle: 'After step 7, sit silently for 2–3 minutes',
+    afterBody:
+      'Keep both palms facing upward on your lap with eyes closed. Gently notice the top of your head or the center of your palms—many beginners feel a cool or warm breeze, tingling on the fingertips, or a calm mental quiet.',
+    realizationSteps: [
+      {
+        place: 'Right hand on the left side of your chest (Heart)',
+        affirmation: '“Mother, am I the Spirit?”',
+        hint: 'Ask silently from the heart 3 times',
+      },
+      {
+        place: 'Right hand on your upper abdomen, just below the ribs on the left',
+        affirmation: '“Mother, am I my own master?”',
+        hint: 'Ask silently 3 times',
+      },
+      {
+        place: 'Right hand on your lower abdomen, at the left hip crease',
+        affirmation: '“Mother, please give me Pure Knowledge.”',
+        hint: 'Request silently 6 times',
+      },
+      {
+        place: 'Bring right hand back to your upper left abdomen',
+        affirmation: '“Mother, I am my own master.”',
+        hint: 'Affirm gently 3 times',
+      },
+      {
+        place: 'Bring right hand back over the Heart (left chest)',
+        affirmation: '“Mother, I am the Spirit.”',
+        hint: 'Affirm gently 3 times',
+      },
+      {
+        place: 'Place right hand across your forehead and tilt your head slightly forward',
+        affirmation: '“Mother, I forgive everyone, including myself.”',
+        hint: 'Say sincerely a few times without recalling names',
+      },
+      {
+        place: 'Place palm center firmly on top of your head (Sahasrara) and gently rotate the scalp clockwise 7 times',
+        affirmation: '“Mother, please give me my Self-Realization.”',
+        hint: 'Slowly lower your hand back onto your lap and rest in silence',
+      },
+    ],
+
+    stepsHeader: [
+      'Balancing Our Channels',
+      'Settle left, right, and central energy before meditation',
+      'If your mind feels sluggish or overactive, use these three simple elemental balancing steps for 2–3 minutes.',
+    ],
     steps: [
-      ['Clearing the left channel', 'Cleaning the left channel helps remove the tendency to become over-emotional and dwell in the past.', '/meditation-steps/1.png', 'Keep the left hand on the lap, and the right hand on the earth. Keep your attention on the left palm.', 'Affirmation: Mother please clear my left channel and remove all negativities through Mother Earth.'],
-      ['Clearing the right channel', 'Cleaning the right side helps reduce over-planning, mental strain, and stressed thoughts.', '/meditation-steps/2.png', 'Keep the right hand on the lap, and bend the left arm toward the sky. Keep your attention on the right palm.', 'Affirmation: Mother please clear my right channel and remove all negativities through Sky element.'],
-      ['Clearing the central channel', 'Once both channels are cleansed, it becomes easier to remain in meditation and settle into the center.', '/meditation-steps/3.png', 'Keep both hands on the lap and place your attention on the top of the head, the Sahasrara.', 'Affirmation: Mother please give us the state of thoughtless awareness and let us be in joy.'],
+      {
+        tag: 'Step 01 · Left Channel',
+        title: 'Clearing the left channel',
+        why: 'Calms heaviness, over-emotionality, or dwelling on past regrets through the Earth element.',
+        image: '/meditation-steps/1.png',
+        posture: 'Rest your left palm open on your lap and point your right hand downward toward Mother Earth (or rest it on the ground).',
+        affirmation: '“Mother, please clear my left channel and absorb all past heaviness into the Earth.”',
+      },
+      {
+        tag: 'Step 02 · Right Channel',
+        title: 'Clearing the right channel',
+        why: 'Cools mental restlessness, over-planning, worry, and stress through the Ether / Sky element.',
+        image: '/meditation-steps/2.png',
+        posture: 'Keep your right palm open on your lap and raise your left hand bent at the elbow, palm facing behind/upward.',
+        affirmation: '“Mother, please clear my right channel and release all stress and over-activity into the Sky.”',
+      },
+      {
+        tag: 'Step 03 · Central Channel',
+        title: 'Settling into balance',
+        why: 'Once both sides calm down, attention rises effortlessly into Thoughtless Awareness (Nirvichara Samadhi).',
+        image: '/meditation-steps/3.png',
+        posture: 'Rest both hands palm-up on your lap and place your gentle attention above the top of your head (Sahasrara).',
+        affirmation: '“Mother, please grant us thoughtless awareness and keep us in inner peace.”',
+      },
     ],
-    subtleHeader: ['Subtle Balance', 'Understand the subtle system', 'The subtle system image below shows the channels and chakras that support meditation, balance, and inner ascent.'],
+
+    subtleHeader: [
+      'Subtle Balance',
+      'Understand the subtle system',
+      'Inside every human being lies a subtle network of three vertical channels (Nadis) and seven energy centers (Chakras) awakened gently by the Kundalini.',
+    ],
     subtleChannels: [
-      ['Left Channel', 'The left channel governs our emotions, desires, and our connection with the past. By balancing this channel we can remove any weight from our past which is holding us back, allowing us to feel motivated and to believe in ourselves.'],
-      ['Right Channel', 'The right channel corresponds to all of our thoughts, actions and our connection with the future. By cleansing this channel we can calm down our thoughts and remove any worries about the future.'],
-      ['Central Channel', 'The central channel is the path of balance and ascent. When we raise our Kundalini through this channel we are guided towards a higher awareness which facilitates our spiritual evolution and allows us to reach a blissful state which is beyond our mental understanding.'],
+      {
+        title: 'Left Channel (Ida Nadi — Moon / Past)',
+        body: 'Governs our emotions, desires, and connection with the past. Balancing it lifts lethargy and self-doubt so we feel naturally joyful and motivated.',
+      },
+      {
+        title: 'Right Channel (Pingala Nadi — Sun / Future)',
+        body: 'Governs physical activity, planning, and thoughts about the future. Clearing it calms mental overdrive, tension, and anxiety.',
+      },
+      {
+        title: 'Central Channel (Sushumna Nadi — Balance & Ascent)',
+        body: 'The middle path of spiritual evolution in the present moment. When the Kundalini ascends here, you enter deep peace beyond anxious thoughts.',
+      },
     ],
-    resourcesHeader: ['Practice Resources', 'Continue with guided meditation and home practice', 'Use these resources to keep your meditation consistent, go deeper with guided sessions, and stay connected to the practice day by day.'],
-    talkHeader: ['Talk of the Day', 'Meditate with today\'s talk', 'A new talk by Shri Mataji every day. Listen to today\'s talk and settle into thoughtless awareness.'],
+    subtleFootnote: 'Seven main Chakras along the spine nourish physical, emotional, and creative qualities automatically as the Kundalini passes through them.',
+
+    expectHeader: [
+      'What to Expect',
+      'How a typical daily or weekly session flows',
+      'Whether you meditate alone at home or join a free weekly center in Telangana, every session is relaxed, unhurried, and welcoming.',
+    ],
+    expectSteps: [
+      ['Arrive and settle.', 'Take a seat comfortably and let the rush of the day drop away.'],
+      ['Guided Self-Realization.', 'Awaken your inner energy gently at your own pace with eyes closed.'],
+      ['Silent collective meditation.', 'Sit quietly for 5–10 minutes in Thoughtless Awareness, letting thoughts pass.'],
+      ['Clear & balance.', 'Use quick Left / Right hand postures or an evening salt-water footsoak whenever needed.'],
+      ['Simple home guidance.', 'Take away practical ways to keep your attention balanced during work or study.'],
+      ['Open conversation.', 'Ask volunteers any questions openly in a friendly, non-commercial atmosphere.'],
+    ],
+    goodToKnowTitle: 'Good to know',
+    goodToKnow: [
+      {
+        title: 'Always 100% free',
+        body: 'Sahaja Yoga classes, materials, and local centers never charge fees or ask for donations.',
+      },
+      {
+        title: 'Chair or floor seating',
+        body: 'You never need difficult postures or flexible joints—sitting comfortably on a chair works equally well.',
+      },
+      {
+        title: 'Evening salt-water footsoak',
+        body: 'Soaking feet in warm or cool water with a handful of salt for 10 minutes before bedtime absorbs deep fatigue cleanly.',
+      },
+      {
+        title: 'Weekly local sessions',
+        body: 'Meditating together at one of our 30+ Telangana centers helps beginners feel peaceful vibrations far more easily.',
+      },
+    ],
+
+    resourcesHeader: [
+      'Practice Resources',
+      'Continue your meditation at home',
+      'Download our printable guide, try guided audio sessions, or find a free center near you.',
+    ],
+    featureCards: [
+      {
+        title: 'Meditation & Balancing Guide (PDF)',
+        description: 'Printable step-by-step reference covering Self-Realization, channel clearing, and footsoak instructions.',
+        href: '/Meditation-and-Balancing-Guide.pdf',
+        label: 'Download PDF',
+        icon: 'book',
+      },
+      {
+        title: 'Guided Online Meditation',
+        description: 'Listen to calm guided meditations to deepen your silent daily practice anytime.',
+        href: 'https://wemeditate.com/meditations',
+        label: 'Listen Now',
+        icon: 'audio',
+      },
+      {
+        title: 'We Meditate 21-Day Path',
+        description: 'Follow structured daily sessions in the free We Meditate mobile app.',
+        icon: 'app',
+      },
+    ],
     stores: ['Download on App Store', 'Get it on Google Play'],
+    journeyBannerTitle: 'Ready to meditate with others nearby?',
+    journeyBannerBody: 'Browse weekly sessions across Hyderabad by day and time, or answer 3 quick questions to get a personal recommendation.',
+    journeyPrimary: 'Browse Centers',
+    journeySecondary: 'Personalize My Path',
+    talkHeader: [
+      'Talk of the Day',
+      'Meditate with today’s talk',
+      'Listen to a short excerpt from Shri Mataji and rest gently in thoughtless awareness afterward.',
+    ],
   },
   te: {
     heroEyebrow: 'ప్రారంభికులకు అనువైన నిత్య సాధన',
-    heroTitle: '10 నిమిషాల్లో సరిపోయే ప్రశాంతమైన నిత్య ధ్యాన సాధన.',
-    heroBody: 'సరళమైన సహజ యోగ ధ్యానంతో ప్రారంభించి, సమతుల్యత మార్గదర్శకంతో స్థిరపడుతూ, మార్గదర్శిత సెషన్లు మరియు 21 రోజుల ధ్యాన మార్గంతో మీ అనుభవాన్ని మరింత లోతుగా చేసుకోండి.',
-    need: 'మీకు కావలసింది: నిశ్శబ్దమైన మూల, కుర్చీ లేదా నేలపై కుషన్, మరియు కొద్దిసేపు అంతరాయం లేకుండా ఉండే సమయం.',
-    rhythm: 'సరైన సమయం: ఉదయం లేదా సాయంత్రం. ఒక రోజు మిస్ అయితే, మరుసటి రోజు మృదువుగా తిరిగి ప్రారంభించండి.',
-    start: 'ధ్యాన దశలను ప్రారంభించండి',
-    guide: 'ధ్యాన మార్గదర్శిని డౌన్‌లోడ్ చేయండి (PDF)',
-    online: 'ఆన్‌లైన్ మార్గదర్శిత ధ్యానం',
-    featureCards: [
-      ['ధ్యానం & బ్యాలెన్సింగ్ గైడ్ డౌన్‌లోడ్ చేయండి', 'ఇంటి వద్ద ధ్యానాన్ని స్థిరంగా కొనసాగించేందుకు సరళమైన మార్గదర్శిని ఉపయోగించండి.', 'గైడ్ డౌన్‌లోడ్ చేయండి'],
-      ['ఆన్‌లైన్ మార్గదర్శిత ధ్యానంలో చేరండి', 'మార్గదర్శిత ధ్యాన సెషన్లతో మీ సాధనను మరింత లోతుగా చేసుకోండి.', 'మార్గదర్శిత ధ్యానం ప్రారంభించండి'],
-      ['21 రోజుల ధ్యాన మార్గం', 'We Meditate యాప్‌తో ఇంటి సాధనను క్రమబద్ధంగా కొనసాగించండి.', ''],
+    heroTitle: 'స్వీయ సాక్షాత్కారం & రోజువారీ ధ్యానాన్ని అనుభవించండి',
+    heroBody:
+      'ఎక్కడైనా సులభంగా చేయగల 10 నిమిషాల సహజ యోగ ధ్యానాన్ని ప్రారంభించండి. క్రింది సరళమైన దశలను అనుసరించి నాళాలను సమతుల్యం చేసుకుని ప్రశాంతతలో నిలవండి.',
+    needLabel: 'మీకు కావలసింది:',
+    need: 'నిశ్శబ్దమైన చోటు, కుర్చీ లేదా కుషన్, మరియు 10 నిమిషాల ప్రశాంత సమయం.',
+    rhythmLabel: 'సరైన క్రమం:',
+    rhythm: 'ఉదయం మరియు సాయంత్రం — బలవంతం లేకుండా మృదువుగా సాధన చేయండి.',
+    ctaPrimary: 'సాక్షాత్కారం ప్రారంభించండి',
+    ctaSecondary: 'నాళాల సమతుల్యత',
+    ctaCenters: 'సమీప కేంద్రాలు చూడండి',
+
+    realizationEyebrow: 'మొదటి అనుభవం',
+    realizationTitle: 'ఇంట్లోనే స్వీయ సాక్షాత్కారాన్ని పొందండి',
+    realizationIntro:
+      'పాదరక్షలు తీసివేసి సౌకర్యవంతంగా కూర్చోండి. ఎడమ చేయిని అరచేయి పైకి ఉండేలా ఒడిలో ఉంచి, కళ్లు మృదువుగా మూసుకుని కుడి చేయితో క్రింది ఏడు దశలను అనుసరించండి.',
+    beforeNotes: [
+      'కుర్చీ లేదా నేలపై సౌకర్యవంతంగా, సాధ్యమైతే చెప్పులు లేకుండా కూర్చోండి',
+      'సాధన అంతటా ఎడమ అరచేయిని తెరిచి ఒడిలో ఉంచండి',
+      'కళ్లు మూసుకుని మీ లోపల ఉన్న తల్లి శక్తిని గౌరవంగా ప్రార్థించండి',
+      'ఆలోచనలు వస్తే వాటితో పోరాడకండి — మృదువుగా క్షమించి వదిలేయండి',
     ],
-    stepsHeader: ['మన నాళాల సమతుల్యత', 'మూడు మార్గదర్శిత దశలతో సూక్ష్మ వ్యవస్థను శుభ్రపరచండి', 'ధ్యానం ముందు ఎడమ, కుడి, మధ్య నాళాలను సమతుల్యం చేసేందుకు ఈ మూడు సులభమైన పద్ధతులను ఉపయోగించండి.'],
-    stepsMatajiNote: 'ఈ బ్యాలెన్సింగ్ దశలను శ్రీమాతాజీ ముందు మృదువైన ధ్యాసతో, హృదయపూర్వకంగా ఆచరించండి.',
+    portraitCaption: 'శ్రీమాతాజీ చిత్రం ముందు లేదా ప్రశాంత నిశ్శబ్దంలో హృదయపూర్వకంగా సాధన చేయండి.',
+    afterTitle: '7వ దశ తర్వాత 2–3 నిమిషాలు నిశ్శబ్దంగా కూర్చోండి',
+    afterBody:
+      'రెండు అరచేతులను పైకి ఉంచి కళ్లు మూసుకుని కూర్చోండి. మీ అరచేతులు మరియు తల పైభాగంలో చల్లని లేదా వెచ్చని చైతన్య స్పర్శను మృదువుగా గమనించండి.',
+    realizationSteps: [
+      {
+        place: 'కుడి చేయిని ఛాతీ ఎడమ వైపున (హృదయం వద్ద) ఉంచండి',
+        affirmation: '“మాతాజీ, నేను ఆత్మస్వరూపుడనా?”',
+        hint: 'మనసులో 3 సార్లు అడగండి',
+      },
+      {
+        place: 'కుడి చేయిని పొత్తికడుపు పైభాగంలో ఎడమ ప్రక్కన ఉంచండి',
+        affirmation: '“మాతాజీ, నేను నాకు నేనే గురువునా?”',
+        hint: 'మనసులో 3 సార్లు అడగండి',
+      },
+      {
+        place: 'కుడి చేయిని పొత్తికడుపు క్రింది భాగంలో ఎడమ వైపున ఉంచండి',
+        affirmation: '“మాతాజీ, దయచేసి నాకు శుద్ధ జ్ఞానాన్ని ప్రసాదించండి.”',
+        hint: 'మనసులో 6 సార్లు ప్రార్థించండి',
+      },
+      {
+        place: 'కుడి చేయిని తిరిగి పొత్తికడుపు పైభాగం ఎడమ వైపున ఉంచండి',
+        affirmation: '“మాతాజీ, నేను నాకు నేనే గురువును.”',
+        hint: '3 సార్లు దృఢంగా మనసులో చెప్పండి',
+      },
+      {
+        place: 'కుడి చేయిని తిరిగి హృదయం వద్ద ఉంచండి',
+        affirmation: '“మాతాజీ, నేను శుద్ధ ఆత్మస్వరూపుడను.”',
+        hint: '3 సార్లు మనసులో చెప్పండి',
+      },
+      {
+        place: 'కుడి చేయిని నుదుటిపై ఉంచి తలను కొద్దిగా ముందుకు వంచండి',
+        affirmation: '“మాతాజీ, నేను అందరినీ క్షమిస్తున్నాను, నన్ను నేను కూడా క్షమిస్తున్నాను.”',
+        hint: 'ఎవరి పేరూ తలచుకోకుండా హృదయపూర్వకంగా చెప్పండి',
+      },
+      {
+        place: 'కుడి అరచేయి మధ్య భాగాన్ని తల పైభాగంలో (బ్రహ్మరంధ్రంపై) ఉంచి గడియార దిశలో 7 సార్లు మెల్లగా తిప్పండి',
+        affirmation: '“మాతాజీ, దయచేసి నాకు స్వీయ సాక్షాత్కారాన్ని ప్రసాదించండి.”',
+        hint: 'తర్వాత చేయిని ఒడిలో ఉంచి నిశ్శబ్దంగా కూర్చోండి',
+      },
+    ],
+
+    stepsHeader: [
+      'మన నాళాల సమతుల్యత',
+      'ధ్యానానికి ముందు ఎడమ, కుడి, మధ్య నాళాలను ప్రశాంతపరచండి',
+      'ఆలోచనలు ఎక్కువగా లేదా అలసటగా అనిపించినప్పుడు ఈ మూడు సరళమైన దశలను 2–3 నిమిషాలు చేయండి.',
+    ],
     steps: [
-      ['ఎడమ నాళం శుభ్రపరచడం', 'ఎడమ నాళాన్ని శుభ్రపరచడం వల్ల అధిక భావోద్వేగం మరియు గతంలోనే ఉండిపోవడం తగ్గుతుంది.', '/meditation-steps/1.png', 'ఎడమ చేయిని ఒడిలో ఉంచి, కుడి చేయిని భూమి వైపు ఉంచండి. ఎడమ అరపై ధ్యాస ఉంచండి.', 'ఆఫర్మేషన్: మాతాజీ, దయచేసి నా ఎడమ నాళాన్ని శుభ్రపరచి మాతృభూమి ద్వారా అన్ని ప్రతికూలతలను తొలగించండి.'],
-      ['కుడి నాళం శుభ్రపరచడం', 'కుడి వైపు శుభ్రపరచడం వల్ల అధిక ప్రణాళిక, ఒత్తిడిగల ఆలోచనలు తగ్గుతాయి.', '/meditation-steps/2.png', 'కుడి చేయిని ఒడిలో ఉంచి, ఎడమ చేయిని పైకి వంచి ఆకాశం వైపు ఉంచండి. కుడి అరపై ధ్యాస ఉంచండి.', 'ఆఫర్మేషన్: మాతాజీ, దయచేసి నా కుడి నాళాన్ని శుభ్రపరచి ఆకాశ తత్వం ద్వారా అన్ని ప్రతికూలతలను తొలగించండి.'],
-      ['మధ్య నాళం శుభ్రపరచడం', 'ఈ రెండు నాళాలు శుభ్రమైన తర్వాత ధ్యాన స్థితిలో ఉండటం మరింత సులభమవుతుంది.', '/meditation-steps/3.png', 'రెండు చేతులను ఒడిలో ఉంచి, మీ ధ్యాసను తల పైభాగమైన సహస్రారంపై ఉంచండి.', 'ఆఫర్మేషన్: మాతాజీ, దయచేసి మాకు నిర్విచార చైతన్య స్థితిని ప్రసాదించి ఆనందంలో నిలిపించండి.'],
+      {
+        tag: 'దశ 01 · ఎడమ నాళం',
+        title: 'ఎడమ నాళం శుభ్రపరచడం',
+        why: 'భూతత్వం సహాయంతో గత ఆలోచనలు, భావోద్వేగ భారాన్ని ప్రశాంతపరుస్తుంది.',
+        image: '/meditation-steps/1.png',
+        posture: 'ఎడమ అరచేయిని ఒడిలో ఉంచి, కుడి చేయిని నేల వైపు (భూమాత వైపు) చూపండి.',
+        affirmation: '“మాతాజీ, దయచేసి నా ఎడమ నాళాన్ని శుభ్రపరచి గత భారాన్ని భూమిలోకి తీసుకోండి.”',
+      },
+      {
+        tag: 'దశ 02 · కుడి నాళం',
+        title: 'కుడి నాళం శుభ్రపరచడం',
+        why: 'ఆకాశ తత్వంతో అధిక ఆలోచనలు, భవిష్యత్తు ఆందోళన మరియు మానసిక ఒత్తిడిని తగ్గిస్తుంది.',
+        image: '/meditation-steps/2.png',
+        posture: 'కుడి అరచేయిని ఒడిలో ఉంచి, ఎడమ చేయిని మోచేతి వద్ద వంచి అరచేయిని పైకి/వెనుకకు ఉంచండి.',
+        affirmation: '“మాతాజీ, దయచేసి నా కుడి నాళాన్ని శుభ్రపరచి ఒత్తిడిని ఆకాశంలోకి వదిలివేయండి.”',
+      },
+      {
+        tag: 'దశ 03 · మధ్య నాళం',
+        title: 'సమతుల్యతలోకి చేరడం',
+        why: 'రెండు వైపులా ప్రశాంతం అయిన తర్వాత నిర్విచార చైతన్య స్థితి సహజంగా కలుగుతుంది.',
+        image: '/meditation-steps/3.png',
+        posture: 'రెండు చేతులను ఒడిలో ఉంచి తల పైభాగం (సహస్రారం) వద్ద ధ్యాస ఉంచండి.',
+        affirmation: '“మాతాజీ, దయచేసి మాకు నిర్విచార చైతన్య స్థితిని మరియు శాంతిని ప్రసాదించండి.”',
+      },
     ],
-    subtleHeader: ['సూక్ష్మ సమతుల్యత', 'సూక్ష్మ వ్యవస్థను అర్థం చేసుకోండి', 'క్రింద ఉన్న సూక్ష్మ వ్యవస్థ చిత్రం ధ్యానం, సమతుల్యత, మరియు అంతరారూఢికి మద్దతు ఇచ్చే నాళాలు మరియు చక్రాలను చూపిస్తుంది.'],
+
+    subtleHeader: [
+      'సూక్ష్మ సమతుల్యత',
+      'సూక్ష్మ వ్యవస్థను అర్థం చేసుకోండి',
+      'ప్రతి మానవునిలో కుండలిని శక్తి మేల్కొల్పే మూడు ప్రధాన నాళాలు మరియు ఏడు చక్రాలు ఉన్నాయి.',
+    ],
     subtleChannels: [
-      ['ఎడమ నాళం', 'ఎడమ నాళం మన భావోద్వేగాలు, కోరికలు, మరియు గతంతో ఉన్న అనుబంధాన్ని నియంత్రిస్తుంది. ఈ నాళాన్ని సమతుల్యం చేయడం ద్వారా మనల్ని వెనక్కి లాగుతున్న గతభారాన్ని తొలగించి, మళ్లీ ఉత్సాహంతో ముందుకు సాగేందుకు, మనపై నమ్మకం పెంచుకునేందుకు సహాయపడుతుంది.'],
-      ['కుడి నాళం', 'కుడి నాళం మన ఆలోచనలు, చర్యలు, మరియు భవిష్యత్తుతో ఉన్న అనుబంధాన్ని సూచిస్తుంది. ఈ నాళాన్ని శుభ్రపరచడం ద్వారా ఆలోచనలను ప్రశాంతపరచి, భవిష్యత్తుపై ఉన్న ఆందోళనలను తగ్గించవచ్చు.'],
-      ['మధ్య నాళం', 'మధ్య నాళం సమతుల్యత మరియు ఆరూఢి మార్గం. ఈ నాళం ద్వారా మన కుండలిని ఆరూఢి చెందినప్పుడు, అది మనల్ని ఉన్నతమైన చైతన్య స్థితికి నడిపిస్తుంది. అది ఆధ్యాత్మిక వికాసాన్ని సులభతరం చేసి, మనసుకు అతీతమైన ఆనంద స్థితికి చేరుస్తుంది.'],
+      {
+        title: 'ఎడమ నాళం (ఇడా నాడి — చంద్ర / గతం)',
+        body: 'భావోద్వేగాలు, కోరికలు మరియు గతాన్ని నియంత్రిస్తుంది. దీనిని శుభ్రపరచడం వల్ల ఉత్సాహం, ఆనందం పెరుగుతాయి.',
+      },
+      {
+        title: 'కుడి నాళం (పింగళా నాడి — సూర్య / భవిష్యత్తు)',
+        body: 'ఆలోచనలు, ప్రణాళికలు, భవిష్యత్తు కార్యాచరణకు సంబంధించినది. దీనిని ప్రశాంతపరచడం వల్ల ఒత్తిడి తగ్గుతుంది.',
+      },
+      {
+        title: 'మధ్య నాళం (సుషుమ్న నాడి — సమతుల్యత & ఆరూఢి)',
+        body: 'వర్తమాన క్షణంలో ఉండే సమతుల్య మార్గం. కుండలిని దీని ద్వారా ప్రవహించినప్పుడు లోతైన శాంతి కలుగుతుంది.',
+      },
     ],
-    resourcesHeader: ['సాధన వనరులు', 'మార్గదర్శిత ధ్యానం మరియు ఇంటి సాధనతో కొనసాగండి', 'మీ ధ్యానాన్ని నియమితంగా కొనసాగించడానికి, మార్గదర్శిత సెషన్లతో లోతుగా అనుభవించడానికి, మరియు రోజువారీ సాధనతో అనుసంధానంగా ఉండడానికి ఈ వనరులను ఉపయోగించండి.'],
-    talkHeader: ['నేటి ప్రసంగం', 'నేటి ప్రసంగంతో ధ్యానం చేయండి', 'ప్రతి రోజు శ్రీమాతాజీ కొత్త ప్రసంగం ఉంటుంది. నేటి ప్రసంగాన్ని విని నిర్విచార చైతన్య స్థితిలో నిలవండి.'],
+    subtleFootnote: 'వెన్నెముక వెంబడి ఉన్న ఏడు చక్రాలు కుండలిని శక్తి ద్వారా సహజంగా సమతుల్యమవుతాయి.',
+
+    expectHeader: [
+      'మీరు ఏమి ఆశించవచ్చు',
+      'సాధారణ ధ్యాన సెషన్ ఎలా సాగుతుంది',
+      'మీరు ఇంట్లో సాధన చేసినా లేదా సమీప కేంద్రంలో పాల్గొన్నా, ప్రతి సెషన్ ప్రశాంతంగా, సులభంగా ఉంటుంది.',
+    ],
+    expectSteps: [
+      ['రాగానే ప్రశాంతపడండి.', 'సౌకర్యవంతంగా కూర్చుని రోజువారీ ఒత్తిడిని వదిలేయండి.'],
+      ['స్వీయ సాక్షాత్కారం.', 'కళ్లు మూసుకుని మీ అంతర్గత శక్తిని మృదువుగా మేల్కొల్పండి.'],
+      ['నిశ్శబ్ద సామూహిక ధ్యానం.', 'నిర్విచార స్థితిలో 5–10 నిమిషాలు ప్రశాంతంగా కూర్చోండి.'],
+      ['నాళాల సమతుల్యత.', 'అవసరమైనప్పుడు సులభమైన సమతుల్య పద్ధతులు లేదా ఉప్పు నీటి ఫుట్‌సోక్ చేయండి.'],
+      ['ఇంటి సాధన మార్గదర్శనం.', 'రోజువారీ పనుల్లోనూ ప్రశాంతత నిలుపుకునే చిట్కాలు నేర్చుకోండి.'],
+      ['సందేహాల నివృత్తి.', 'వాలంటీర్లతో స్నేహపూర్వక వాతావరణంలో మీ ప్రశ్నలు పంచుకోండి.'],
+    ],
+    goodToKnowTitle: 'తెలుసుకోవాల్సినవి',
+    goodToKnow: [
+      {
+        title: 'ఎల్లప్పుడూ ఉచితం',
+        body: 'సహజ యోగ తరగతులు, కేంద్రాలు, మార్గదర్శకాలు పూర్తిగా ఉచితం.',
+      },
+      {
+        title: 'కుర్చీ లేదా నేల',
+        body: 'కష్టమైన ఆసనాలు అవసరం లేదు — కుర్చీలో కూర్చుని కూడా సులభంగా ధ్యానం చేయవచ్చు.',
+      },
+      {
+        title: 'సాయంత్రం ఫుట్‌సోక్',
+        body: 'రాత్రి పడుకునే ముందు ఉప్పు వేసిన నీటిలో 10 నిమిషాలు పాదాలు ఉంచడం అలసటను తగ్గిస్తుంది.',
+      },
+      {
+        title: 'వారాంత సమీప కేంద్రాలు',
+        body: 'తెలంగాణలోని 30+ కేంద్రాలలో సామూహిక ధ్యానం వల్ల లోతైన అనుభూతి కలుగుతుంది.',
+      },
+    ],
+
+    resourcesHeader: [
+      'సాధన వనరులు',
+      'ఇంట్లో మీ ధ్యానాన్ని కొనసాగించండి',
+      'డౌన్‌లోడ్ చేసుకోగల గైడ్, ఆన్‌లైన్ ధ్యానాలు, లేదా మీకు సమీప కేంద్రం ఎంచుకోండి.',
+    ],
+    featureCards: [
+      {
+        title: 'ధ్యానం & బ్యాలెన్సింగ్ గైడ్ (PDF)',
+        description: 'స్వీయ సాక్షాత్కారం మరియు సమతుల్య పద్ధతుల కోసం ముద్రించగల మార్గదర్శిని.',
+        href: '/Meditation-and-Balancing-Guide.pdf',
+        label: 'PDF డౌన్‌లోడ్ చేయండి',
+        icon: 'book',
+      },
+      {
+        title: 'ఆన్‌లైన్ మార్గదర్శిత ధ్యానం',
+        description: 'మీ రోజువారీ ధ్యానాన్ని లోతుగా చేసుకోవడానికి రికార్డ్ చేసిన సెషన్లను వినండి.',
+        href: 'https://wemeditate.com/meditations',
+        label: 'ఇప్పుడు వినండి',
+        icon: 'audio',
+      },
+      {
+        title: '21 రోజుల ధ్యాన మార్గం',
+        description: 'We Meditate యాప్‌లో 21 రోజుల క్రమబద్ధమైన సెషన్లను అనుసరించండి.',
+        icon: 'app',
+      },
+    ],
     stores: ['యాప్ స్టోర్‌లో డౌన్‌లోడ్ చేయండి', 'గూగుల్ ప్లేలో పొందండి'],
+    journeyBannerTitle: 'సమీప కేంద్రంలో ధ్యానం చేయాలనుకుంటున్నారా?',
+    journeyBannerBody: 'రోజు, సమయం వారీగా హైదరాబాద్ కేంద్రాలను చూడండి లేదా మీకు సరైన మార్గాన్ని ఎంచుకోండి.',
+    journeyPrimary: 'కేంద్రాలను చూడండి',
+    journeySecondary: 'నా మార్గాన్ని ఎంచుకోండి',
+    talkHeader: [
+      'నేటి ప్రసంగం',
+      'నేటి ప్రసంగంతో ధ్యానం చేయండి',
+      'శ్రీమాతాజీ ప్రసంగాన్ని విని, అనంతరం నిర్విచార చైతన్య స్థితిలో నిశ్శబ్దంగా కూర్చోండి.',
+    ],
   },
 } as const;
-
-const heroButtonBase = 'inline-flex min-h-[52px] items-center justify-center whitespace-nowrap rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300 ease-out shadow-sm';
-const heroButtonVariants = {
-  primary: `${heroButtonBase} bg-[color:var(--primary)] text-[color:var(--on-primary)] hover:-translate-y-0.5 hover:bg-[color:var(--primary-600)] hover:shadow-soft`,
-  secondary: `${heroButtonBase} border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_92%,transparent)] text-[color:var(--ink)] hover:-translate-y-0.5 hover:bg-[color:var(--surface-2)] hover:shadow-soft`,
-  tertiary: `${heroButtonBase} border border-[color:var(--focus)] bg-[color:color-mix(in_srgb,var(--surface-2)_72%,transparent)] text-[color:var(--ink)] hover:-translate-y-0.5 hover:bg-[color:color-mix(in_srgb,var(--surface)_92%,transparent)] hover:shadow-soft`,
-};
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = pageMetadata({
   title: 'Simple Daily Sahaja Yoga Meditation',
-  description: 'A beginner-friendly 10-minute Sahaja Yoga meditation routine with daily steps, balancing techniques, and guided online resources.',
+  description:
+    'Experience Self-Realization at home with a calm 10-minute Sahaja Yoga routine, clean channel-balancing steps, subtle system guide, and free local centers.',
   path: '/meditate',
   image: '/meditate-hero.png',
 });
 
-function SectionHeader({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+function SectionHeader({
+  eyebrow,
+  title,
+  description,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+}) {
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-2xl">
       <p className="eyebrow">{eyebrow}</p>
-      <h2 className="mt-4 font-display text-[clamp(24px,2.8vw,32px)] leading-[1.2] tracking-[-0.01em] text-[color:var(--ink)]">
+      <h2 className="mt-3 font-display text-[clamp(24px,3vw,36px)] leading-[1.18] tracking-[-0.015em] text-[color:var(--ink)]">
         {title}
       </h2>
-      <p className="mt-4 text-sm leading-7 text-[color:var(--muted)] md:text-base md:leading-8">{description}</p>
+      <p className="mt-3 text-[15.5px] leading-[1.75] text-[color:var(--muted)] md:text-base">{description}</p>
     </div>
   );
 }
 
-function FeatureCard({ title, description, href, label, icon: Icon, stores }: { title: string; description: string; href?: string; label?: string; icon: IconType; stores?: Array<{ href: string; label: string }>; }) {
-  return <article className="group h-full rounded-[28px] border border-[color:var(--border)] bg-[linear-gradient(135deg,_color-mix(in_srgb,var(--surface)_94%,transparent),_color-mix(in_srgb,var(--surface-2)_72%,transparent))] p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-soft md:p-8"><div className="flex h-full flex-col"><div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[color:var(--border)] bg-[linear-gradient(135deg,_color-mix(in_srgb,var(--surface)_96%,transparent),_color-mix(in_srgb,var(--surface-2)_88%,transparent))] text-[color:var(--primary)] shadow-sm dark:text-[color:var(--accent)] md:h-12 md:w-12"><Icon className="h-5 w-5" aria-hidden="true" /></div><h3 className="mt-5 text-lg font-semibold leading-7 text-[color:var(--ink)] md:mt-6 md:text-2xl">{title}</h3><p className="mt-3 text-sm leading-7 text-[color:var(--muted)] md:text-base">{description}</p><div className="mt-6">{stores ? <div className="flex flex-col gap-3">{stores.map((store) => <a key={store.label} href={store.href} target="_blank" rel="noopener noreferrer" className={`${heroButtonVariants.secondary} w-full px-4 text-center text-sm md:text-base`}>{store.label}</a>)}</div> : <div className="flex"><a href={href} target="_blank" rel="noopener noreferrer" className={`${heroButtonVariants.primary} w-full px-4 text-center text-sm md:text-base`}><span>{label}</span><FiArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></a></div>}</div></div></article>;
-}
+const iconMap: Record<'book' | 'audio' | 'app', IconType> = {
+  book: FiBookOpen,
+  audio: FiHeadphones,
+  app: FiSmartphone,
+};
 
 export default function MeditatePage() {
   const locale = getRequestLocale();
   const copy = content[locale];
-  const featureCards = [
-    { title: copy.featureCards[0][0], description: copy.featureCards[0][1], href: '/Meditation-and-Balancing-Guide.pdf', label: copy.featureCards[0][2], icon: FiBookOpen },
-    { title: copy.featureCards[1][0], description: copy.featureCards[1][1], href: 'https://wemeditate.com/meditations', label: copy.featureCards[1][2], icon: FiHeadphones },
-    { title: copy.featureCards[2][0], description: copy.featureCards[2][1], icon: FiSmartphone, stores: [{ href: 'https://apps.apple.com/in/app/we-meditate/id6465684494', label: copy.stores[0] }, { href: 'https://play.google.com/store/apps/details?id=co.wemeditate.sahajaapp&pcampaignid=web_share', label: copy.stores[1] }] },
-  ];
 
   return (
-    <main className="bg-[color:var(--bg)]">
-      <SeoJsonLd json={[{ '@context': 'https://schema.org', '@type': 'WebPage', name: copy.heroTitle, url: absoluteUrl('/meditate'), description: copy.heroBody }]} />
-      <section className="relative overflow-hidden"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--accent-200)_55%,transparent),_transparent_42%),linear-gradient(180deg,_color-mix(in_srgb,var(--surface-2)_76%,transparent),_var(--bg)_58%,_var(--bg))]" /><div className="relative mx-auto grid max-w-6xl items-center gap-7 sm:gap-12 px-[var(--gutter)] py-8 sm:py-14 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-24"><div><p className="eyebrow">{copy.heroEyebrow}</p><MaskedReveal as="h1" delay={60} text={copy.heroTitle} className="mt-3 sm:mt-5 text-[clamp(26px,4vw,46px)] font-display leading-[1.1] tracking-[-0.02em] text-[color:var(--ink)]" /><p className="mt-4 sm:mt-6 max-w-2xl text-[15.5px] leading-7 text-[color:var(--muted)] md:text-lg md:leading-8">{copy.heroBody}</p><div className="mt-5 sm:mt-8 grid gap-2.5 sm:gap-3 text-sm text-[color:var(--muted)] sm:grid-cols-2"><div className="rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)] px-4 py-3 sm:py-4 backdrop-blur-sm">{copy.need}</div><div className="rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)] px-4 py-3 sm:py-4 backdrop-blur-sm">{copy.rhythm}</div></div></div><div className="relative mx-auto w-full max-w-[320px] sm:max-w-[460px]"><div className="absolute inset-6 rounded-[32px] bg-[radial-gradient(circle_at_top,_color-mix(in_srgb,var(--accent)_28%,transparent),_transparent_58%)] blur-2xl" /><div className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_76%,transparent)] p-2.5 sm:p-3 shadow-soft backdrop-blur-sm"><Image src="/meditate-hero.png" alt="Calm meditation illustration" width={1200} height={850} className="h-auto w-full rounded-[18px] sm:rounded-[24px] object-cover" priority /></div></div></div></section>
-      <section className="pb-4">
-        <JourneyHubEntry sourcePage="meditate" autoOpen />
+    <div className="bg-[color:var(--bg)]">
+      <SeoJsonLd
+        json={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: copy.heroTitle,
+            url: absoluteUrl('/meditate'),
+            description: copy.heroBody,
+          },
+        ]}
+      />
+
+      {/* HERO */}
+      <section className="wash-dawn border-b border-[color:var(--border)]">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-[var(--gutter)] py-8 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-20">
+          <div>
+            <p className="eyebrow">{copy.heroEyebrow}</p>
+            <h1 className="mt-3 font-display text-[clamp(28px,4.2vw,48px)] leading-[1.1] tracking-[-0.02em] text-[color:var(--ink)]">
+              {copy.heroTitle}
+            </h1>
+            <p className="mt-4 max-w-xl text-[15.5px] leading-[1.75] text-[color:var(--muted)] md:text-[17px]">
+              {copy.heroBody}
+            </p>
+
+            <ul className="mt-5 space-y-2.5 max-w-xl text-sm leading-relaxed text-[color:var(--muted)] md:text-[15px]">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
+                <span>
+                  <strong className="font-semibold text-[color:var(--ink)]">{copy.needLabel}</strong> {copy.need}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
+                <span>
+                  <strong className="font-semibold text-[color:var(--ink)]">{copy.rhythmLabel}</strong> {copy.rhythm}
+                </span>
+              </li>
+            </ul>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <a href="#self-realization" className="btn btn-primary btn-sm">
+                <span>{copy.ctaPrimary}</span>
+                <FiArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a href="#daily-steps" className="btn btn-secondary btn-sm">
+                {copy.ctaSecondary}
+              </a>
+              <Link
+                href="/centers"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-semibold text-[color:var(--primary)] hover:underline"
+              >
+                <FiMapPin className="h-4 w-4" aria-hidden="true" />
+                {copy.ctaCenters}
+              </Link>
+            </div>
+          </div>
+
+          <div className="mx-auto w-full max-w-[340px] sm:max-w-[440px]">
+            <Image
+              src="/meditate-hero.png"
+              alt="Calm Sahaja Yoga meditation illustration"
+              width={1200}
+              height={850}
+              className="h-auto w-full rounded-[24px] object-cover shadow-soft"
+              priority
+            />
+          </div>
+        </div>
       </section>
-      <DailyTalkOfTheDay eyebrow={copy.talkHeader[0]} title={copy.talkHeader[1]} description={copy.talkHeader[2]} />
-      <section className="py-16"><div className="mx-auto max-w-6xl px-6 lg:px-8"><div className="rounded-[32px] border border-[color:var(--border)] bg-[linear-gradient(135deg,_color-mix(in_srgb,var(--surface)_94%,transparent),_color-mix(in_srgb,var(--surface-2)_90%,transparent))] p-6 shadow-sm md:p-8"><div className="grid gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-start"><div><SectionHeader eyebrow={copy.subtleHeader[0]} title={copy.subtleHeader[1]} description={copy.subtleHeader[2]} /><div className="mt-8 space-y-6">{copy.subtleChannels.map((channel) => <div key={channel[0]} className="border-t border-[color:var(--border)] pt-6 first:border-t-0 first:pt-0"><h3 className="font-display text-[22px] font-medium text-[color:var(--ink)]">{channel[0]}</h3><p className="mt-3 text-sm leading-7 text-[color:var(--muted)] md:text-base">{channel[1]}</p></div>)}</div></div><div className="overflow-hidden rounded-[32px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 shadow-soft md:p-5"><Image src="/subtle-system.png" alt="Nadis and chakras subtle system diagram" width={1800} height={1800} className="h-auto w-full rounded-[24px] bg-[color:color-mix(in_srgb,var(--surface)_80%,transparent)]" /></div></div></div></div></section>
-            <section id="daily-steps" className="scroll-mt-24 py-[clamp(56px,7vh,80px)]">
+
+      {/* GUIDED SELF-REALIZATION (Vadodara-inspired clarity) */}
+      <section id="self-realization" className="scroll-mt-24 bg-[color:var(--surface-2)] py-12 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
-          <div className="rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface)_90%,transparent),color-mix(in_srgb,var(--surface-2)_96%,transparent))] p-6 shadow-card md:p-10">
-            <Reveal>
-              <div className="grid items-center gap-6 lg:grid-cols-[1fr_290px] xl:grid-cols-[1fr_340px]">
-                <div>
-                  <SectionHeader eyebrow={copy.stepsHeader[0]} title={copy.stepsHeader[1]} description={copy.stepsHeader[2]} />
-                  <p className="mt-5 max-w-2xl rounded-[var(--radius-md)] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_86%,transparent)] px-4 py-3 text-[14.5px] leading-7 text-[color:var(--muted)]">
-                    {copy.stepsMatajiNote}
+          <SectionHeader
+            eyebrow={copy.realizationEyebrow}
+            title={copy.realizationTitle}
+            description={copy.realizationIntro}
+          />
+
+          <ul className="mt-6 grid gap-x-8 gap-y-2.5 border-y border-[color:var(--border)] py-5 text-sm leading-relaxed text-[color:var(--muted)] sm:grid-cols-2 lg:grid-cols-4">
+            {copy.beforeNotes.map((note) => (
+              <li key={note} className="flex items-start gap-2.5">
+                <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
+                <span>{note}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-8 grid items-start gap-8 lg:grid-cols-[0.78fr_1.22fr] lg:gap-12">
+            <div className="lg:sticky lg:top-24 space-y-5">
+              <div className="mx-auto max-w-[240px] sm:max-w-[290px] lg:mx-0">
+                <Image
+                  src="/maaa-with-hand.jpg"
+                  alt="Shri Mataji Nirmala Devi portrait for Self-Realization meditation"
+                  width={900}
+                  height={1200}
+                  className="arch h-auto w-full object-cover shadow-soft"
+                />
+                <p className="mt-3 text-center text-xs leading-relaxed text-[color:var(--muted)] lg:text-left">
+                  {copy.portraitCaption}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] p-5">
+                <h3 className="font-display text-lg font-medium text-[color:var(--ink)]">{copy.afterTitle}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">{copy.afterBody}</p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] px-5 py-2 shadow-sm sm:px-8 sm:py-4">
+              <ol className="divide-y divide-[color:var(--border)]">
+                {copy.realizationSteps.map((item, index) => (
+                  <li key={item.place} className="flex gap-4 py-4 sm:py-5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--surface-2)] font-display text-sm font-semibold text-[color:var(--primary)]">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-medium leading-snug text-[color:var(--ink)]">{item.place}</p>
+                      <p className="mt-1.5 font-display text-[17px] italic leading-snug text-[color:var(--primary)]">
+                        {item.affirmation}
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-[color:var(--muted)]">{item.hint}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BALANCING OUR CHANNELS (Decluttered single-border editorial cards) */}
+      <section id="daily-steps" className="scroll-mt-24 bg-[color:var(--bg)] py-12 sm:py-16 lg:py-20">
+        <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
+          <SectionHeader
+            eyebrow={copy.stepsHeader[0]}
+            title={copy.stepsHeader[1]}
+            description={copy.stepsHeader[2]}
+          />
+
+          <div className="mt-8 grid gap-6 md:grid-cols-3 lg:gap-8">
+            {copy.steps.map((step) => (
+              <article
+                key={step.tag}
+                className="flex h-full flex-col rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] p-5 shadow-sm sm:p-6"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+                  {step.tag}
+                </p>
+                <h3 className="mt-2 font-display text-xl font-medium leading-snug text-[color:var(--ink)]">
+                  {step.title}
+                </h3>
+
+                <div className="mt-4 overflow-hidden rounded-xl bg-[color:var(--surface-2)] p-3">
+                  <Image
+                    src={step.image}
+                    alt={step.title}
+                    width={900}
+                    height={900}
+                    className="mx-auto h-auto max-h-60 w-full object-contain"
+                  />
+                </div>
+
+                <p className="mt-4 text-sm leading-relaxed text-[color:var(--muted)]">{step.why}</p>
+                <p className="mt-3 text-sm leading-relaxed text-[color:var(--ink)]">{step.posture}</p>
+
+                <blockquote className="mt-auto border-l-2 border-[color:var(--accent)] pl-3.5 pt-1 text-sm italic leading-relaxed text-[color:var(--ink)]">
+                  <span className="mt-4 block">{step.affirmation}</span>
+                </blockquote>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* UNDERSTAND THE SUBTLE SYSTEM */}
+      <section id="subtle-system" className="scroll-mt-24 border-y border-[color:var(--border)] bg-[color:var(--surface-2)] py-12 sm:py-16 lg:py-20">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-[var(--gutter)] lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
+          <div>
+            <SectionHeader
+              eyebrow={copy.subtleHeader[0]}
+              title={copy.subtleHeader[1]}
+              description={copy.subtleHeader[2]}
+            />
+
+            <div className="mt-7 divide-y divide-[color:var(--border)]">
+              {copy.subtleChannels.map((channel) => (
+                <div key={channel.title} className="py-4 first:pt-0 last:pb-0">
+                  <h3 className="font-display text-lg font-medium text-[color:var(--ink)] sm:text-xl">{channel.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--muted)] sm:text-[15.5px]">
+                    {channel.body}
                   </p>
                 </div>
-                <div className="mx-auto w-full max-w-[220px] sm:max-w-[240px] lg:max-w-[280px] xl:max-w-[320px]">
-                  <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-2 shadow-soft">
-                    <Image src="/maaa-with-hand.jpg" alt="Shri Mataji portrait for meditation practice" width={900} height={1200} className="h-auto w-full rounded-[var(--radius-md)] object-cover" />
-                  </div>
-                </div>
-              </div>
-            </Reveal>
+              ))}
+            </div>
 
-            <div className="mt-10 grid gap-6 lg:grid-cols-3">
-              {copy.steps.map((step, index) => (
-                <Reveal key={step[0]} delay={index * 90}>
-                  <article className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-panel">
-                    <div className="border-b border-[color:var(--border)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-2)_94%,transparent),color-mix(in_srgb,var(--surface)_96%,transparent))] p-4">
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--primary)] font-display text-sm font-medium text-[color:var(--on-primary)] shadow-soft">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <h3 className="font-display text-xl font-medium leading-snug text-[color:var(--ink)]">{step[0]}</h3>
-                      </div>
-                    </div>
-                    <div className="flex flex-1 flex-col p-4 md:p-5">
-                      <div className="relative overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_72%,transparent)] p-3">
-                        <div className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:var(--surface)] font-display text-[13px] font-medium text-[color:var(--accent)] shadow-card transition-transform duration-300 group-hover:scale-110">
-                          {index + 1}
-                        </div>
-                        <Image src={step[2]} alt={step[0]} width={900} height={900} className="h-auto w-full rounded-[var(--radius-md)] object-contain transition-transform duration-500 group-hover:scale-[1.04]" />
-                      </div>
-                      <p className="mt-5 text-[14.5px] leading-[1.75] text-[color:var(--muted)]">{step[1]}</p>
-                      <div className="mt-5 flex-1 rounded-[var(--radius-md)] border border-[color:var(--border)] bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-4">
-                        <p className="text-[14.5px] leading-7 text-[color:var(--ink)]">{step[3]}</p>
-                        <p className="mt-4 rounded-[var(--radius-sm)] bg-[color:var(--primary)] px-4 py-3 text-sm font-medium leading-7 text-[color:var(--on-primary)] shadow-card transition-colors duration-300 group-hover:bg-[color:var(--primary-600)]">
-                          {step[4]}
-                        </p>
-                      </div>
-                    </div>
-                  </article>
-                </Reveal>
+            <p className="mt-6 text-sm italic leading-relaxed text-[color:var(--muted)]">{copy.subtleFootnote}</p>
+          </div>
+
+          <div className="mx-auto w-full max-w-[540px]">
+            <Image
+              src="/subtle-system.png"
+              alt="Nadis and chakras subtle system diagram"
+              width={1800}
+              height={1800}
+              className="h-auto w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-3 shadow-sm"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* WHAT TO EXPECT (Vadodara-inspired numbered flow + 2x2 Good to Know) */}
+      <section id="what-to-expect" className="scroll-mt-24 bg-[color:var(--bg)] py-12 sm:py-16 lg:py-20">
+        <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+            <div>
+              <SectionHeader
+                eyebrow={copy.expectHeader[0]}
+                title={copy.expectHeader[1]}
+                description={copy.expectHeader[2]}
+              />
+
+              <ol className="mt-6 space-y-3 text-[15px] leading-relaxed text-[color:var(--muted)] sm:text-base">
+                {copy.expectSteps.map(([lead, body], idx) => (
+                  <li key={lead} className="flex gap-3">
+                    <span className="numeric-font shrink-0 font-semibold text-[color:var(--primary)]">{idx + 1}.</span>
+                    <span>
+                      <strong className="font-semibold text-[color:var(--ink)]">{lead}</strong> {body}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div>
+              <Image
+                src="/sahaja2.jpg"
+                alt="Calm group meditation session"
+                width={900}
+                height={630}
+                className="aspect-[10/7] w-full rounded-2xl object-cover shadow-soft"
+              />
+            </div>
+          </div>
+
+          <div className="mt-12 sm:mt-16">
+            <h3 className="font-display text-2xl font-medium text-[color:var(--ink)] sm:text-[28px]">
+              {copy.goodToKnowTitle}
+            </h3>
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              {copy.goodToKnow.map((card) => (
+                <div
+                  key={card.title}
+                  className="rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] p-6 shadow-sm"
+                >
+                  <h4 className="text-lg font-semibold text-[color:var(--ink)]">{card.title}</h4>
+                  <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)] sm:text-[15px]">{card.body}</p>
+                </div>
               ))}
             </div>
           </div>
         </div>
       </section>
-      <section className="py-16"><div className="mx-auto max-w-6xl px-6 lg:px-8"><div className="rounded-[32px] border border-[color:var(--border)] bg-[linear-gradient(180deg,_color-mix(in_srgb,var(--surface)_88%,transparent),_color-mix(in_srgb,var(--surface-2)_95%,transparent))] p-6 shadow-sm md:p-10"><SectionHeader eyebrow={copy.resourcesHeader[0]} title={copy.resourcesHeader[1]} description={copy.resourcesHeader[2]} /><div className="mt-10 grid gap-6 lg:grid-cols-3">{featureCards.map((card) => <FeatureCard key={card.title} {...card} />)}</div></div></div></section>
-    </main>
+
+      {/* TALK OF THE DAY */}
+      <DailyTalkOfTheDay
+        eyebrow={copy.talkHeader[0]}
+        title={copy.talkHeader[1]}
+        description={copy.talkHeader[2]}
+      />
+
+      {/* PRACTICE RESOURCES & NEXT STEPS (No intrusive auto-popup) */}
+      <section className="bg-[color:var(--bg)] py-12 sm:py-16">
+        <div className="mx-auto max-w-[1200px] px-[var(--gutter)]">
+          <SectionHeader
+            eyebrow={copy.resourcesHeader[0]}
+            title={copy.resourcesHeader[1]}
+            description={copy.resourcesHeader[2]}
+          />
+
+          <div className="mt-8 grid gap-6 lg:grid-cols-3">
+            {copy.featureCards.map((card) => {
+              const Icon = iconMap[card.icon];
+              const stores =
+                card.icon === 'app'
+                  ? [
+                      {
+                        href: 'https://apps.apple.com/in/app/we-meditate/id6465684494',
+                        label: copy.stores[0],
+                      },
+                      {
+                        href: 'https://play.google.com/store/apps/details?id=co.wemeditate.sahajaapp&pcampaignid=web_share',
+                        label: copy.stores[1],
+                      },
+                    ]
+                  : null;
+
+              return (
+                <article
+                  key={card.title}
+                  className="flex h-full flex-col rounded-2xl border border-[color:var(--border)] border-t-2 border-t-[color:var(--accent)] bg-[color:var(--surface)] p-6 shadow-sm"
+                >
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[color:var(--surface-2)] text-[color:var(--primary)]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold leading-snug text-[color:var(--ink)] sm:text-xl">
+                    {card.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">{card.description}</p>
+                  <div className="mt-auto pt-5">
+                    {stores ? (
+                      <div className="flex flex-col gap-2.5">
+                        {stores.map((store) => (
+                          <a
+                            key={store.label}
+                            href={store.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-secondary btn-sm w-full"
+                          >
+                            {store.label}
+                          </a>
+                        ))}
+                      </div>
+                    ) : 'href' in card ? (
+                      <a
+                        href={card.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-primary btn-sm w-full"
+                      >
+                        <span>{card.label}</span>
+                        <FiArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div className="max-w-xl">
+              <h3 className="font-display text-xl font-medium text-[color:var(--ink)] sm:text-2xl">
+                {copy.journeyBannerTitle}
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--muted)]">{copy.journeyBannerBody}</p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <Link href="/centers" className="btn btn-primary btn-sm">
+                {copy.journeyPrimary}
+              </Link>
+              <Link href="/start-your-journey?source=meditate" className="btn btn-secondary btn-sm">
+                {copy.journeySecondary}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

@@ -238,18 +238,18 @@ export default function CorporateRegisterPage() {
       {/* ================= HERO ================= */}
       <section className="relative overflow-hidden">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_15%_20%,color-mix(in_srgb,var(--accent)_10%,transparent),transparent_60%),radial-gradient(45%_60%_at_90%_90%,color-mix(in_srgb,var(--accent)_8%,transparent),transparent_60%)]" />
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-[var(--gutter)] py-[clamp(56px,8vh,88px)] md:grid-cols-2">
-          <Reveal>
+        <div className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-[var(--gutter)] py-[clamp(44px,7vh,76px)] md:grid-cols-2">
+          <div>
             <p className="eyebrow">Corporate Wellness</p>
             <h1 className="mt-4 font-display text-[clamp(30px,3.8vw,44px)] leading-[1.12] tracking-[-0.015em] text-[color:var(--ink)]">
               {copy.heroTitle}
             </h1>
 
-            <p className="mt-6 max-w-xl text-[15.5px] leading-[1.8] text-[color:var(--muted)]">
+            <p className="mt-5 max-w-xl text-[15.5px] leading-[1.8] text-[color:var(--muted)]">
               {copy.heroBody}
             </p>
 
-            <ul className="mt-8 space-y-3 text-[14.5px] text-[color:var(--muted)]">
+            <ul className="mt-7 space-y-3 text-[14.5px] text-[color:var(--muted)]">
               {copy.heroPoints.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
                   <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rotate-45 bg-[color:var(--accent)]" aria-hidden />
@@ -257,42 +257,41 @@ export default function CorporateRegisterPage() {
                 </li>
               ))}
             </ul>
-          </Reveal>
+          </div>
 
-          <Reveal delay={140}>
-            <div className="relative">
-              <div aria-hidden className="absolute -right-5 -top-5 h-24 w-24 rotate-45 border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)]" />
-              <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-2 shadow-panel">
-                <Image
-                  src="/corporate.jpg"
-                  alt="Corporate meditation session"
-                  width={1200}
-                  height={800}
-                  className="h-full w-full rounded-[var(--radius-lg)] object-cover"
-                />
-              </div>
-              <div aria-hidden className="absolute -bottom-4 -left-4 -z-10 h-28 w-28 rounded-[var(--radius-md)] border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]" />
-            </div>
-          </Reveal>
+          <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] shadow-panel">
+            <Image
+              src="/corporate.jpg"
+              alt="Corporate meditation session"
+              width={1200}
+              height={800}
+              className="h-full w-full object-cover"
+              priority
+            />
+          </div>
         </div>
       </section>
 
       {/* ================= STATS BAND ================= */}
       <section className="mx-auto max-w-[1200px] px-[var(--gutter)] pb-[clamp(48px,6vh,64px)]">
-        <Reveal>
-          <div className="grid grid-cols-2 gap-y-8 rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--surface)_96%,transparent),color-mix(in_srgb,var(--surface-2)_88%,transparent))] px-6 py-10 shadow-card md:grid-cols-4">
-            {copy.stats.map(([value, label], index) => (
-              <div key={label} className={`flex flex-col items-center gap-1.5 px-4 text-center ${index > 0 ? 'md:border-l md:border-[color:var(--border)]' : ''}`}>
+        <div className="grid grid-cols-2 gap-y-8 rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--surface)_96%,transparent),color-mix(in_srgb,var(--surface-2)_88%,transparent))] px-6 py-10 shadow-card md:grid-cols-4">
+          {copy.stats.map(([value, label], index) => (
+            <div key={label} className={`flex flex-col items-center gap-1.5 px-4 text-center ${index > 0 ? 'md:border-l md:border-[color:var(--border)]' : ''}`}>
+              {value.includes('%') ? (
+                <span className="numeric-font font-display text-[clamp(28px,3.4vw,40px)] leading-none text-[color:var(--ink)]">
+                  {value}
+                </span>
+              ) : (
                 <CountUp
                   value={value.endsWith('K') ? Math.round(parseFloat(value) * 1000) : parseInt(value, 10)}
-                  suffix={value.includes('%') ? '%' : '+'}
+                  suffix="+"
                   className="font-display text-[clamp(28px,3.4vw,40px)] leading-none text-[color:var(--ink)]"
                 />
-                <p className="text-[13px] uppercase tracking-[0.14em] text-[color:var(--muted)]">{label}</p>
-              </div>
-            ))}
-          </div>
-        </Reveal>
+              )}
+              <p className="text-[13px] uppercase tracking-[0.14em] text-[color:var(--muted)]">{label}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* ================= WHY CORPORATES ================= */}

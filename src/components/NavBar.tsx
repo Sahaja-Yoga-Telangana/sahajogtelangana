@@ -74,7 +74,7 @@ const Navbar = () => {
                 src="/logo-brown.svg"
                 alt="Sahaja Yoga Telangana"
                 fill
-                className="object-contain"
+                className="object-contain brand-logo"
               />
             </div>
           </Link>

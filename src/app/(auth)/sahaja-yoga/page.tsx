@@ -125,7 +125,7 @@ export default function AboutSahajaYogaPage() {
   const copy = content[locale];
 
   return (
-    <main className="bg-[color:var(--bg)]">
+    <div className="bg-[color:var(--bg)]">
       <SeoJsonLd
         json={[
           {
@@ -360,6 +360,6 @@ export default function AboutSahajaYogaPage() {
           </div>
         </Reveal>
       </section>
-    </main>
+    </div>
   );
 }

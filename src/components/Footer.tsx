@@ -36,7 +36,7 @@ const Footer = () => {
           <div className="col-span-2 lg:col-span-1">
             <Link href="/" className="inline-flex min-h-[44px] items-center">
               <div className="relative h-10 w-44">
-                <Image src="/logo-brown.svg" alt="Sahaja Yoga Telangana" fill className="object-contain" />
+                <Image src="/logo-brown.svg" alt="Sahaja Yoga Telangana" fill className="object-contain brand-logo" />
               </div>
             </Link>
             <p className="mt-3 sm:mt-4 max-w-sm text-[14.5px] sm:text-[15px] text-[color:var(--muted)] leading-relaxed">

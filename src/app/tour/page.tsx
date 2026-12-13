@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function TourPage() {
   return (
-    <main className="bg-[color:var(--bg)] py-14">
+    <div className="bg-[color:var(--bg)] py-14">
       <div className="mx-auto max-w-6xl px-6">
         <p className="eyebrow">Hyderabad 2026</p>
         <h1 className="mt-3 text-[clamp(2rem,4vw,3rem)] font-display leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]">
@@ -30,6 +30,6 @@ export default function TourPage() {
           <TourSchedule />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

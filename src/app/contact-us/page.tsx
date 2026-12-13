@@ -3,5 +3,5 @@
 import ContactUs from '@/components/ContactUs';
 
 export default function ContactPage() {
-  return <ContactUs />;
+  return <ContactUs headingAs="h1" />;
 }

@@ -164,7 +164,7 @@ export default function ShriMatajiPage() {
   const copy = c.sections;
 
   return (
-    <main className="bg-[color:var(--bg)] text-[color:var(--muted)]">
+    <div className="bg-[color:var(--bg)] text-[color:var(--muted)]">
       <SeoJsonLd
         json={[
           {
@@ -405,6 +405,6 @@ export default function ShriMatajiPage() {
           </Reveal>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

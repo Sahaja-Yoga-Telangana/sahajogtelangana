@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from '@/app/provider/localeProvider';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import Reveal from '@/components/motion/Reveal';
 import MaskedReveal from '@/components/motion/MaskedReveal';
 
 type ContactErrorType = {
@@ -14,7 +13,7 @@ type ContactErrorType = {
   message?: string;
 };
 
-const ContactUs = () => {
+const ContactUs = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' }) => {
   const t = useTranslations();
   const [formData, setFormData] = useState({
     name: '',
@@ -61,7 +60,8 @@ const ContactUs = () => {
         <div className="mb-7 sm:mb-12 text-center">
           <p className="eyebrow">{t('contact.eyebrow')}</p>
           <MaskedReveal
-            as="h2"
+            as={headingAs}
+            immediate={headingAs === 'h1'}
             delay={60}
             text={t('contact.title')}
             className="mt-3 sm:mt-4 text-[clamp(24px,3.8vw,44px)] font-display leading-[1.1] tracking-[-0.015em] text-[color:var(--ink)]"
@@ -73,7 +73,7 @@ const ContactUs = () => {
 
         <div className="grid gap-5 sm:gap-6 lg:grid-cols-2">
           {/* Left Info Panel */}
-          <Reveal variant="slide-left">
+          <div>
             <div className="flex h-full flex-col rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-5 sm:p-8 shadow-panel md:p-10">
               <h3 className="text-xl sm:text-2xl font-display leading-tight text-[color:var(--ink)]">
                 {t('contact.free_title')}
@@ -100,10 +100,10 @@ const ContactUs = () => {
                 </Link>
               </div>
             </div>
-          </Reveal>
+          </div>
 
           {/* Right Form Panel */}
-          <Reveal variant="slide-right" delay={100}>
+          <div>
             <div className="h-full rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)] border border-[color:var(--border)] bg-[color:var(--surface)] p-5 sm:p-8 shadow-panel md:p-10">
               {success ? (
                 <div className="flex h-full flex-col items-center justify-center py-10 text-center">
@@ -180,7 +180,7 @@ const ContactUs = () => {
                 </form>
               )}
             </div>
-          </Reveal>
+          </div>
         </div>
       </div>
     </section>
