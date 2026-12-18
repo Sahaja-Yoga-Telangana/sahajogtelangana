@@ -125,6 +125,8 @@ export default function PrivacyPolicyPage() {
             <div><strong>Organization:</strong> Sahaja Yoga Telangana Trust</div>
             <div><strong>Email:</strong> <a href="mailto:sahajogtelangana@gmail.com" className="text-saffron underline">sahajogtelangana@gmail.com</a></div>
             <div><strong>Website:</strong> <a href="https://www.sahajayogatelangana.org" className="text-saffron underline">https://www.sahajayogatelangana.org</a></div>
+            <div><strong>Account Deletion Portal:</strong> <Link href="/delete-account" className="text-saffron underline">https://www.sahajayogatelangana.org/delete-account</Link></div>
+            <div><strong>Data Deletion Portal:</strong> <Link href="/delete-data" className="text-saffron underline">https://www.sahajayogatelangana.org/delete-data</Link></div>
           </div>
         </section>
 

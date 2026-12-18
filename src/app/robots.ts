@@ -19,7 +19,6 @@ const PRIVATE_DISALLOW = [
   '/add-seeker',
   '/invite/',
   '/download-receipt',
-  '/delete-account',
   '/volunteer-screening',
 ];
 
