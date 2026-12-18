@@ -136,6 +136,31 @@ describe("Resources & Bhajans API", () => {
     const searchRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?q=pranams&limit=10"));
     const searchJson = await searchRes.json();
     expect(searchJson.items.length).toBeGreaterThanOrEqual(1);
+    expect(searchJson.items[0].title.toLowerCase()).toContain("pranam");
+
+    // Partial first-word search ("Awa", "Awaaz", "Awaaz Uthayenge") ranks title matches at the very top
+    for (const q of ["Awa", "Awaaz", "Awaaz Uthayenge"]) {
+      const awaRes = await listBhajans(new NextRequest(`http://localhost/api/bhajans?q=${encodeURIComponent(q)}&limit=10`));
+      const awaJson = await awaRes.json();
+      expect(awaJson.items.length).toBeGreaterThanOrEqual(1);
+      const topKeys = awaJson.items.slice(0, 6).map((i: any) => i.songKey);
+      expect(topKeys).toContain("nm-52");
+      expect(topKeys).toContain("sc-148");
+    }
+
+    const awaazExactRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?q=Awaaz&limit=10"));
+    const awaazExactJson = await awaazExactRes.json();
+    expect(awaazExactJson.items[0].songKey).toBe("nm-52");
+    expect(awaazExactJson.total).toBeLessThan(60);
+
+    // Multi-word transliterated search ("Tumhi ho", "Hamko") puts title matches at the very top without 700 unrelated songs
+    const hamkoRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?q=Hamko&limit=10"));
+    const hamkoJson = await hamkoRes.json();
+    expect(hamkoJson.items[0].title).toMatch(/हमको|Hamko/i);
+
+    const sabkoRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?q=Sabko&limit=10"));
+    const sabkoJson = await sabkoRes.json();
+    expect(sabkoJson.items[0].title).toMatch(/सबको|Sabko/i);
 
     const firstKey = listJson.items[0].songKey;
     const detailRes = await getBhajanDetail(
