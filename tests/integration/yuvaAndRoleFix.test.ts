@@ -5,17 +5,21 @@ import { NextRequest } from 'next/server';
 import { User } from '@/models/User';
 import { VolunteerRequest } from '@/models/VolunteerRequest';
 import { VolunteerProfile } from '@/models/VolunteerProfile';
+import { VolunteerAssessment } from '@/models/VolunteerAssessment';
 import { YuvaProfile } from '@/models/YuvaProfile';
+import { AppNotification } from '@/models/AppNotification';
 import { JourneyRequestLog } from '@/models/JourneyRequestLog';
 
 let mockSession: { id: string; email: string; name?: string; role: string } | null = null;
 let mockAdminSession: any = null;
+let mockRequiredSession: any = null;
 
 vi.mock('@/lib/auth', async () => {
   const actual = await vi.importActual<typeof import('@/lib/auth')>('@/lib/auth');
   return {
     ...actual,
     getSessionFromRequest: vi.fn(async () => mockSession),
+    getRequiredSession: vi.fn(async () => mockRequiredSession),
     requireAdminSession: vi.fn(async () => mockAdminSession),
   };
 });
@@ -40,11 +44,14 @@ afterAll(async () => {
 beforeEach(async () => {
   mockSession = null;
   mockAdminSession = null;
+  mockRequiredSession = null;
   await Promise.all([
     User.deleteMany({}),
     VolunteerRequest.deleteMany({}),
     VolunteerProfile.deleteMany({}),
+    VolunteerAssessment.deleteMany({}),
     YuvaProfile.deleteMany({}),
+    AppNotification.deleteMany({}),
     JourneyRequestLog.deleteMany({}),
   ]);
 });
@@ -476,5 +483,137 @@ describe('Yuva Shakti API privacy, safeguards & moderation', () => {
     );
     expect(cancelRes.status).toBe(200);
     expect((await cancelRes.json()).request.status).toBe('cancelled');
+  });
+});
+
+describe('Volunteer promotion follow-up access, screening sync, private yuva save & mentorship notifications', () => {
+  it('auto-provisions follow-up access when user is manually promoted to Volunteer and allows seeker batch access', async () => {
+    const promoted = await User.create({
+      name: 'Promoted Yogi',
+      email: 'promoted.yogi@example.com',
+      role: 'User',
+      city: 'Hyderabad',
+    });
+
+    mockAdminSession = { user: { id: 'admin1', email: 'admin@example.com', role: 'Admin' } };
+    const { PATCH: patchUser } = await import('@/app/api/auth/admin/users/route');
+    const patchRes = await patchUser(
+      new NextRequest('http://localhost:3000/api/auth/admin/users', {
+        method: 'PATCH',
+        body: JSON.stringify({ userId: String(promoted._id), role: 'Volunteer' }),
+      })
+    );
+    expect(patchRes.status).toBe(200);
+
+    const vp = await VolunteerProfile.findOne({ email: 'promoted.yogi@example.com' }).lean() as any;
+    expect(vp).toBeTruthy();
+    expect(vp.roles).toContain('Follow-up');
+
+    mockRequiredSession = {
+      user: { id: String(promoted._id), email: 'Promoted.Yogi@example.com', name: 'Promoted Yogi', role: 'Volunteer' },
+    };
+    const { GET: getFollowups } = await import('@/app/api/yogi-seeker-followups/route');
+    const folRes = await getFollowups();
+    expect(folRes.status).toBe(200);
+  });
+
+  it('creates a VolunteerRequest alongside VolunteerAssessment on /api/volunteer-screening', async () => {
+    const { SCREENING_QUESTIONS } = await import('@/data/volunteer-screening');
+    const { POST: submitScreening } = await import('@/app/api/volunteer-screening/route');
+
+    const answers: Record<string, string> = {};
+    for (const q of SCREENING_QUESTIONS) {
+      if (q.type === 'essay') {
+        answers[q.id] = Array(55).fill('meditation').join(' ');
+      } else if (q.type === 'blank') {
+        answers[q.id] = 'Bandhan';
+      } else if (q.options?.length) {
+        answers[q.id] = q.options[0];
+      }
+    }
+
+    const res = await submitScreening(
+      new NextRequest('http://localhost:3000/api/volunteer-screening', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Devoted Yogi',
+          email: 'devoted.yogi@example.com',
+          phone: '9876543210',
+          city: 'Hyderabad',
+          interests: ['Follow-up calls'],
+          availability: 'Weekends',
+          answers,
+        }),
+      })
+    );
+    expect(res.status).toBe(200);
+    const reqDoc = await VolunteerRequest.findOne({ email: 'devoted.yogi@example.com' }).lean() as any;
+    expect(reqDoc).toBeTruthy();
+    expect(reqDoc.status).toBe('Pending');
+  });
+
+  it('allows multiple users to save private Yuva profiles without usernames and notifies mentorship participants', async () => {
+    const u1 = await User.create({ name: 'Yuva One', email: 'y1@example.com', role: 'User', isYuvaShakti: true });
+    const u2 = await User.create({ name: 'Yuva Two', email: 'y2@example.com', role: 'User', isYuvaShakti: true });
+    const { PUT: putYuva } = await import('@/app/api/yuva-profile/route');
+
+    mockSession = { id: String(u1._id), email: 'y1@example.com', name: 'Yuva One', role: 'User' };
+    const r1 = await putYuva(
+      new NextRequest('http://localhost:3000/api/yuva-profile', {
+        method: 'PUT',
+        body: JSON.stringify({ fullName: 'Yuva One', isPublic: false }),
+      })
+    );
+    expect(r1.status).toBe(200);
+
+    mockSession = { id: String(u2._id), email: 'y2@example.com', name: 'Yuva Two', role: 'User' };
+    const r2 = await putYuva(
+      new NextRequest('http://localhost:3000/api/yuva-profile', {
+        method: 'PUT',
+        body: JSON.stringify({ fullName: 'Yuva Two', isPublic: false }),
+      })
+    );
+    expect(r2.status).toBe(200);
+
+    // Publicize u1 so u2 can send a mentorship request and both receive AppNotifications
+    mockSession = { id: String(u1._id), email: 'y1@example.com', name: 'Yuva One', role: 'User' };
+    const pub1 = await putYuva(
+      new NextRequest('http://localhost:3000/api/yuva-profile', {
+        method: 'PUT',
+        body: JSON.stringify({ fullName: 'Yuva One', username: 'yuva.one', ageGroup: '18-24', isPublic: true }),
+      })
+    );
+    expect(pub1.status).toBe(200);
+
+    const { POST: postMentorship } = await import('@/app/api/mentorship-requests/route');
+    const { PATCH: patchMentorship } = await import('@/app/api/mentorship-requests/[id]/route');
+    const { GET: getNotifications } = await import('@/app/api/notifications/route');
+
+    mockSession = { id: String(u2._id), email: 'y2@example.com', name: 'Yuva Two', role: 'User' };
+    const mRes = await postMentorship(
+      new NextRequest('http://localhost:3000/api/mentorship-requests', {
+        method: 'POST',
+        body: JSON.stringify({ mentorUsername: 'yuva.one', topic: 'Tabla' }),
+      })
+    );
+    expect(mRes.status).toBe(201);
+    const reqId = (await mRes.json()).request.id;
+
+    mockSession = { id: String(u1._id), email: 'y1@example.com', name: 'Yuva One', role: 'User' };
+    const mentorNotifs = await (await getNotifications(new NextRequest('http://localhost:3000/api/notifications'))).json();
+    expect(mentorNotifs.notifications.some((n: any) => n.type === 'mentorship_request')).toBe(true);
+
+    const acceptRes = await patchMentorship(
+      new NextRequest(`http://localhost:3000/api/mentorship-requests/${reqId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'accept', shareContact: true }),
+      }),
+      { params: { id: reqId } }
+    );
+    expect(acceptRes.status).toBe(200);
+
+    mockSession = { id: String(u2._id), email: 'y2@example.com', name: 'Yuva Two', role: 'User' };
+    const menteeNotifs = await (await getNotifications(new NextRequest('http://localhost:3000/api/notifications'))).json();
+    expect(menteeNotifs.notifications.some((n: any) => n.type === 'mentorship_accepted')).toBe(true);
   });
 });

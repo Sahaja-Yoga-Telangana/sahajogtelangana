@@ -224,7 +224,7 @@ export default function SeekerRegistrationPage() {
                   value={formData.city}
                   onChange={(value) => updateField('city', value)}
                   error={errors.city}
-                  placeholder="Bhubaneswar"
+                  placeholder="Select your city / district"
                 />
               </div>
               <Field

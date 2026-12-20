@@ -120,21 +120,31 @@ export function buildQueryTokens(rawQuery: string): string[] {
 }
 
 let bhajanSeedPromise: Promise<void> | null = null;
+let bhajanSeedVerified = false;
 
 export async function ensureSeededBhajans(): Promise<void> {
+  if (bhajanSeedVerified && process.env.NODE_ENV !== "test") return;
+
   const existing = await Bhajan.countDocuments();
-  if (existing > 0) return;
+  if (existing > 0) {
+    bhajanSeedVerified = true;
+    return;
+  }
 
   if (!bhajanSeedPromise) {
     bhajanSeedPromise = (async () => {
       try {
         const recheck = await Bhajan.countDocuments();
-        if (recheck > 0) return;
+        if (recheck > 0) {
+          bhajanSeedVerified = true;
+          return;
+        }
         const seedPath = path.join(process.cwd(), "src/data/bhajans-seed.json");
         if (!fs.existsSync(seedPath)) return;
         const raw = JSON.parse(fs.readFileSync(seedPath, "utf8"));
         if (Array.isArray(raw?.songs) && raw.songs.length > 0) {
           await Bhajan.insertMany(raw.songs, { ordered: false }).catch(() => {});
+          bhajanSeedVerified = true;
         }
       } finally {
         bhajanSeedPromise = null;

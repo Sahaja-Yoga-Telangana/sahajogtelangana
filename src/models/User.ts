@@ -92,6 +92,10 @@ const userSchema = new Schema({
     type: Schema.Types.Boolean,
     default: false,
   },
+  expoPushTokens: {
+    type: [Schema.Types.String],
+    default: [],
+  },
 });
 
 const existingUserModel = mongoose.models.User as any;
@@ -151,6 +155,10 @@ if (existingUserModel) {
     isYuvaShakti: {
       type: Schema.Types.Boolean,
       default: false,
+    },
+    expoPushTokens: {
+      type: [Schema.Types.String],
+      default: [],
     },
   });
 }

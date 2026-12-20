@@ -13,7 +13,7 @@ const content = {
     instructionTitle: 'What to include',
     instructions: [
       'Use the same structure you would expect for a real event so the admin team can review it properly.',
-      'If you leave the payment QR field blank, the Sahaja Yoga Hyderabad band account QR will be used by default.',
+      'If you leave the payment QR field blank, the Sahaja Yoga Telangana Trust QR will be used by default.',
       'Keep pricing at ₹0 for realization programs or free collective events.',
       'Use additional notes for context like expected audience, special arrangements, or collective purpose.',
     ],
@@ -25,7 +25,7 @@ const content = {
     error: 'Could not submit your event request.',
     pricingTitle: 'Registration pricing (optional)',
     pricingDescription: 'If this event needs registration payments, add the amounts below.',
-    pricingEmphasis: 'If you leave pricing at ₹0 or leave the QR image blank, the default Sahaja Yoga Hyderabad band account QR can be used.',
+    pricingEmphasis: 'If you leave pricing at ₹0 or leave the QR image blank, the default Sahaja Yoga Telangana Trust QR can be used.',
   },
   te: {
     eyebrow: 'సమష్టి ప్రణాళిక',
@@ -34,7 +34,7 @@ const content = {
     instructionTitle: 'ఎలాంటి వివరాలు ఇవ్వాలి',
     instructions: [
       'అడ్మిన్ ఈవెంట్స్ ఫారమ్‌లాగే పూర్తివివరాలతో ఈ ఫారమ్‌ను నింపండి, తద్వారా అడ్మిన్ బృందం సరైన సమీక్ష చేయగలదు.',
-      'పేమెంట్ QR ఫీల్డ్ ఖాళీగా ఉంచితే సహజ యోగ హైదరాబాద్ బ్యాండ్ ఖాతా QR డిఫాల్ట్‌గా ఉపయోగించబడుతుంది.',
+      'పేమెంట్ QR ఫీల్డ్ ఖాళీగా ఉంచితే సహజ యోగ తెలంగాణ ట్రస్ట్ ఖాతా QR డిఫాల్ట్‌గా ఉపయోగించబడుతుంది.',
       'రియలైజేషన్ ప్రోగ్రామ్‌లు లేదా ఉచిత సమష్టి కార్యక్రమాలకు ధరలను ₹0గా ఉంచండి.',
       'అదనపు గమనికల్లో పాల్గొనేవారి అంచనా, ప్రత్యేక ఏర్పాట్లు, లేదా సమష్టి ఉద్దేశాన్ని చేర్చండి.',
     ],
@@ -46,7 +46,7 @@ const content = {
     error: 'మీ ఈవెంట్ అభ్యర్థనను పంపలేకపోయాం.',
     pricingTitle: 'నమోదు ధరలు (ఐచ్చికం)',
     pricingDescription: 'ఈ కార్యక్రమానికి నమోదు చెల్లింపులు అవసరమైతే, క్రింది మొత్తాలను ఇవ్వండి.',
-    pricingEmphasis: 'ధరలను ₹0గా ఉంచినా లేదా QR చిత్రం ఇవ్వకపోయినా, సహజ యోగ హైదరాబాద్ బ్యాండ్ ఖాతా డిఫాల్ట్ QR ఉపయోగించవచ్చు.',
+    pricingEmphasis: 'ధరలను ₹0గా ఉంచినా లేదా QR చిత్రం ఇవ్వకపోయినా, సహజ యోగ తెలంగాణ ట్రస్ట్ ఖాతా డిఫాల్ట్ QR ఉపయోగించవచ్చు.',
   },
 } as const;
 

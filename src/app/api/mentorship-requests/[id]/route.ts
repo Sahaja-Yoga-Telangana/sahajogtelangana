@@ -4,6 +4,7 @@ import { connect } from "@/database/mongo.config";
 import { getYuvaActor } from "@/lib/yuvaAccess";
 import { MentorshipRequest } from "@/models/MentorshipRequest";
 import { YUVA_LIMITS } from "@/lib/yuva";
+import { notifyUser } from "@/lib/pushNotifications";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,24 @@ export async function PATCH(
   doc.shareContact = shareContact;
   doc.respondedAt = new Date();
   await doc.save();
+
+  await notifyUser({
+    userId: String(doc.requesterId),
+    type: action === "accept" ? "mentorship_accepted" : "mentorship_declined",
+    title:
+      action === "accept"
+        ? "Yuva Connect Request Accepted"
+        : "Yuva Connect Request Update",
+    body:
+      action === "accept"
+        ? `${actor.name || "Your mentor"} accepted your guidance request on ${doc.topic}. Open Connections to connect.`
+        : `${actor.name || "The mentor"} could not take up your request on ${doc.topic} right now.`,
+    data: {
+      screen: "mentorship",
+      subMode: action === "accept" ? "connections" : "requests",
+      requestId: String(doc._id),
+    },
+  });
 
   return NextResponse.json(
     {

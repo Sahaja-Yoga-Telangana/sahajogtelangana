@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connect } from '@/database/mongo.config';
-import { getRequiredSession } from '@/lib/auth';
+import { exactEmailMatch, getRequiredSession, normalizeEmail } from '@/lib/auth';
+import { normalizeRole } from '@/lib/roles';
 import { Seeker } from '@/models/Seeker';
+import { User } from '@/models/User';
 import { VolunteerProfile } from '@/models/VolunteerProfile';
 import { INDIAN_CITIES, NEIGHBORING_STATES, CityEntry } from '@/data/indian-districts';
 import { isTerminalStatus, computeSnoozedUntil } from '@/lib/seeker-snooze';
@@ -21,9 +23,11 @@ type FollowUpVolunteer = {
 };
 
 function hasFollowUpAccess(volunteer: any) {
+  if (!volunteer || volunteer?.isActive === false) return false;
+  if (volunteer?.fromUserRole) return true;
   const roles = Array.isArray(volunteer?.roles) ? volunteer.roles : [];
   const values = [...roles, volunteer?.staffingFocus || ''].map((value) => String(value).toLowerCase());
-  return volunteer?.isActive !== false && values.some((value) => value.includes('follow'));
+  return values.some((value) => value.includes('follow'));
 }
 
 function resolveCity(cityName: string): CityEntry | undefined {
@@ -32,19 +36,68 @@ function resolveCity(cityName: string): CityEntry | undefined {
   );
 }
 
-async function getVolunteer(): Promise<{ session: any; volunteer: FollowUpVolunteer | null }> {
+async function getVolunteer(): Promise<{ session: any; volunteer: (FollowUpVolunteer & { fromUserRole?: boolean }) | null }> {
   const session = await getRequiredSession();
   if (!session?.user?.email) {
     return { session, volunteer: null };
   }
 
   await connect();
-  const volunteer = await VolunteerProfile.findOne({
-    email: String(session.user.email).trim().toLowerCase(),
-    isActive: { $ne: false },
-  }).lean<FollowUpVolunteer | null>();
+  const normalizedEmail = normalizeEmail(session.user.email);
+  const [profile, dbUser] = (await Promise.all([
+    VolunteerProfile.findOne({
+      email: exactEmailMatch(normalizedEmail),
+      isActive: { $ne: false },
+    }).lean(),
+    User.findOne(
+      { email: exactEmailMatch(normalizedEmail) },
+      { _id: 1, name: 1, email: 1, city: 1, language: 1, phone: 1, role: 1 }
+    ).lean(),
+  ])) as [FollowUpVolunteer | null, any];
 
-  return { session, volunteer };
+  const userRole = normalizeRole(dbUser?.role || session.user.role);
+  const isApprovedRole = userRole === 'Volunteer' || userRole === 'Admin';
+
+  if (profile) {
+    return {
+      session,
+      volunteer: isApprovedRole ? { ...profile, fromUserRole: true } : profile,
+    };
+  }
+
+  if (isApprovedRole) {
+    const seeded = (await VolunteerProfile.findOneAndUpdate(
+      { email: exactEmailMatch(normalizedEmail) },
+      {
+        $set: {
+          userId: dbUser?._id,
+          name: dbUser?.name || session.user.name || 'Sahaja Yogi',
+          email: normalizedEmail,
+          phone: dbUser?.phone || '',
+          city: dbUser?.city || '',
+          language: dbUser?.language || '',
+          isActive: true,
+        },
+        $addToSet: { roles: 'Follow-up' },
+      },
+      { upsert: true, new: true }
+    ).lean()) as FollowUpVolunteer | null;
+
+    return {
+      session,
+      volunteer: seeded ? { ...seeded, fromUserRole: true } : {
+        name: dbUser?.name || session.user.name || 'Sahaja Yogi',
+        city: dbUser?.city || '',
+        language: dbUser?.language || '',
+        gender: 'Unknown',
+        roles: ['Follow-up'],
+        isActive: true,
+        fromUserRole: true,
+      },
+    };
+  }
+
+  return { session, volunteer: null };
 }
 
 function seekerProjection() {

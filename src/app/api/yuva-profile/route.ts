@@ -207,11 +207,43 @@ export async function PUT(request: NextRequest) {
       { status: 200 }
     );
   } catch (error: any) {
-    if (error?.code === 11000 && error?.keyPattern?.username) {
+    if (error?.name === "ValidationError" && error?.errors) {
+      const firstErr = Object.values(error.errors)[0] as any;
       return NextResponse.json(
-        { message: "This username is taken. Try another." },
-        { status: 409 }
+        { message: firstErr?.message || "Please check your profile details and try again." },
+        { status: 400 }
       );
+    }
+    if (error?.code === 11000) {
+      const isUsernameDup = Boolean(
+        error?.keyPattern?.username || /username/i.test(String(error?.message || ""))
+      );
+      if (isUsernameDup && username) {
+        return NextResponse.json(
+          { message: "This username is taken. Try another." },
+          { status: 409 }
+        );
+      }
+      if (isUsernameDup && !username) {
+        try {
+          const existing = await YuvaProfile.findOne({ userId: actor.id });
+          if (existing) {
+            Object.assign(existing, updateFields);
+            existing.set("username", undefined);
+            const saved = await existing.save();
+            return NextResponse.json(
+              {
+                status: 200,
+                message: "Profile saved. Jai Shri Mataji.",
+                profile: serializeOwnerProfile(saved.toObject(), existingOwnProfile),
+              },
+              { status: 200 }
+            );
+          }
+        } catch (retryError) {
+          console.error("Failed fallback save for YuvaProfile:", retryError);
+        }
+      }
     }
     console.error("Failed to save YuvaProfile:", error);
     return NextResponse.json(

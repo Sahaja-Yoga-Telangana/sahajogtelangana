@@ -19,8 +19,17 @@ export async function POST(request: NextRequest) {
     ? body.interests.map((item: unknown) => String(item).trim()).filter(Boolean)
     : [];
 
-  if (!body.phone || !body.city || interests.length === 0 || !body.availability) {
-    return NextResponse.json({ status: 400, message: "Please fill all required volunteer details." }, { status: 400 });
+  const missingFields: string[] = [];
+  if (!body.phone || !String(body.phone).trim()) missingFields.push("Phone number");
+  if (!body.city || !String(body.city).trim()) missingFields.push("City");
+  if (interests.length === 0) missingFields.push("At least one area of interest");
+  if (!body.availability || !String(body.availability).trim()) missingFields.push("Availability");
+
+  if (missingFields.length > 0) {
+    return NextResponse.json(
+      { status: 400, message: `Missing required field(s): ${missingFields.join(", ")}.` },
+      { status: 400 }
+    );
   }
 
   const volunteerRequest = await VolunteerRequest.findOneAndUpdate(

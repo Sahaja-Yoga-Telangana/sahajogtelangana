@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
+import { exactEmailMatch, getSessionFromRequest, normalizeEmail } from "@/lib/auth";
+import { User } from "@/models/User";
 import { VolunteerAssessment } from "@/models/VolunteerAssessment";
+import { VolunteerRequest } from "@/models/VolunteerRequest";
 import { SCREENING_QUESTIONS, MIN_WHY_WORDS } from "@/data/volunteer-screening";
 import { scoreAssessment } from "@/lib/volunteer-screening-score";
+import { sendAdminNotification } from "@/config/mail";
 export const dynamic = "force-dynamic";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^[0-9+\-\s]{10,15}$/;
+const PHONE_PATTERN = /^[0-9+\-\s()]{10,18}$/;
 
 export async function POST(request: NextRequest) {
   await connect();
@@ -24,27 +28,33 @@ export async function POST(request: NextRequest) {
   const experience = String(body.experience || "").trim();
   const answers: Record<string, string> = {};
 
-  if (!name) {
-    return NextResponse.json({ status: 400, message: "Please provide your full name." }, { status: 400 });
-  }
-  if (!EMAIL_PATTERN.test(email)) {
-    return NextResponse.json({ status: 400, message: "Please provide a valid email address." }, { status: 400 });
-  }
-  if (!PHONE_PATTERN.test(phone)) {
-    return NextResponse.json({ status: 400, message: "Please provide a valid phone number." }, { status: 400 });
-  }
-  if (!city) {
-    return NextResponse.json({ status: 400, message: "Please select your city." }, { status: 400 });
-  }
-  if (interests.length === 0) {
-    return NextResponse.json({ status: 400, message: "Please select at least one area of interest." }, { status: 400 });
-  }
-  if (!availability) {
-    return NextResponse.json({ status: 400, message: "Please share your availability." }, { status: 400 });
+  const missing: string[] = [];
+  if (!name) missing.push("Full name");
+  if (!EMAIL_PATTERN.test(email)) missing.push("Valid email address");
+  if (!PHONE_PATTERN.test(phone)) missing.push("Valid phone number (at least 10 digits)");
+  if (!city) missing.push("City / District");
+  if (interests.length === 0) missing.push("At least one area of interest");
+  if (!availability) missing.push("Availability");
+
+  if (missing.length > 0) {
+    return NextResponse.json(
+      { status: 400, message: `Please fix or complete: ${missing.join(", ")}.` },
+      { status: 400 }
+    );
   }
 
+  // Accept either canonical `answers` map or legacy mobile `screeningAnswers` + `story`
+  const incomingAnswers = (body.answers && typeof body.answers === "object" ? body.answers : {}) as Record<string, unknown>;
+  const legacyAnswers = (body.screeningAnswers && typeof body.screeningAnswers === "object" ? body.screeningAnswers : {}) as Record<string, unknown>;
+
   for (const question of SCREENING_QUESTIONS) {
-    const answer = String(body.answers?.[question.id] || "").trim();
+    let rawAnswer = incomingAnswers[question.id];
+    if (!rawAnswer && question.id === "why-volunteer") {
+      rawAnswer = body.story || body.message;
+    } else if (!rawAnswer && question.id === "bandhan-blank") {
+      rawAnswer = legacyAnswers.simpleRitual;
+    }
+    const answer = String(rawAnswer || "").trim();
     if (!answer) {
       return NextResponse.json(
         { status: 400, message: `Please answer: ${question.prompt}` },
@@ -58,7 +68,10 @@ export async function POST(request: NextRequest) {
 
   if (wordCount < MIN_WHY_WORDS) {
     return NextResponse.json(
-      { status: 400, message: `Please write at least ${MIN_WHY_WORDS} words explaining why you want to volunteer.` },
+      {
+        status: 400,
+        message: `Please write at least ${MIN_WHY_WORDS} words explaining why you want to volunteer (currently ${wordCount}/${MIN_WHY_WORDS} words).`,
+      },
       { status: 400 }
     );
   }
@@ -101,8 +114,45 @@ export async function POST(request: NextRequest) {
     { upsert: true, new: true }
   );
 
+  // Also ensure a matching pending VolunteerRequest exists so the submission shows in Admin Volunteer Requests
+  const session = await getSessionFromRequest(request).catch(() => null);
+  const matchingUser = session?.id
+    ? { _id: session.id }
+    : ((await User.findOne({ email: exactEmailMatch(normalizeEmail(email)) }, { _id: 1 }).lean()) as any);
+
+  await VolunteerRequest.findOneAndUpdate(
+    { email: exactEmailMatch(normalizeEmail(email)), status: "Pending" },
+    {
+      $set: {
+        ...(matchingUser?._id ? { userId: matchingUser._id } : {}),
+        name,
+        email: normalizeEmail(email),
+        phone,
+        city,
+        interests,
+        availability,
+        experience,
+        status: "Pending",
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  try {
+    await sendAdminNotification(
+      "New Volunteer Application & Screening",
+      `<h2>New Volunteer Application</h2><p><strong>${name}</strong> (${email}) from <strong>${city}</strong> submitted a volunteer application (${wordCount} words, screening ${score}/${maxScore}).</p>`
+    );
+  } catch (mailErr) {
+    console.warn("Volunteer screening admin notification skipped:", mailErr);
+  }
+
   return NextResponse.json(
-    { status: 200, message: "Thank you! Your application answers have been submitted for review.", data: { score, maxScore } },
+    {
+      status: 200,
+      message: "Thank you! Your volunteer application has been submitted for admin review.",
+      data: { id: String(assessment._id), score, maxScore },
+    },
     { status: 200 }
   );
 }

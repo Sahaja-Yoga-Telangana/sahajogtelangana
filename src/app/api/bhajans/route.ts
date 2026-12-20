@@ -13,19 +13,33 @@ export const dynamic = "force-dynamic";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 let cachedIndex: IndexedBhajan[] | null = null;
-let cachedCount = -1;
+let cachedBookCounts: Array<{ _id: string; count: number; lyricsCount: number }> | null = null;
 let cachedAt = 0;
 
-async function getBhajanSearchIndex(): Promise<IndexedBhajan[]> {
-  const count = await Bhajan.countDocuments();
+function computeBookCountsFromIndex(index: IndexedBhajan[]) {
+  const map = new Map<string, { count: number; lyricsCount: number }>();
+  for (const entry of index) {
+    const key = entry.doc.bookKey;
+    const prev = map.get(key) || { count: 0, lyricsCount: 0 };
+    prev.count += 1;
+    if (entry.doc.hasLyrics) prev.lyricsCount += 1;
+    map.set(key, prev);
+  }
+  return Array.from(map.entries()).map(([key, val]) => ({ _id: key, ...val }));
+}
+
+async function getBhajanSearchIndex(): Promise<{
+  index: IndexedBhajan[];
+  bookCounts: Array<{ _id: string; count: number; lyricsCount: number }>;
+}> {
   const now = Date.now();
   if (
     cachedIndex &&
-    cachedCount === count &&
+    cachedBookCounts &&
     now - cachedAt < CACHE_TTL_MS &&
     process.env.NODE_ENV !== "test"
   ) {
-    return cachedIndex;
+    return { index: cachedIndex, bookCounts: cachedBookCounts };
   }
 
   const docs = (await Bhajan.find({})
@@ -36,9 +50,9 @@ async function getBhajanSearchIndex(): Promise<IndexedBhajan[]> {
     .lean()) as unknown as RawBhajanDoc[];
 
   cachedIndex = docs.map(indexBhajanDoc);
-  cachedCount = count;
+  cachedBookCounts = computeBookCountsFromIndex(cachedIndex);
   cachedAt = now;
-  return cachedIndex;
+  return { index: cachedIndex, bookCounts: cachedBookCounts };
 }
 
 function makePreview(lyrics?: string): string {
@@ -68,21 +82,8 @@ export async function GET(request: NextRequest) {
     let total = 0;
     let items: any[] = [];
 
-    const bookCountsPromise = Bhajan.aggregate([
-      {
-        $group: {
-          _id: "$bookKey",
-          count: { $sum: 1 },
-          lyricsCount: { $sum: { $cond: ["$hasLyrics", 1, 0] } },
-        },
-      },
-    ]);
-
     if (rawQuery) {
-      const [index, bookCounts] = await Promise.all([
-        getBhajanSearchIndex(),
-        bookCountsPromise,
-      ]);
+      const { index, bookCounts } = await getBhajanSearchIndex();
 
       const ranked = searchIndexedBhajans(index, rawQuery, {
         book,
@@ -131,7 +132,7 @@ export async function GET(request: NextRequest) {
         },
         {
           status: 200,
-          headers: { "Cache-Control": "no-store" },
+          headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
         }
       );
     }
@@ -143,6 +144,18 @@ export async function GET(request: NextRequest) {
     if (hasLyricsParam === "true") {
       filter.hasLyrics = true;
     }
+
+    const bookCountsPromise = cachedBookCounts && Date.now() - cachedAt < CACHE_TTL_MS && process.env.NODE_ENV !== "test"
+      ? Promise.resolve(cachedBookCounts)
+      : Bhajan.aggregate([
+          {
+            $group: {
+              _id: "$bookKey",
+              count: { $sum: 1 },
+              lyricsCount: { $sum: { $cond: ["$hasLyrics", 1, 0] } },
+            },
+          },
+        ]);
 
     const [docCount, rawItems, bookCounts] = await Promise.all([
       Bhajan.countDocuments(filter),

@@ -6,6 +6,7 @@ import { MentorshipRequest } from "@/models/MentorshipRequest";
 import { User } from "@/models/User";
 import { YuvaProfile } from "@/models/YuvaProfile";
 import { YUVA_LIMITS, normalizeUsername, sanitizeAvatarUrl } from "@/lib/yuva";
+import { notifyUser } from "@/lib/pushNotifications";
 
 export const dynamic = "force-dynamic";
 
@@ -288,6 +289,18 @@ export async function POST(request: NextRequest) {
       topic,
       message,
       status: "pending",
+    });
+
+    await notifyUser({
+      userId: String(mentorProfile.userId),
+      type: "mentorship_request",
+      title: "New Yuva Connect Request",
+      body: `${actor.name || "A Yuva Sadhak"} asked for guidance on ${topic}.`,
+      data: {
+        screen: "mentorship",
+        subMode: "requests",
+        requestId: String(created._id),
+      },
     });
 
     return NextResponse.json(

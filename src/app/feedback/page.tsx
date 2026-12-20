@@ -21,6 +21,16 @@ export default function SeminarFeedbackPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanTitle = form.title.trim();
+    const cleanDescription = form.description.trim();
+    if (cleanTitle.length < 3) {
+      setError('Short Title must be at least 3 characters.');
+      return;
+    }
+    if (cleanDescription.length < 5) {
+      setError('Your Suggestion / Details must be at least 5 characters.');
+      return;
+    }
     setSubmitting(true);
     setError('');
 
@@ -158,11 +168,15 @@ export default function SeminarFeedbackPage() {
                 <textarea
                   rows={4}
                   required
+                  minLength={5}
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   placeholder="What would you like us to build or improve, and how would it help?"
                   className="admin-input w-full"
                 />
+                <p className="mt-1 text-xs text-[color:var(--muted)]">
+                  Minimum 5 characters ({form.description.trim().length}/2000)
+                </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

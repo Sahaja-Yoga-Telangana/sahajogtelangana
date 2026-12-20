@@ -22,10 +22,10 @@ export const SCREENING_QUESTIONS: ScreeningQuestion[] = [
     type: "mcq",
     prompt: "A seeker tells you they are practicing some other form of yoga. How would you respond?",
     options: [
-      "Tell them Sahaja Yoga is the only correct path and they should stop everything else",
-      "Avoid the topic so you do not create conflict",
-      "Gently invite them to give Sahaja Yoga a try as well, and let them discover for themselves what works for them",
-      "Argue that all other yoga forms are misleading",
+      "Explain politely why Sahaja Yoga is complete and suggest pausing other practices first",
+      "Change the conversation gently to avoid any debate about different meditation paths",
+      "Warmly invite them to try Sahaja Yoga too and experience it for themselves",
+      "Remind them clearly that mixing different yoga methods slows down inner spiritual progress",
     ],
   },
   {
@@ -33,10 +33,10 @@ export const SCREENING_QUESTIONS: ScreeningQuestion[] = [
     type: "mcq",
     prompt: "A seeker asks, \"Why are you doing all this — do you get money out of it?\" How would you answer?",
     options: [
-      "Yes, we receive a small payment for our time",
-      "We give back to the community what we ourselves have received from Sahaja Yoga",
-      "Change the topic and ignore the question",
-      "Tell them it is none of their business",
+      "Mention that senior coordinators receive a modest stipend to cover weekly travel expenses",
+      "Share that we freely pass on the inner peace we received from Sahaja Yoga",
+      "Smile politely, change the subject, and redirect attention back to the meditation hall",
+      "Tell them our personal motivation is private and ask them to focus on meditation",
     ],
   },
   {
@@ -44,10 +44,10 @@ export const SCREENING_QUESTIONS: ScreeningQuestion[] = [
     type: "mcq",
     prompt: "How much should you share with a new seeker during their first interaction?",
     options: [
-      "Explain all the chakras and nadis in full detail",
-      "Share every personal experience you have ever had",
-      "Give a brief introduction and focus more on the experience of meditation — online or offline meditation classes",
-      "Discuss deep philosophy and scriptures at length",
+      "Walk through every chakra, nadi, and subtle channel diagram right from the start",
+      "Describe your own deep spiritual experiences in detail to inspire their quick trust",
+      "Offer a short introduction and guide them into direct meditation, online or in person",
+      "Discuss ancient scriptures and spiritual philosophy thoroughly before beginning the guided session",
     ],
   },
   {
@@ -55,10 +55,10 @@ export const SCREENING_QUESTIONS: ScreeningQuestion[] = [
     type: "mcq",
     prompt: "A new seeker asks for a 1:1 guided meditation session. How would you handle it?",
     options: [
-      "Gladly arrange a private one-on-one session",
-      "Insist on joining the collective meditation — online or offline — because Sahaja Yoga works in a collective way",
-      "Refuse to help them",
-      "Offer the session only if they pay for it",
+      "Arrange a private one-on-one guided meditation session at a convenient local cafe",
+      "Encourage joining a collective session, online or offline, as Sahaja Yoga thrives together",
+      "Decline the request politely since individual guidance falls outside standard center procedures",
+      "Offer an individual introductory session only if they register for a weekend retreat",
     ],
   },
   {
@@ -66,10 +66,10 @@ export const SCREENING_QUESTIONS: ScreeningQuestion[] = [
     type: "mcq",
     prompt: "A seeker specifically requests that only you continue guiding them. What would you do?",
     options: [
-      "Keep the seeker assigned to yourself permanently",
-      "Explain that you will always be happy to help, but once your follow-up is complete you will update the seeker's status and release them back into the system so they can continue receiving guidance from the collective",
-      "Ignore the platform workflow and continue contacting them outside the system",
-      "Tell them they cannot speak to any other volunteer",
+      "Keep their contact assigned solely to yourself so they always feel comfortable reaching out",
+      "Assure them of support, then update and release their record back to the collective",
+      "Continue calling them privately outside the system so nobody else interrupts their comfort",
+      "Let them know collective rules prohibit speaking with the same volunteer more than once",
     ],
   },
   {
@@ -77,10 +77,10 @@ export const SCREENING_QUESTIONS: ScreeningQuestion[] = [
     type: "mcq",
     prompt: "A seeker wants to attend the nearest Sahaja Yoga center. How would you guide them?",
     options: [
-      "Ask for their PIN code, district or locality, find the nearest center using sycenters.org, send the center details through WhatsApp or SMS, and offer further guidance if required",
-      "Ask them to search Google themselves",
-      "Tell them to visit any yoga center nearby",
-      "Ask them to wait until someone else contacts them",
+      "Ask their locality, check sycenters.org, share the nearest center details, and stay helpful",
+      "Ask them to search online maps for Sahaja Yoga centers near their neighborhood",
+      "Suggest visiting any nearby meditation hall in the evening to ask around locally",
+      "Tell them to wait patiently until the local city coordinator reaches out to them",
     ],
   },
   {

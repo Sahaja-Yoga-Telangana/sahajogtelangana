@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { User } from '@/models/User';
-import { connect } from "@/database/mongo.config";
-import { requireAdminSession } from '@/lib/auth';
+import { VolunteerProfile } from '@/models/VolunteerProfile';
+import { connect } from '@/database/mongo.config';
+import { exactEmailMatch, normalizeEmail, requireAdminSession } from '@/lib/auth';
 import { normalizeRole } from '@/lib/roles';
 import { computeAgeFromDob, formatDateOfBirthIso, hasYuvaAccess } from '@/lib/yuva';
 
@@ -71,6 +72,28 @@ export async function PATCH(request: NextRequest) {
 
     if (!updatedUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    if ((role === 'Volunteer' || role === 'Admin') && updatedUser.email) {
+      const normalizedEmail = normalizeEmail(updatedUser.email);
+      await VolunteerProfile.findOneAndUpdate(
+        { email: exactEmailMatch(normalizedEmail) },
+        {
+          $set: {
+            userId: updatedUser._id,
+            name: updatedUser.name || 'Sahaja Yogi',
+            email: normalizedEmail,
+            phone: updatedUser.phone || '',
+            city: updatedUser.city || '',
+            language: updatedUser.language || '',
+            isActive: true,
+          },
+          $addToSet: {
+            roles: 'Follow-up',
+          },
+        },
+        { upsert: true, new: true }
+      );
     }
 
     return NextResponse.json(updatedUser, {
