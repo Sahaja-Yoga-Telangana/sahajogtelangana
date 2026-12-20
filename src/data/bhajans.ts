@@ -18,6 +18,7 @@ export const BHAJAN_BOOKS: BhajanBookMeta[] = [
   { key: "sg", name: "Sahaj Geet", short: "Sahaj Geet", lang: "hi", chords: false, priority: 3, totalCount: 242 },
   { key: "sb", name: "Sahaja Yoga Songbook", short: "Songbook", lang: "en", chords: true, priority: 4, totalCount: 258 },
   { key: "sc", name: "Sahaja Yoga Songbook (Complete 2019)", short: "Complete 2019", lang: "en", chords: false, priority: 5, totalCount: 346 },
+  { key: "extra", name: "अन्य भजन (More Bhajans)", short: "More Bhajans", lang: "hi", chords: false, priority: 6, totalCount: 1 },
 ];
 
 const CONSONANTS: Record<string, string> = {

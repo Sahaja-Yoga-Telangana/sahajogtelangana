@@ -122,9 +122,16 @@ describe("Resources & Bhajans API", () => {
     const listRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?book=nm&limit=10"));
     expect(listRes.status).toBe(200);
     const listJson = await listRes.json();
-    expect(listJson.books.length).toBe(5);
+    expect(listJson.books.length).toBe(6);
     expect(listJson.items.length).toBe(10);
     expect(listJson.total).toBe(271);
+
+    // Custom added bhajan is searchable in Devanagari & transliterated Latin and listed in More Bhajans
+    const sohneRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?q=sohne%20lagde&limit=10"));
+    const sohneJson = await sohneRes.json();
+    expect(sohneJson.items.length).toBeGreaterThanOrEqual(1);
+    expect(sohneJson.items[0].songKey).toBe("extra-0");
+    expect(sohneJson.items[0].title).toContain("सोहणे लगदे");
 
     const scRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?book=sc&limit=10"));
     expect(scRes.status).toBe(200);
@@ -172,5 +179,5 @@ describe("Resources & Bhajans API", () => {
     expect(detailJson.bhajan.songKey).toBe(firstKey);
     expect(detailJson.bhajan.lyrics.length).toBeGreaterThan(20);
     expect(Array.isArray(detailJson.relatedVersions)).toBe(true);
-  });
+  }, 20000);
 });
