@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
       $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
     });
 
-    const maxAllowed = eventInterest ? Math.max(0, 12 - activeCount) : activeCount > 0 ? 0 : 4;
+    const maxAllowed = activeCount > 0 ? 0 : 4;
     if (maxAllowed <= 0) {
       const seekers = await Seeker.find({
         assignedVolunteer: volunteer.name,

@@ -343,5 +343,17 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
     expect(cities.filter((c: string) => c === 'Nashik')).toHaveLength(2);
     expect(cities.filter((c: string) => c === 'Pune')).toHaveLength(1);
     expect(cities.filter((c: string) => c === 'Hyderabad')).toHaveLength(1);
+
+    // Block fetching another batch (even with eventInterest) while active batch is incomplete
+    const blockedRes = await claimFollowups(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'POST',
+        body: JSON.stringify({ eventInterest: 'Nashik Public Program', count: 4 }),
+      })
+    );
+    const blockedJson = await blockedRes.json();
+    expect(blockedRes.status).toBe(200);
+    expect(blockedJson.claimed).toBe(0);
+    expect(blockedJson.message).toContain('complete your current seeker batch');
   });
 });

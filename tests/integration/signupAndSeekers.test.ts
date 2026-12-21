@@ -240,7 +240,7 @@ describe('sheet scanning (/api/ocr)', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
       const urlStr = String(url);
       calledUrls.push(urlStr);
-      if (urlStr.includes('gemini-flash-latest')) {
+      if (urlStr.includes('gemini-3.8-flash')) {
         return new Response(
           JSON.stringify({ candidates: [{ content: { parts: [{ text: '[]' }] } }] }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
