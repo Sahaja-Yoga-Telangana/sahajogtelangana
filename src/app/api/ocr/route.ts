@@ -199,8 +199,7 @@ function parseSeekersFromAiResponse(text: string): { seekers: any[]; success: bo
 
 // 1. Google Gemini API Provider
 async function tryGemini(apiKey: string, base64Data: string, mimeType: string, isPdf: boolean = false): Promise<{ seekers: any[]; success: boolean }> {
-  // gemini-2.5-flash is closed to new API keys (404), so newer models come first.
-  const models = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"];
+  const models = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
   const prompt = isPdf ? OCR_PROMPT_PDF : OCR_PROMPT;
   let lastError = "";
 
@@ -211,6 +210,7 @@ async function tryGemini(apiKey: string, base64Data: string, mimeType: string, i
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(25000),
           body: JSON.stringify({
             contents: [
               {
@@ -290,9 +290,8 @@ async function tryOpenRouter(apiKey: string, dataUri: string): Promise<{ seekers
     "openrouter/free",
     "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
-    "nvidia/nemotron-nano-12b-v2-vl:free",
-    "google/gemini-2.0-flash-exp:free",
-    "qwen/qwen-2.5-vl-72b-instruct:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
   ];
   let lastError = "";
 
@@ -306,6 +305,7 @@ async function tryOpenRouter(apiKey: string, dataUri: string): Promise<{ seekers
           "HTTP-Referer": "https://sahajayogatelangana.org",
           "X-Title": "Sahaja Yoga Telangana Seeker Scanner",
         },
+        signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
           model: model,
           messages: [
@@ -365,18 +365,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Extract raw base64 data and mime type
+    // Extract raw base64 data and mime type (Android ImagePicker wraps base64 with newlines)
     let mimeType = "image/jpeg";
-    let base64Data = image;
+    let base64Data = image.replace(/\s+/g, "");
     let dataUri = image;
     let isPdf = fileType === "pdf";
 
     if (image.startsWith("data:")) {
-      const match = image.match(/^data:([^;]+);base64,(.+)$/);
-      if (match) {
-        mimeType = match[1];
-        base64Data = match[2];
-        dataUri = image;
+      const commaIdx = image.indexOf(",");
+      const header = commaIdx !== -1 ? image.slice(0, commaIdx) : "";
+      const rawPayload = commaIdx !== -1 ? image.slice(commaIdx + 1) : "";
+      const mimeMatch = header.match(/^data:([^;]+)/);
+      if (mimeMatch && rawPayload) {
+        mimeType = mimeMatch[1].trim() || "image/jpeg";
+        base64Data = rawPayload.replace(/\s+/g, "");
+        dataUri = `data:${mimeType};base64,${base64Data}`;
         if (mimeType === "application/pdf") isPdf = true;
       }
     } else {

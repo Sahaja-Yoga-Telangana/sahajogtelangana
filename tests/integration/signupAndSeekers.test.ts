@@ -180,4 +180,53 @@ describe('sheet scanning (/api/ocr)', () => {
     const res = await POST(json('http://localhost/api/ocr', 'POST', { image: 'data:image/jpeg;base64,' + 'A'.repeat(4_500_000) }));
     expect(res.status).toBe(413);
   });
+
+  it('extracts seekers cleanly from Android multiline-wrapped base64 data URIs', async () => {
+    mockSession = { id: '000000000000000000000001', email: 'u@test.dev', role: 'User' };
+    const prevKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    let sentInlineData = '';
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      sentInlineData = body?.contents?.[0]?.parts?.[1]?.inlineData?.data || '';
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify([
+                      { name: 'Ramesh Reddy', phone: '+91 98765 43210', city: 'Hyderabad', preferredLanguage: 'Telugu' },
+                    ]),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+
+    try {
+      const { POST } = await import('@/app/api/ocr/route');
+      const res = await POST(
+        json('http://localhost/api/ocr', 'POST', {
+          image: 'data:image/jpeg;base64,AAAA\nBBBB\r\nCCCC',
+          fileType: 'image',
+        })
+      );
+      const data = await res.json();
+      expect(res.status).toBe(200);
+      expect(sentInlineData).toBe('AAAABBBBCCCC');
+      expect(data.data).toHaveLength(1);
+      expect(data.data[0].name).toBe('Ramesh Reddy');
+      expect(data.data[0].phone).toBe('9876543210');
+    } finally {
+      fetchSpy.mockRestore();
+      if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
 });
