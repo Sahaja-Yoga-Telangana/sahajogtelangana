@@ -8,30 +8,41 @@ export const dynamic = "force-dynamic";
 // Vercel rejects request bodies over 4.5 MB; keep a clear message just under that.
 const MAX_IMAGE_CHARS = 4_400_000;
 
-const OCR_PROMPT = `You are an OCR scanner for Sahaja Yoga seeker registration sheets and handwriting sheets.
+const HANDWRITING_RULES = `Rules for real registration sheets:
+- Sheets may be handwritten, tilted, photographed at an angle, or multi-column tables. Read rotated text too.
+- Expand ditto marks (", '', do, -do-, vertical lines/arrows) for City, Mandal, or Language from the row above.
+- Keep regional/Indian names in clean Latin/English spelling when written in English or transliterate only if legible.
+- Format 10-digit Indian phone numbers as pure 10 digits without spaces, dashes, +91, or leading 0. If illegible, omit or leave empty rather than inventing digits.
+- Do not skip rows where city or email is blank; include every row that has a name or phone number.`;
+
+const OCR_PROMPT = `You are an OCR scanner for Sahaja Yoga seeker registration sheets and handwritten registers.
 Extract all contact/seeker records from the provided image into a JSON array of objects.
 
 For each seeker/person found in the image, extract:
 - "name": string (Full Name of seeker, e.g. "Ramesh Reddy")
 - "phone": string (10-digit Indian mobile number formatted as pure digits without spaces or country code e.g. "9876543210")
-- "city": string (City / Town / Mandal name, e.g. "Hyderabad", "Warangal", "Nizamabad", "Secunderabad")
+- "city": string (City / Town / Mandal name, e.g. "Hyderabad", "Warangal", "Nizamabad", "Secunderabad", or "" if absent)
 - "email": string (optional, empty string if not legible or not present)
 - "preferredLanguage": string (optional, e.g. "Telugu", "Hindi", "English", "Odia", "Marathi")
 - "notes": string (brief description or "OCR Scanned")
 
+${HANDWRITING_RULES}
+
 If the image contains no names or phone numbers, return an empty array: []
 Return ONLY a valid JSON array of objects. Do NOT include markdown formatting, backticks, or explanatory text.`;
 
-const OCR_PROMPT_PDF = `You are an OCR scanner for Sahaja Yoga seeker registration sheets and handwriting sheets.
+const OCR_PROMPT_PDF = `You are an OCR scanner for Sahaja Yoga seeker registration sheets and handwritten registers.
 Extract all contact/seeker records from every page of this PDF document into a JSON array of objects.
 
 For each seeker/person found in the document, extract:
 - "name": string (Full Name of seeker, e.g. "Ramesh Reddy")
 - "phone": string (10-digit Indian mobile number formatted as pure digits without spaces or country code e.g. "9876543210")
-- "city": string (City / Town / Mandal name, e.g. "Hyderabad", "Warangal", "Nizamabad", "Secunderabad")
+- "city": string (City / Town / Mandal name, e.g. "Hyderabad", "Warangal", "Nizamabad", "Secunderabad", or "" if absent)
 - "email": string (optional, empty string if not legible or not present)
 - "preferredLanguage": string (optional, e.g. "Telugu", "Hindi", "English", "Odia", "Marathi")
 - "notes": string (brief description or "OCR Scanned")
+
+${HANDWRITING_RULES}
 
 This is a multi-page PDF document. Check ALL pages carefully.
 If the document contains no names or phone numbers, return an empty array: []
@@ -84,6 +95,22 @@ function parseSeekersFromAiResponse(text: string): { seekers: any[]; success: bo
     } catch {
       // Continue
     }
+  }
+
+  // 2b. Recover complete objects if a long JSON array was truncated mid-output
+  if (cleaned.trimStart().startsWith("[")) {
+    const recovered: any[] = [];
+    const objRegex = /\{[^{}]*\}/g;
+    let m: RegExpExecArray | null;
+    while ((m = objRegex.exec(cleaned)) !== null) {
+      try {
+        const item = JSON.parse(m[0]);
+        if (item && (item.name || item.phone)) recovered.push(item);
+      } catch {
+        // Ignore partial trailing object
+      }
+    }
+    if (recovered.length > 0) return { seekers: recovered, success: true };
   }
 
   // 3. Regex search for single JSON object { ... }
@@ -197,63 +224,64 @@ function parseSeekersFromAiResponse(text: string): { seekers: any[]; success: bo
   return { seekers: extractedSeekers, success: true };
 }
 
-// 1. Google Gemini API Provider
-async function tryGemini(apiKey: string, base64Data: string, mimeType: string, isPdf: boolean = false): Promise<{ seekers: any[]; success: boolean }> {
-  const models = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
-  const prompt = isPdf ? OCR_PROMPT_PDF : OCR_PROMPT;
-  let lastError = "";
-
-  for (const model of models) {
-    try {
-      let response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(25000),
-          body: JSON.stringify({
-            contents: [
+async function callGeminiModel(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  base64Data: string,
+  mimeType: string
+) {
+  return fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(25000),
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
               {
-                parts: [
-                  { text: prompt },
-                  {
-                    inlineData: {
-                      mimeType: mimeType,
-                      data: base64Data,
-                    },
-                  },
-                ],
+                inlineData: {
+                  mimeType: mimeType,
+                  data: base64Data,
+                },
               },
             ],
-          }),
-        }
-      );
+          },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.1,
+          maxOutputTokens: 8192,
+        },
+      }),
+    }
+  );
+}
+
+// 1. Google Gemini API Provider
+async function tryGemini(apiKey: string, base64Data: string, mimeType: string, isPdf: boolean = false): Promise<{ seekers: any[]; success: boolean }> {
+  // Fast Flash models first; escalate to gemini-2.5-pro if Flash returns empty on difficult handwriting.
+  const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-pro", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  const prompt = isPdf ? OCR_PROMPT_PDF : OCR_PROMPT;
+  let lastError = "";
+  let emptyResult: { seekers: any[]; success: boolean } | null = null;
+
+  for (const model of models) {
+    // Skip redundant flash fallbacks once a fast model succeeded cleanly; only check Pro if empty.
+    if (emptyResult && !model.includes("pro")) {
+      continue;
+    }
+
+    try {
+      let response = await callGeminiModel(apiKey, model, prompt, base64Data, mimeType);
 
       if (response.status === 429) {
         console.warn(`Gemini (${model}) hit rate limit (429). Retrying after 2.5s backoff...`);
         await new Promise((resolve) => setTimeout(resolve, 2500));
-        response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    { text: prompt },
-                    {
-                      inlineData: {
-                        mimeType: mimeType,
-                        data: base64Data,
-                      },
-                    },
-                  ],
-                },
-              ],
-            }),
-          }
-        );
+        response = await callGeminiModel(apiKey, model, prompt, base64Data, mimeType);
       }
 
       if (!response.ok) {
@@ -274,14 +302,77 @@ async function tryGemini(apiKey: string, base64Data: string, mimeType: string, i
         .filter((p: any) => typeof p?.text === "string" && !p.thought)
         .map((p: any) => p.text)
         .join("");
-      return parseSeekersFromAiResponse(text || "");
+      const parsed = parseSeekersFromAiResponse(text || "");
+      if (parsed.success && parsed.seekers.length > 0) {
+        return parsed;
+      }
+      if (parsed.success) {
+        emptyResult = parsed;
+        if (model.includes("pro")) {
+          return parsed;
+        }
+        console.log(`Gemini (${model}) found 0 seekers; checking deeper handwriting model...`);
+      }
     } catch (e: any) {
       lastError = `Gemini (${model}) exception: ${e.message}`;
       console.warn(lastError);
     }
   }
 
+  if (emptyResult) {
+    return emptyResult;
+  }
   throw new Error(lastError || "All Gemini models failed.");
+}
+
+// 3. Groq Vision API Provider (fast secondary vision fallback)
+async function tryGroq(apiKey: string, dataUri: string): Promise<{ seekers: any[]; success: boolean }> {
+  const models = ["meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"];
+  let lastError = "";
+
+  for (const model of models) {
+    try {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey.trim()}`,
+        },
+        signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: OCR_PROMPT },
+                { type: "image_url", image_url: { url: dataUri } },
+              ],
+            },
+          ],
+          temperature: 0.1,
+          max_tokens: 4096,
+        }),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        lastError = `Groq (${model}) error ${response.status}: ${errText}`;
+        console.warn(lastError);
+        continue;
+      }
+
+      const result = await response.json();
+      const text = result?.choices?.[0]?.message?.content;
+      const parsed = parseSeekersFromAiResponse(text || "");
+      if (parsed.success) return parsed;
+    } catch (e: any) {
+      lastError = `Groq (${model}) exception: ${e.message}`;
+      console.warn(lastError);
+    }
+  }
+
+  throw new Error(lastError || "All Groq vision models failed.");
 }
 
 // 2. OpenRouter API Provider (Multi-Model Vision Router)
@@ -389,6 +480,7 @@ export async function POST(request: NextRequest) {
     // Provider Keys from Environment
     const openrouterKey = process.env.OPENROUTER_API_KEY || "";
     const geminiKey = process.env.GEMINI_API_KEY || "";
+    const groqKey = process.env.GROQ_API_KEY || "";
 
     let rawSeekers: any[] = [];
     let providerUsed = "";
@@ -423,6 +515,21 @@ export async function POST(request: NextRequest) {
         }
       } catch (err: any) {
         errors.push(`OpenRouter: ${err.message}`);
+      }
+    }
+
+    // 3. Groq Vision fallback for images if still empty or failed
+    if ((!providerSucceeded || rawSeekers.length === 0) && groqKey && !isPdf) {
+      try {
+        console.log("Attempting OCR with Groq Vision...");
+        const res = await tryGroq(groqKey, dataUri);
+        if (res.success && (res.seekers.length > 0 || !providerSucceeded)) {
+          rawSeekers = res.seekers;
+          providerUsed = "Groq Vision";
+          providerSucceeded = true;
+        }
+      } catch (err: any) {
+        errors.push(`Groq: ${err.message}`);
       }
     }
 

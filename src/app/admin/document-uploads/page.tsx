@@ -1,9 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { MdUpload, MdCheckCircle, MdPending, MdVisibility } from 'react-icons/md';
+import { MdUpload, MdCheckCircle, MdPending, MdVisibility, MdAutoAwesome, MdDelete, MdAdd } from 'react-icons/md';
 import axios from 'axios';
 import EmptyState from '@/components/EmptyState';
+
+type ExtractedSeeker = {
+  id: string;
+  name: string;
+  phone: string;
+  city: string;
+  email: string;
+  preferredLanguage: string;
+  notes: string;
+};
 
 type DocumentUpload = {
   _id: string;
@@ -13,6 +23,7 @@ type DocumentUpload = {
   uploadedByName: string;
   uploadedByEmail: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
+  processedSeekers?: number;
   createdAt: string;
 };
 
@@ -34,10 +45,96 @@ export default function DocumentUploadsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedUpload, setSelectedUpload] = useState<DocumentUpload | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const [savingExtracted, setSavingExtracted] = useState(false);
+  const [extractedSeekers, setExtractedSeekers] = useState<ExtractedSeeker[]>([]);
+  const [extractMessage, setExtractMessage] = useState('');
 
   useEffect(() => {
     fetchUploads();
   }, []);
+
+  const openUploadModal = (upload: DocumentUpload) => {
+    setSelectedUpload(upload);
+    setExtractedSeekers([]);
+    setExtractMessage('');
+  };
+
+  const handleExtractSeekers = async (upload: DocumentUpload) => {
+    if (upload.fileType === 'csv') {
+      setExtractMessage('CSV files cannot be extracted with image AI.');
+      return;
+    }
+    try {
+      setExtracting(true);
+      setExtractMessage('');
+      const res = await axios.post('/api/ocr', {
+        image: upload.fileData,
+        fileType: upload.fileType === 'pdf' ? 'pdf' : 'image',
+      });
+      const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+      if (rows.length === 0) {
+        setExtractedSeekers([]);
+        setExtractMessage('No seeker rows were detected automatically. You can still add rows manually below.');
+        return;
+      }
+      setExtractedSeekers(
+        rows.map((r: any, idx: number) => ({
+          id: String(r.id || `admin-ocr-${Date.now()}-${idx}`),
+          name: String(r.name || ''),
+          phone: String(r.phone || ''),
+          city: String(r.city || ''),
+          email: String(r.email || ''),
+          preferredLanguage: String(r.preferredLanguage || 'English'),
+          notes: String(r.notes || `Extracted from ${upload.fileName}`),
+        }))
+      );
+      setExtractMessage(`Extracted ${rows.length} seeker${rows.length === 1 ? '' : 's'} (${res.data?.provider || 'AI'}). Review and save below.`);
+    } catch (err: any) {
+      setExtractMessage(err?.response?.data?.message || 'AI extraction failed for this document.');
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  const handleSaveExtractedSeekers = async () => {
+    if (!selectedUpload || extractedSeekers.length === 0) return;
+    const valid = extractedSeekers.filter((s) => s.name.trim() && s.phone.trim() && s.city.trim());
+    if (valid.length !== extractedSeekers.length) {
+      setExtractMessage('Every seeker needs Name, Phone, and City before saving.');
+      return;
+    }
+    try {
+      setSavingExtracted(true);
+      await axios.post(
+        '/api/auth/add-seeker',
+        valid.map((s) => ({
+          name: s.name.trim(),
+          phone: s.phone.trim(),
+          city: s.city.trim(),
+          email: s.email.trim(),
+          preferredLanguage: s.preferredLanguage.trim() || 'English',
+          notes: s.notes.trim() || `Extracted from ${selectedUpload.fileName}`,
+          source: 'Document Upload',
+        }))
+      );
+      await axios.patch(`/api/auth/admin/document-uploads/${selectedUpload._id}`, {
+        status: 'completed',
+        processedSeekers: valid.length,
+        notes: `AI extracted ${valid.length} seekers`,
+      });
+      setUploads((prev) =>
+        prev.map((u) => (u._id === selectedUpload._id ? { ...u, status: 'completed', processedSeekers: valid.length } : u))
+      );
+      setSelectedUpload((prev) => (prev ? { ...prev, status: 'completed', processedSeekers: valid.length } : null));
+      setExtractedSeekers([]);
+      setExtractMessage(`Saved ${valid.length} seekers and marked upload completed.`);
+    } catch (err: any) {
+      setExtractMessage(err?.response?.data?.error || 'Could not save extracted seekers.');
+    } finally {
+      setSavingExtracted(false);
+    }
+  };
 
   const fetchUploads = async () => {
     try {
@@ -163,7 +260,7 @@ export default function DocumentUploadsPage() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => setSelectedUpload(upload)}
+                          onClick={() => openUploadModal(upload)}
                           className="inline-flex items-center gap-1 rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs font-medium text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-2)]"
                         >
                           <MdVisibility size={14} /> View
@@ -200,7 +297,7 @@ export default function DocumentUploadsPage() {
       {selectedUpload && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setSelectedUpload(null)}>
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[color:var(--surface)] p-6 shadow-xl"
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-[color:var(--surface)] p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
@@ -232,17 +329,29 @@ export default function DocumentUploadsPage() {
             </div>
 
             <div className="mb-4">
-              <p className="mb-2 text-sm text-[color:var(--muted)]">Document Preview</p>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-sm text-[color:var(--muted)]">Document Preview</p>
+                {selectedUpload.fileType !== 'csv' && (
+                  <button
+                    onClick={() => handleExtractSeekers(selectedUpload)}
+                    disabled={extracting}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    <MdAutoAwesome size={14} />
+                    {extracting ? 'Extracting with AI...' : 'Extract Seekers (AI)'}
+                  </button>
+                )}
+              </div>
               {selectedUpload.fileType === 'image' ? (
                 <img
                   src={selectedUpload.fileData}
                   alt={selectedUpload.fileName}
-                  className="max-h-[500px] w-full rounded-lg border border-[color:var(--border)] object-contain"
+                  className="max-h-[420px] w-full rounded-lg border border-[color:var(--border)] object-contain"
                 />
               ) : selectedUpload.fileType === 'pdf' ? (
                 <iframe
                   src={selectedUpload.fileData}
-                  className="h-[500px] w-full rounded-lg border border-[color:var(--border)]"
+                  className="h-[420px] w-full rounded-lg border border-[color:var(--border)]"
                   title="PDF Preview"
                 />
               ) : (
@@ -251,6 +360,82 @@ export default function DocumentUploadsPage() {
                 </pre>
               )}
             </div>
+
+            {extractMessage && (
+              <p className="mb-3 rounded-lg bg-[color:var(--surface-2)] px-3 py-2 text-xs text-[color:var(--ink)]">
+                {extractMessage}
+              </p>
+            )}
+
+            {extractedSeekers.length > 0 && (
+              <div className="mb-4 space-y-2 rounded-xl border border-[color:var(--border)] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-[color:var(--ink)]">
+                    Extracted Seekers ({extractedSeekers.length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExtractedSeekers((prev) => [
+                        ...prev,
+                        { id: `manual-${Date.now()}`, name: '', phone: '', city: '', email: '', preferredLanguage: 'English', notes: '' },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 rounded-md border border-[color:var(--border)] px-2 py-1 text-xs font-medium text-[color:var(--ink)] hover:bg-[color:var(--surface-2)]"
+                  >
+                    <MdAdd size={14} /> Add row
+                  </button>
+                </div>
+                <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+                  {extractedSeekers.map((seeker, idx) => (
+                    <div key={seeker.id} className="grid grid-cols-1 gap-2 rounded-lg border border-[color:var(--border)] p-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                      <input
+                        value={seeker.name}
+                        onChange={(e) =>
+                          setExtractedSeekers((prev) => prev.map((row, i) => (i === idx ? { ...row, name: e.target.value } : row)))
+                        }
+                        placeholder="Name *"
+                        className="rounded border border-[color:var(--border)] bg-transparent px-2 py-1 text-xs text-[color:var(--ink)]"
+                      />
+                      <input
+                        value={seeker.phone}
+                        onChange={(e) =>
+                          setExtractedSeekers((prev) => prev.map((row, i) => (i === idx ? { ...row, phone: e.target.value } : row)))
+                        }
+                        placeholder="Phone *"
+                        className="rounded border border-[color:var(--border)] bg-transparent px-2 py-1 text-xs text-[color:var(--ink)]"
+                      />
+                      <input
+                        value={seeker.city}
+                        onChange={(e) =>
+                          setExtractedSeekers((prev) => prev.map((row, i) => (i === idx ? { ...row, city: e.target.value } : row)))
+                        }
+                        placeholder="City *"
+                        className="rounded border border-[color:var(--border)] bg-transparent px-2 py-1 text-xs text-[color:var(--ink)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setExtractedSeekers((prev) => prev.filter((_, i) => i !== idx))}
+                        className="inline-flex items-center justify-center rounded px-2 text-red-600 hover:bg-red-50"
+                        title="Remove row"
+                      >
+                        <MdDelete size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveExtractedSeekers}
+                  disabled={savingExtracted}
+                  className="w-full rounded-lg bg-green-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-700 disabled:opacity-50"
+                >
+                  {savingExtracted
+                    ? 'Saving Seekers...'
+                    : `Save ${extractedSeekers.length} Seeker${extractedSeekers.length === 1 ? '' : 's'} & Mark Completed`}
+                </button>
+              </div>
+            )}
 
             {selectedUpload.status === 'pending' && (
               <div className="flex gap-3">

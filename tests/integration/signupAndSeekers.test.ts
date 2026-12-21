@@ -189,6 +189,7 @@ describe('sheet scanning (/api/ocr)', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
       const body = JSON.parse(String(init?.body || '{}'));
       sentInlineData = body?.contents?.[0]?.parts?.[1]?.inlineData?.data || '';
+      expect(body?.generationConfig?.responseMimeType).toBe('application/json');
       return new Response(
         JSON.stringify({
           candidates: [
@@ -223,6 +224,55 @@ describe('sheet scanning (/api/ocr)', () => {
       expect(data.data).toHaveLength(1);
       expect(data.data[0].name).toBe('Ramesh Reddy');
       expect(data.data[0].phone).toBe('9876543210');
+    } finally {
+      fetchSpy.mockRestore();
+      if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
+
+  it('escalates to gemini-2.5-pro when Flash returns empty and recovers truncated JSON rows', async () => {
+    mockSession = { id: '000000000000000000000001', email: 'u@test.dev', role: 'User' };
+    const prevKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    const calledUrls: string[] = [];
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const urlStr = String(url);
+      calledUrls.push(urlStr);
+      if (urlStr.includes('gemini-2.5-flash')) {
+        return new Response(
+          JSON.stringify({ candidates: [{ content: { parts: [{ text: '[]' }] } }] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: '[{"name":"Lakshmi Devi","phone":"9988776655","city":"Warangal"},{"name":"Half Cut',
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+
+    try {
+      const { POST } = await import('@/app/api/ocr/route');
+      const res = await POST(json('http://localhost/api/ocr', 'POST', { image: 'data:image/jpeg;base64,AAAA', fileType: 'image' }));
+      const data = await res.json();
+      expect(res.status).toBe(200);
+      expect(calledUrls.some((u) => u.includes('gemini-2.5-pro'))).toBe(true);
+      expect(data.data).toHaveLength(1);
+      expect(data.data[0].name).toBe('Lakshmi Devi');
+      expect(data.data[0].phone).toBe('9988776655');
     } finally {
       fetchSpy.mockRestore();
       if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
