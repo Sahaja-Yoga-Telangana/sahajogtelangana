@@ -297,4 +297,51 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
     expect(seekers.some((s) => s.Name === 'Seeker Hyd 1')).toBe(true);
     expect(seekers.some((s) => s.Name === 'Seeker Other Event')).toBe(false);
   });
+
+  it('assigns nearest region seekers (e.g. Nashik before Pune before 35 older Hyderabad seekers)', async () => {
+    const nashikVol = await User.create({
+      name: 'Rohit Nashik',
+      email: 'rohit.nashik@example.com',
+      password: 'x',
+      role: 'Volunteer',
+      city: 'Nashik',
+      language: 'Hindi',
+    });
+
+    const oldDate = new Date('2026-01-01T00:00:00Z');
+    const newerDate = new Date('2026-06-01T00:00:00Z');
+    const olderHydSeekers = Array.from({ length: 35 }, (_, i) => ({
+      name: `Hyd Seeker ${i + 1}`,
+      phone: `90001000${String(i + 1).padStart(2, '0')}`,
+      city: 'Hyderabad',
+      preferredLanguage: 'Hindi',
+      addedBy: 'seed@example.com',
+      addedAt: new Date(oldDate.getTime() + i * 1000),
+    }));
+    await Seeker.create([
+      ...olderHydSeekers,
+      { name: 'Pune Seeker 1', phone: '9000200001', city: 'Pune', preferredLanguage: 'Hindi', addedBy: 'seed@example.com', addedAt: newerDate },
+      { name: 'Nashik Seeker 1', phone: '9000300001', city: 'Nashik', preferredLanguage: 'Hindi', addedBy: 'seed@example.com', addedAt: new Date(newerDate.getTime() + 5000), eventInterest: 'Nashik Public Program' },
+      { name: 'Nashik Seeker 2', phone: '9000300002', city: 'Nashik', preferredLanguage: 'Hindi', addedBy: 'seed@example.com', addedAt: new Date(newerDate.getTime() + 6000), eventInterest: 'Nashik Public Program' },
+    ]);
+
+    const { POST: claimFollowups } = await import('@/app/api/yogi-seeker-followups/route');
+    mockSession = { id: String(nashikVol._id), email: 'rohit.nashik@example.com', role: 'Volunteer' };
+
+    const res = await claimFollowups(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'POST',
+        body: JSON.stringify({ count: 4 }),
+      })
+    );
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.claimed).toBe(4);
+    expect(json.count).toBe(4);
+
+    const cities = json.data.map((s: any) => s.city);
+    expect(cities.filter((c: string) => c === 'Nashik')).toHaveLength(2);
+    expect(cities.filter((c: string) => c === 'Pune')).toHaveLength(1);
+    expect(cities.filter((c: string) => c === 'Hyderabad')).toHaveLength(1);
+  });
 });

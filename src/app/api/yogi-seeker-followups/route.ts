@@ -31,9 +31,12 @@ function hasFollowUpAccess(volunteer: any) {
 }
 
 function resolveCity(cityName: string): CityEntry | undefined {
-  return INDIAN_CITIES.find(
-    (c) => c.name.toLowerCase() === cityName.trim().toLowerCase()
-  );
+  const normalized = cityName.trim().toLowerCase();
+  if (!normalized) return undefined;
+  const exact = INDIAN_CITIES.find((c) => c.name.toLowerCase() === normalized);
+  if (exact) return exact;
+  const primaryPart = normalized.split(',')[0].trim();
+  return INDIAN_CITIES.find((c) => c.name.toLowerCase() === primaryPart);
 }
 
 async function getVolunteer(): Promise<{ session: any; volunteer: (FollowUpVolunteer & { fromUserRole?: boolean }) | null }> {
@@ -59,9 +62,14 @@ async function getVolunteer(): Promise<{ session: any; volunteer: (FollowUpVolun
   const isApprovedRole = userRole === 'Volunteer' || userRole === 'Admin';
 
   if (profile) {
+    const mergedProfile = {
+      ...profile,
+      city: profile.city || dbUser?.city || '',
+      language: profile.language || dbUser?.language || '',
+    };
     return {
       session,
-      volunteer: isApprovedRole ? { ...profile, fromUserRole: true } : profile,
+      volunteer: isApprovedRole ? { ...mergedProfile, fromUserRole: true } : mergedProfile,
     };
   }
 
@@ -245,20 +253,27 @@ export async function POST(request: NextRequest) {
       unassignedFilter.gender = { $in: ['Male', 'Unknown'] };
     }
 
+    const volCityPrimary = volCity.toLowerCase().split(',')[0].trim();
+
+    // Score across all matching unassigned candidates before slicing so newer
+    // same-city seekers (e.g. Nashik) are never hidden behind >30 older seekers
+    // from other states.
     const candidates = await Seeker.find(unassignedFilter, { _id: 1, city: 1 })
       .sort({ addedAt: 1 })
-      .limit(30)
+      .limit(2000)
       .lean();
 
     const scored: { _id: any; ring: number }[] = candidates.map((c: any) => {
-      const entry = resolveCity(String(c.city || ''));
+      const rawCity = String(c.city || '').trim().toLowerCase();
+      const rawPrimary = rawCity.split(',')[0].trim();
+      const entry = resolveCity(rawCity);
       let ring = 4;
-      if (entry) {
-        const cName = entry.name.toLowerCase();
-        const vName = volCity.toLowerCase();
-        if (cName === vName) {
-          ring = 0;
-        } else if (entry.state === volState) {
+      if (volCityPrimary && (rawPrimary === volCityPrimary || (entry && entry.name.toLowerCase() === volCity.toLowerCase()))) {
+        ring = 0;
+      } else if (entry && volCityEntry && entry.name.toLowerCase() === volCityEntry.name.toLowerCase() && entry.state === volCityEntry.state) {
+        ring = 0;
+      } else if (entry && volState) {
+        if (entry.state === volState) {
           ring = 1;
         } else if (neighboringStates.includes(entry.state)) {
           ring = 2;
@@ -299,7 +314,10 @@ export async function POST(request: NextRequest) {
       $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
     }, seekerProjection()).sort({ addedAt: 1 }).limit(12).lean();
 
-    return NextResponse.json({ data: seekers, claimed: claimedIds.length }, { status: 200 });
+    return NextResponse.json(
+      { data: seekers, claimed: claimedIds.length, count: claimedIds.length },
+      { status: 200 }
+    );
   } catch (error) {
     console.error('Failed to claim seeker batch:', error);
     return NextResponse.json({ error: 'Failed to claim seeker batch.' }, { status: 500 });
