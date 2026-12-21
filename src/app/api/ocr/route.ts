@@ -263,8 +263,15 @@ async function callGeminiModel(
 
 // 1. Google Gemini API Provider
 async function tryGemini(apiKey: string, base64Data: string, mimeType: string, isPdf: boolean = false): Promise<{ seekers: any[]; success: boolean }> {
-  // Fast Flash models first; escalate to gemini-2.5-pro if Flash returns empty on difficult handwriting.
-  const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-pro", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  // Fast Flash models first; escalate to gemini-pro-latest if Flash returns empty on difficult handwriting.
+  const models = [
+    "gemini-flash-latest",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-pro-latest",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+  ];
   const prompt = isPdf ? OCR_PROMPT_PDF : OCR_PROMPT;
   let lastError = "";
   let emptyResult: { seekers: any[]; success: boolean } | null = null;

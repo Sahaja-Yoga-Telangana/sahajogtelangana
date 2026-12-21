@@ -231,7 +231,7 @@ describe('sheet scanning (/api/ocr)', () => {
     }
   });
 
-  it('escalates to gemini-2.5-pro when Flash returns empty and recovers truncated JSON rows', async () => {
+  it('escalates to gemini-pro-latest when Flash returns empty and recovers truncated JSON rows', async () => {
     mockSession = { id: '000000000000000000000001', email: 'u@test.dev', role: 'User' };
     const prevKey = process.env.GEMINI_API_KEY;
     process.env.GEMINI_API_KEY = 'test-gemini-key';
@@ -240,7 +240,7 @@ describe('sheet scanning (/api/ocr)', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
       const urlStr = String(url);
       calledUrls.push(urlStr);
-      if (urlStr.includes('gemini-2.5-flash')) {
+      if (urlStr.includes('gemini-flash-latest')) {
         return new Response(
           JSON.stringify({ candidates: [{ content: { parts: [{ text: '[]' }] } }] }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -269,7 +269,7 @@ describe('sheet scanning (/api/ocr)', () => {
       const res = await POST(json('http://localhost/api/ocr', 'POST', { image: 'data:image/jpeg;base64,AAAA', fileType: 'image' }));
       const data = await res.json();
       expect(res.status).toBe(200);
-      expect(calledUrls.some((u) => u.includes('gemini-2.5-pro'))).toBe(true);
+      expect(calledUrls.some((u) => u.includes('gemini-pro-latest'))).toBe(true);
       expect(data.data).toHaveLength(1);
       expect(data.data[0].name).toBe('Lakshmi Devi');
       expect(data.data[0].phone).toBe('9988776655');
