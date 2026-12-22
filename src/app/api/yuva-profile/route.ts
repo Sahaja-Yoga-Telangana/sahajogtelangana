@@ -215,8 +215,33 @@ export async function PUT(request: NextRequest) {
       );
     }
     if (error?.code === 11000) {
+      const errText = String(error?.message || "");
+      const isEmailIndexDup = Boolean(
+        error?.keyPattern?.email || /email_1|dup key:.*email/i.test(errText)
+      );
+      if (isEmailIndexDup) {
+        try {
+          // Drop legacy email_1 unique index left over from an older YuvaProfile schema.
+          await YuvaProfile.collection.dropIndex("email_1").catch(() => null);
+          const saved = await YuvaProfile.findOneAndUpdate(
+            { userId: actor.id },
+            updateQuery,
+            { upsert: true, new: true, runValidators: true }
+          ).lean();
+          return NextResponse.json(
+            {
+              status: 200,
+              message: "Profile saved. Jai Shri Mataji.",
+              profile: serializeOwnerProfile(saved),
+            },
+            { status: 200 }
+          );
+        } catch (retryError) {
+          console.error("Failed legacy email_1 recovery save for YuvaProfile:", retryError);
+        }
+      }
       const isUsernameDup = Boolean(
-        error?.keyPattern?.username || /username/i.test(String(error?.message || ""))
+        error?.keyPattern?.username || /username/i.test(errText)
       );
       if (isUsernameDup && username) {
         return NextResponse.json(

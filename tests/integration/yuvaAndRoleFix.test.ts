@@ -268,6 +268,51 @@ describe('Yuva Shakti API privacy, safeguards & moderation', () => {
     expect(afterModDetail.status).toBe(404);
   });
 
+  it('auto-drops legacy email_1 unique index on yuvaprofiles and retries save cleanly', async () => {
+    const mohit = await User.create({
+      name: 'Mohit Sarate',
+      email: 'mohit.sarate@example.com',
+      role: 'User',
+      city: 'Nagpur',
+      isYuvaShakti: true,
+    });
+    const firstUser = await User.create({
+      name: 'First Yuva',
+      email: 'first.yuva@example.com',
+      role: 'User',
+      city: 'Pune',
+      isYuvaShakti: true,
+    });
+
+    // Simulate legacy non-sparse unique index `email_1` present in production Atlas
+    await YuvaProfile.collection.createIndex({ email: 1 }, { unique: true, name: 'email_1' });
+
+    const { PUT } = await import('@/app/api/yuva-profile/route');
+    mockSession = { id: String(firstUser._id), email: 'first.yuva@example.com', name: 'First Yuva', role: 'User' };
+    const firstRes = await PUT(
+      new NextRequest('http://localhost:3000/api/yuva-profile', {
+        method: 'PUT',
+        body: JSON.stringify({ fullName: 'First Yuva', city: 'Pune', isPublic: false }),
+      })
+    );
+    expect(firstRes.status).toBe(200);
+
+    // Second user previously failed with E11000 dup key { email: null }
+    mockSession = { id: String(mohit._id), email: 'mohit.sarate@example.com', name: 'Mohit Sarate', role: 'User' };
+    const mohitRes = await PUT(
+      new NextRequest('http://localhost:3000/api/yuva-profile', {
+        method: 'PUT',
+        body: JSON.stringify({ fullName: 'Mohit Sarate', username: 'mohit.s', city: 'Nagpur', isPublic: true }),
+      })
+    );
+    const mohitJson = await mohitRes.json();
+    expect(mohitRes.status).toBe(200);
+    expect(mohitJson.profile.fullName).toBe('Mohit Sarate');
+
+    const indexes = await YuvaProfile.collection.indexes();
+    expect(indexes.some((idx: any) => idx.name === 'email_1')).toBe(false);
+  });
+
   it('supports searchOnly empty-by-default, searches by degree/center/hobby, and enforces mentorship request privacy', async () => {
     const mentorUser = await User.create({
       name: 'Arjun Rao',
