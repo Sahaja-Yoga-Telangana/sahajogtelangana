@@ -9,7 +9,16 @@ const appNotificationSchema = new Schema({
   },
   type: {
     type: Schema.Types.String,
-    enum: ["mentorship_request", "mentorship_accepted", "mentorship_declined", "event_reminder", "announcement", "system"],
+    enum: [
+      "mentorship_request",
+      "mentorship_accepted",
+      "mentorship_declined",
+      "event_reminder",
+      "announcement",
+      "account_update",
+      "streak_milestone",
+      "system",
+    ],
     default: "system",
   },
   title: {

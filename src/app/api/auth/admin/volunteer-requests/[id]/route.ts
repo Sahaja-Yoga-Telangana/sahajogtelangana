@@ -4,6 +4,7 @@ import { exactEmailMatch, normalizeEmail, requireAdminSession } from "@/lib/auth
 import { User } from "@/models/User";
 import { VolunteerRequest } from "@/models/VolunteerRequest";
 import { VolunteerProfile } from "@/models/VolunteerProfile";
+import { notifyUser } from "@/lib/pushNotifications";
 export const dynamic = "force-dynamic";
 
 type RouteContext = { params: { id: string } };
@@ -60,6 +61,13 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       console.warn("[admin/volunteer-requests] approval matchedCount=0 for email:", normalizedEmail);
     } else {
       console.info("[admin/volunteer-requests] promoted user to Volunteer:", normalizedEmail, String(updatedUser._id));
+      await notifyUser({
+        userId: String(updatedUser._id),
+        type: "account_update",
+        title: "Volunteer Access Approved!",
+        body: "You now have Volunteer access in Sadhak to help follow up with seekers and create events.",
+        data: { screen: "seekers" },
+      });
     }
 
     requestRecord.status = "Approved";
@@ -67,6 +75,23 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   } else if (action === "reject") {
     requestRecord.status = "Rejected";
     await requestRecord.save();
+
+    const normalizedEmail = normalizeEmail(requestRecord.email);
+    const matchingUser = normalizedEmail
+      ? ((await User.findOne(
+          { email: exactEmailMatch(normalizedEmail) },
+          { _id: 1 }
+        ).lean()) as { _id?: unknown } | null)
+      : null;
+    if (matchingUser?._id) {
+      await notifyUser({
+        userId: String(matchingUser._id),
+        type: "account_update",
+        title: "Volunteer Application Update",
+        body: "Your volunteer application was reviewed. Contact your center coordinator for details.",
+        data: { screen: "volunteer" },
+      });
+    }
   } else {
     return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
   }

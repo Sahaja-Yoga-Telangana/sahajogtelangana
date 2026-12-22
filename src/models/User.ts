@@ -96,6 +96,10 @@ const userSchema = new Schema({
     type: [Schema.Types.String],
     default: [],
   },
+  notificationPreferences: {
+    type: Schema.Types.Mixed,
+    default: undefined,
+  },
 });
 
 const existingUserModel = mongoose.models.User as any;
@@ -159,6 +163,10 @@ if (existingUserModel) {
     expoPushTokens: {
       type: [Schema.Types.String],
       default: [],
+    },
+    notificationPreferences: {
+      type: Schema.Types.Mixed,
+      default: undefined,
     },
   });
 }

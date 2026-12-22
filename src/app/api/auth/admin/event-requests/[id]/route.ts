@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connect } from "@/database/mongo.config";
-import { requireAdminSession } from "@/lib/auth";
+import { exactEmailMatch, normalizeEmail, requireAdminSession } from "@/lib/auth";
 import { EventRequest } from "@/models/EventRequest";
 import { Event } from "@/models/Event";
+import { User } from "@/models/User";
 import { isEventType } from "@/lib/eventTypes";
 import { DEFAULT_EVENT_STATE, isEventState } from "@/lib/indianStates";
 import { defaultAudienceFor, isEventAudience } from "@/lib/eventAccess";
+import { notifyUser, notifyUsersForEvent } from "@/lib/pushNotifications";
 export const dynamic = "force-dynamic";
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
@@ -59,6 +61,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       isActive: true,
     });
     approvedEventId = event._id;
+    await notifyUsersForEvent(event).catch((err) => {
+      console.warn("Approved event broadcast skipped:", err);
+    });
   }
 
   eventRequest.status = status;
@@ -68,6 +73,35 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   eventRequest.approvedEventId = status === "Approved" ? approvedEventId : undefined;
 
   await eventRequest.save();
+
+  if (status === "Approved" || status === "Rejected") {
+    const requesterEmail = normalizeEmail(eventRequest.email);
+    const requester = requesterEmail
+      ? ((await User.findOne(
+          { email: exactEmailMatch(requesterEmail) },
+          { _id: 1 }
+        ).lean()) as { _id?: unknown } | null)
+      : null;
+
+    if (requester?._id) {
+      await notifyUser({
+        userId: String(requester._id),
+        type: "account_update",
+        title:
+          status === "Approved"
+            ? `Event Approved: ${eventRequest.eventName}`
+            : `Event Request Update: ${eventRequest.eventName}`,
+        body:
+          status === "Approved"
+            ? "Your requested event has been published to the calendar."
+            : adminNotes || "Your event request was not approved.",
+        data:
+          status === "Approved" && approvedEventId
+            ? { screen: "events", eventId: String(approvedEventId) }
+            : { screen: "events" },
+      });
+    }
+  }
 
   return NextResponse.json({
     status: 200,

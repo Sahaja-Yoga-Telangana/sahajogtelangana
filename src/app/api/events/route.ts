@@ -10,6 +10,8 @@ import {
   stateFilter,
 } from "@/lib/eventAccess";
 
+import { notifyUsersForEvent } from "@/lib/pushNotifications";
+
 export const dynamic = "force-dynamic";
 
 export const revalidate = 60;
@@ -120,6 +122,10 @@ export async function POST(request: NextRequest) {
       ...result.data,
       createdBy: actor.id,
       createdByName: actor.name || actor.email,
+    });
+
+    await notifyUsersForEvent(newEvent).catch((err) => {
+      console.warn("Event creation push skipped:", err);
     });
 
     return NextResponse.json({

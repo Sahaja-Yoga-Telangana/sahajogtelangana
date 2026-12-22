@@ -4,6 +4,7 @@ import { connect } from "@/database/mongo.config";
 import { requireAdminSession } from "@/lib/auth";
 import { User } from "@/models/User";
 import { YuvaApplication } from "@/models/YuvaApplication";
+import { notifyUser } from "@/lib/pushNotifications";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,17 @@ export async function PATCH(request: NextRequest) {
   app.reviewedAt = new Date();
   app.reviewNote = reviewNote;
   await app.save();
+
+  await notifyUser({
+    userId: String(app.userId),
+    type: "account_update",
+    title: action === "approve" ? "Yuva Shakti Approved!" : "Yuva Shakti Application Update",
+    body:
+      action === "approve"
+        ? "Welcome to Yuva Connect! Your Yuva Shakti profile and mentorship access are now enabled."
+        : reviewNote || "Please review your Yuva Shakti application details and try again.",
+    data: { screen: "yuva-shakti" },
+  });
 
   return NextResponse.json({ status: 200, data: app }, { status: 200 });
 }
