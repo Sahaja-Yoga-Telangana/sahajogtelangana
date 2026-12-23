@@ -75,7 +75,7 @@ describe('profile update (/api/me)', () => {
     expect(body.data).toMatchObject({ city: 'Warangal', language: 'Telugu' });
   });
 
-  it('derives Yuva (12-28) form eligibility from dateOfBirth while requiring Admin approval or Peer Vouch for isYuvaShakti access', async () => {
+  it('allows any age to apply for Yuva while requiring Admin approval or Peer Vouch for isYuvaShakti access', async () => {
     const now = new Date();
     const y20 = `${now.getUTCFullYear() - 20}-01-15`;
     const y35 = `${now.getUTCFullYear() - 35}-01-15`;
@@ -87,8 +87,8 @@ describe('profile update (/api/me)', () => {
     const { isYuvaAge } = await import('@/lib/yuva');
     expect(isYuvaAge(y12, now)).toBe(true);
     expect(isYuvaAge(y28, now)).toBe(true);
-    expect(isYuvaAge(y11, now)).toBe(false);
-    expect(isYuvaAge(y29, now)).toBe(false);
+    expect(isYuvaAge(y11, now)).toBe(true);
+    expect(isYuvaAge(y29, now)).toBe(true);
 
     const { POST: mobileRegister } = await import('@/app/api/auth/mobile-register/route');
     const regRes = await mobileRegister(
@@ -109,7 +109,7 @@ describe('profile update (/api/me)', () => {
 
     const { PATCH, GET } = await import('@/app/api/me/route');
     mockSession = { id: regBody.user.id, email: 'yuva20@test.dev', role: 'User' };
-    // Switching DOB to age 35 marks user outside 12-28 eligibility
+    // Switching DOB to age 35 keeps form eligibility (no age limit) without granting Mentorship access
     const patchOlder = await PATCH(json('http://localhost/api/me', 'PATCH', {
       name: 'Yuva Register',
       city: 'Hyderabad',
@@ -118,7 +118,7 @@ describe('profile update (/api/me)', () => {
     const olderBody = await patchOlder.json();
     expect(patchOlder.status).toBe(200);
     expect(olderBody.data.isYuvaShakti).toBe(false);
-    expect(olderBody.data.isYuvaByAge).toBe(false);
+    expect(olderBody.data.isYuvaByAge).toBe(true);
 
     // Invalid DOB rejected cleanly
     const badDob = await PATCH(json('http://localhost/api/me', 'PATCH', {

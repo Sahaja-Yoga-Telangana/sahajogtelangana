@@ -553,13 +553,53 @@ describe('Volunteer promotion follow-up access, screening sync, private yuva sav
     const vp = await VolunteerProfile.findOne({ email: 'promoted.yogi@example.com' }).lean() as any;
     expect(vp).toBeTruthy();
     expect(vp.roles).toContain('Follow-up');
+    expect(vp.city).toBe('Hyderabad');
 
     mockRequiredSession = {
       user: { id: String(promoted._id), email: 'Promoted.Yogi@example.com', name: 'Promoted Yogi', role: 'Volunteer' },
     };
-    const { GET: getFollowups } = await import('@/app/api/yogi-seeker-followups/route');
+    const { GET: getFollowups, POST: claimFollowups } = await import('@/app/api/yogi-seeker-followups/route');
     const folRes = await getFollowups();
     expect(folRes.status).toBe(200);
+
+    // Promote a female volunteer with multi-language string and confirm female + English seekers can be claimed
+    const femaleVol = await User.create({
+      name: 'Bhargavi Sharma',
+      email: 'bhargavi.test@example.com',
+      role: 'User',
+      city: 'Hyderabad',
+      language: 'Telugu, English',
+    });
+    const femPatch = await patchUser(
+      new NextRequest('http://localhost:3000/api/auth/admin/users', {
+        method: 'PATCH',
+        body: JSON.stringify({ userId: String(femaleVol._id), role: 'Volunteer' }),
+      })
+    );
+    expect(femPatch.status).toBe(200);
+    const femVp = await VolunteerProfile.findOne({ email: 'bhargavi.test@example.com' }).lean() as any;
+    expect(femVp.city).toBe('Hyderabad');
+    expect(femVp.language).toBe('Telugu, English');
+    expect(femVp.gender).toBe('Female');
+
+    const { Seeker } = await import('@/models/Seeker');
+    await Seeker.create([
+      { name: 'Lakshmi Devi', phone: '9000011101', city: 'Hyderabad', preferredLanguage: 'English', gender: 'Female', addedBy: 'seed@example.com' },
+      { name: 'Ramesh Rao', phone: '9000011102', city: 'Hyderabad', preferredLanguage: 'Telugu', gender: 'Male', addedBy: 'seed@example.com' },
+    ]);
+
+    mockRequiredSession = {
+      user: { id: String(femaleVol._id), email: 'bhargavi.test@example.com', name: 'Bhargavi Sharma', role: 'Volunteer' },
+    };
+    const claimRes = await claimFollowups(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'POST',
+        body: JSON.stringify({ count: 4 }),
+      })
+    );
+    const claimJson = await claimRes.json();
+    expect(claimRes.status).toBe(200);
+    expect(claimJson.claimed).toBe(2);
   });
 
   it('creates a VolunteerRequest alongside VolunteerAssessment on /api/volunteer-screening', async () => {

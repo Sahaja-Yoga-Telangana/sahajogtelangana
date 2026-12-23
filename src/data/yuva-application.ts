@@ -1,5 +1,5 @@
 export const YUVA_PRINCIPLE_TEXT =
-  "Anyone who is always proactive for Sahaja work and curious to learn to be a better instrument is a Yuva Shakti, regardless of their age.";
+  "Everyone who is willing to learn and grow is a Yuva — there is no age limit to being proactive for Sahaja work and becoming a better instrument.";
 
 export const YUVA_MIN_ANSWER_CHARS = 15;
 export const YUVA_MAX_ANSWER_CHARS = 600;

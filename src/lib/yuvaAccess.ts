@@ -60,7 +60,7 @@ export async function getYuvaActor(request: NextRequest): Promise<YuvaActor | nu
 /**
  * Determine whether a user's stored `isYuvaShakti` flag should remain active based on explicit
  * approval (an approved Yuva application or a redeemed peer vouch invite).
- * Age 12-28 establishes eligibility to apply, rather than auto-granting Yuva Shakti access.
+ * Anyone who is willing to learn and grow may apply for Yuva Shakti regardless of age.
  */
 export async function resolveYuvaStatusForDob(
   userId: string,

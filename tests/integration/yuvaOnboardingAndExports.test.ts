@@ -97,9 +97,9 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
     mockSession = { id: String(adminUser._id), email: 'admin@example.com', role: 'Admin' };
     expect((await getProfile(new NextRequest('http://localhost:3000/api/yuva-profile'))).status).toBe(200);
 
-    // Outside 12-28 users are blocked from submitting the Yuva Shakti form
+    // Any age user (even >28) can apply with full thoughtful answers -> stays Pending until Admin approval
     mockSession = { id: String(olderUser._id), email: 'ramesh@example.com', role: 'User' };
-    const ineligibleRes = await submitApp(
+    const partialElderRes = await submitApp(
       new NextRequest('http://localhost:3000/api/yuva-applications', {
         method: 'POST',
         body: JSON.stringify({
@@ -109,7 +109,7 @@ describe('Yuva gating, open-ended applications, peer vouches, event seekers & Ex
         }),
       })
     );
-    expect(ineligibleRes.status).toBe(403);
+    expect(partialElderRes.status).toBe(400);
 
     // Age 12-28 user without approval/vouch still cannot access Yuva profile or directory yet
     mockSession = { id: String(dummyVolunteer._id), email: 'vikram@example.com', role: 'Volunteer' };

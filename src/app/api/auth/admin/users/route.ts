@@ -5,6 +5,7 @@ import { connect } from '@/database/mongo.config';
 import { exactEmailMatch, normalizeEmail, requireAdminSession } from '@/lib/auth';
 import { normalizeRole } from '@/lib/roles';
 import { computeAgeFromDob, formatDateOfBirthIso, hasYuvaAccess } from '@/lib/yuva';
+import { inferGender } from '@/lib/gender-inference';
 
 export const dynamic = "force-dynamic";
 
@@ -64,11 +65,11 @@ export async function PATCH(request: NextRequest) {
     if (role) updateSet.role = role;
     if (hasIsYuvaField) updateSet.isYuvaShakti = Boolean(body.isYuvaShakti);
 
-    const updatedUser = await User.findByIdAndUpdate(
+    const updatedUser = (await User.findByIdAndUpdate(
       userId,
       { $set: updateSet },
       { new: true }
-    ).select('name email role isYuvaShakti').lean();
+    ).select('name email role isYuvaShakti phone city language').lean()) as any;
 
     if (!updatedUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
@@ -76,16 +77,26 @@ export async function PATCH(request: NextRequest) {
 
     if ((role === 'Volunteer' || role === 'Admin') && updatedUser.email) {
       const normalizedEmail = normalizeEmail(updatedUser.email);
+      const existingProfile = (await VolunteerProfile.findOne(
+        { email: exactEmailMatch(normalizedEmail) },
+        { phone: 1, city: 1, language: 1, gender: 1 }
+      ).lean()) as any;
+      const resolvedName = updatedUser.name || 'Sahaja Yogi';
+      const resolvedGender =
+        existingProfile?.gender && existingProfile.gender !== 'Unknown'
+          ? existingProfile.gender
+          : inferGender(resolvedName);
       await VolunteerProfile.findOneAndUpdate(
         { email: exactEmailMatch(normalizedEmail) },
         {
           $set: {
             userId: updatedUser._id,
-            name: updatedUser.name || 'Sahaja Yogi',
+            name: resolvedName,
             email: normalizedEmail,
-            phone: updatedUser.phone || '',
-            city: updatedUser.city || '',
-            language: updatedUser.language || '',
+            phone: updatedUser.phone || existingProfile?.phone || '',
+            city: updatedUser.city || existingProfile?.city || '',
+            language: updatedUser.language || existingProfile?.language || '',
+            gender: resolvedGender,
             isActive: true,
           },
           $addToSet: {

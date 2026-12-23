@@ -7,7 +7,7 @@ import { User } from '@/models/User';
 import { VolunteerProfile } from '@/models/VolunteerProfile';
 import { INDIAN_CITIES, NEIGHBORING_STATES, CityEntry } from '@/data/indian-districts';
 import { isTerminalStatus, computeSnoozedUntil } from '@/lib/seeker-snooze';
-import { Gender } from '@/lib/gender-inference';
+import { Gender, inferGender } from '@/lib/gender-inference';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,8 +62,15 @@ async function getVolunteer(): Promise<{ session: any; volunteer: (FollowUpVolun
   const isApprovedRole = userRole === 'Volunteer' || userRole === 'Admin';
 
   if (profile) {
+    const resolvedName = profile.name || dbUser?.name || session.user.name || 'Sahaja Yogi';
+    const resolvedGender: Gender =
+      profile.gender && profile.gender !== 'Unknown'
+        ? profile.gender
+        : inferGender(resolvedName);
     const mergedProfile = {
       ...profile,
+      name: resolvedName,
+      gender: resolvedGender,
       city: profile.city || dbUser?.city || '',
       language: profile.language || dbUser?.language || '',
     };
@@ -74,16 +81,19 @@ async function getVolunteer(): Promise<{ session: any; volunteer: (FollowUpVolun
   }
 
   if (isApprovedRole) {
+    const resolvedName = dbUser?.name || session.user.name || 'Sahaja Yogi';
+    const inferredGender = inferGender(resolvedName);
     const seeded = (await VolunteerProfile.findOneAndUpdate(
       { email: exactEmailMatch(normalizedEmail) },
       {
         $set: {
           userId: dbUser?._id,
-          name: dbUser?.name || session.user.name || 'Sahaja Yogi',
+          name: resolvedName,
           email: normalizedEmail,
           phone: dbUser?.phone || '',
           city: dbUser?.city || '',
           language: dbUser?.language || '',
+          gender: inferredGender,
           isActive: true,
         },
         $addToSet: { roles: 'Follow-up' },
@@ -93,11 +103,11 @@ async function getVolunteer(): Promise<{ session: any; volunteer: (FollowUpVolun
 
     return {
       session,
-      volunteer: seeded ? { ...seeded, fromUserRole: true } : {
-        name: dbUser?.name || session.user.name || 'Sahaja Yogi',
+      volunteer: seeded ? { ...seeded, gender: seeded.gender && seeded.gender !== 'Unknown' ? seeded.gender : inferredGender, fromUserRole: true } : {
+        name: resolvedName,
         city: dbUser?.city || '',
         language: dbUser?.language || '',
-        gender: 'Unknown',
+        gender: inferredGender,
         roles: ['Follow-up'],
         isActive: true,
         fromUserRole: true,
@@ -155,7 +165,7 @@ export async function GET() {
           $match: {
             eventInterest: { $exists: true, $nin: ['', null] },
             $and: [
-              { $or: [{ assignedVolunteer: '' }, { assignedVolunteer: { $exists: false } }] },
+              { $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }] },
               {
                 $or: [
                   { snoozedUntil: { $exists: false } },
@@ -221,47 +231,76 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const volLang = (volunteer.language || '').toLowerCase().trim();
+    const volLangRaw = (volunteer.language || '').trim();
+    const volLangTokens = volLangRaw
+      .split(/[,/|&]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     const volCity = (volunteer.city || '').trim();
     const volCityEntry = resolveCity(volCity);
     const volState = volCityEntry?.state || '';
     const volZone = volCityEntry?.zone || '';
     const neighboringStates = volState ? NEIGHBORING_STATES[volState] || [] : [];
 
-    const unassignedFilter: any = {
-      $and: [
-        { $or: [{ assignedVolunteer: '' }, { assignedVolunteer: { $exists: false } }] },
-        { $or: [
-          { snoozedUntil: { $exists: false } },
-          { snoozedUntil: null },
-          { snoozedUntil: { $lte: new Date() } },
-        ] },
-      ],
+    const buildUnassignedFilter = (langMode: 'strict' | 'withEnglish' | 'any') => {
+      const filter: any = {
+        $and: [
+          { $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }] },
+          { $or: [
+            { snoozedUntil: { $exists: false } },
+            { snoozedUntil: null },
+            { snoozedUntil: { $lte: new Date() } },
+          ] },
+        ],
+      };
+
+      if (eventInterest) {
+        const escapedEvent = eventInterest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        filter.eventInterest = { $regex: new RegExp(escapedEvent, 'i') };
+      }
+
+      if (volLangTokens.length > 0 && !eventInterest && langMode !== 'any') {
+        const langs =
+          langMode === 'withEnglish' && !volLangTokens.some((l) => l.toLowerCase() === 'english')
+            ? [...volLangTokens, 'English', '']
+            : volLangTokens;
+        const patterns = langs.map((l) =>
+          l === ''
+            ? /^$/
+            : new RegExp(`^${l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
+        );
+        filter.preferredLanguage = patterns.length === 1 ? patterns[0] : { $in: patterns };
+      }
+
+      const volGender = (volunteer.gender || '').trim();
+      if (volGender !== 'Female') {
+        filter.gender = { $in: ['Male', 'Unknown'] };
+      }
+      return filter;
     };
-
-    if (eventInterest) {
-      const escapedEvent = eventInterest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      unassignedFilter.eventInterest = { $regex: new RegExp(escapedEvent, 'i') };
-    }
-
-    if (volLang && !eventInterest) {
-      unassignedFilter.preferredLanguage = { $regex: new RegExp(`^${volLang.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') };
-    }
-
-    const volGender = (volunteer.gender || '').trim();
-    if (volGender !== 'Female') {
-      unassignedFilter.gender = { $in: ['Male', 'Unknown'] };
-    }
 
     const volCityPrimary = volCity.toLowerCase().split(',')[0].trim();
 
     // Score across all matching unassigned candidates before slicing so newer
     // same-city seekers (e.g. Nashik) are never hidden behind >30 older seekers
-    // from other states.
-    const candidates = await Seeker.find(unassignedFilter, { _id: 1, city: 1 })
+    // from other states. If strict language finds none, progressively relax to English/any.
+    let candidates = await Seeker.find(buildUnassignedFilter('strict'), { _id: 1, city: 1 })
       .sort({ addedAt: 1 })
       .limit(2000)
       .lean();
+
+    if (candidates.length === 0 && volLangTokens.length > 0 && !eventInterest) {
+      candidates = await Seeker.find(buildUnassignedFilter('withEnglish'), { _id: 1, city: 1 })
+        .sort({ addedAt: 1 })
+        .limit(2000)
+        .lean();
+    }
+    if (candidates.length === 0 && volLangTokens.length > 0 && !eventInterest) {
+      candidates = await Seeker.find(buildUnassignedFilter('any'), { _id: 1, city: 1 })
+        .sort({ addedAt: 1 })
+        .limit(2000)
+        .lean();
+    }
 
     const scored: { _id: any; ring: number }[] = candidates.map((c: any) => {
       const rawCity = String(c.city || '').trim().toLowerCase();
@@ -292,7 +331,7 @@ export async function POST(request: NextRequest) {
       const seeker = await Seeker.findOneAndUpdate(
         {
           _id: candidate._id,
-          $or: [{ assignedVolunteer: '' }, { assignedVolunteer: { $exists: false } }],
+          $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }],
         },
         {
           $set: { assignedVolunteer: volunteer.name },
@@ -315,7 +354,14 @@ export async function POST(request: NextRequest) {
     }, seekerProjection()).sort({ addedAt: 1 }).limit(12).lean();
 
     return NextResponse.json(
-      { data: seekers, claimed: claimedIds.length, count: claimedIds.length },
+      {
+        data: seekers,
+        claimed: claimedIds.length,
+        count: claimedIds.length,
+        ...(claimedIds.length === 0
+          ? { message: 'No unassigned seekers are currently available to claim.' }
+          : {}),
+      },
       { status: 200 }
     );
   } catch (error) {
