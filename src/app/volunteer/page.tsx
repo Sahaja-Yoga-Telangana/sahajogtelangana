@@ -9,7 +9,10 @@ import CityPicker from '@/components/CityPicker';
 import { useTranslations } from '@/app/provider/localeProvider';
 import { FiCopy, FiCheck, FiLink, FiUserPlus, FiRefreshCw } from 'react-icons/fi';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { VOLUNTEER_INTEREST_OPTIONS } from '@/constants/volunteer';
+import {
+  VOLUNTEER_INTEREST_OPTIONS,
+  VOLUNTEER_AVAILABILITY_OPTIONS,
+} from '@/constants/volunteer';
 
 type InviteRecord = {
   _id: string;
@@ -65,6 +68,28 @@ export default function VolunteerRequestPage() {
     if (isVolunteerOrAdmin) fetchInvites();
   }, [isVolunteerOrAdmin, fetchInvites]);
 
+  useEffect(() => {
+    if (!isVolunteerOrAdmin) return;
+    let active = true;
+    fetch('/api/volunteer-profile')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const p = data?.profile;
+        if (!active || !p) return;
+        setForm({
+          phone: p.phone || '',
+          city: p.city || '',
+          interests: Array.isArray(p.interests) ? p.interests : [],
+          availability: p.availability || '',
+          experience: p.notes || '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isVolunteerOrAdmin]);
+
   if (authStatus === 'unauthenticated') return null;
 
   const toggleInterest = (interest: string) => {
@@ -79,19 +104,34 @@ export default function VolunteerRequestPage() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
+    setMessage('');
     try {
-      const response = await fetch('/api/volunteer-requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
+      const response = isVolunteerOrAdmin
+        ? await fetch('/api/volunteer-profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              phone: form.phone,
+              city: form.city,
+              interests: form.interests,
+              availability: form.availability,
+              notes: form.experience,
+            }),
+          })
+        : await fetch('/api/volunteer-requests', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form),
+          });
       const data = await response.json();
       if (response.ok) {
         setSubmitted(true);
-        setForm({ phone: '', city: '', interests: [], availability: '', experience: '' });
+        if (!isVolunteerOrAdmin) {
+          setForm({ phone: '', city: '', interests: [], availability: '', experience: '' });
+        }
         setMessage('');
       } else {
-        setMessage(data.message || 'Volunteer request failed.');
+        setMessage(data.message || data.error || 'Volunteer request failed.');
       }
     } catch (error) {
       console.error('Error submitting volunteer request:', error);
@@ -146,7 +186,7 @@ export default function VolunteerRequestPage() {
                 </div>
               </div>
               <p className="mt-3 text-sm leading-7 text-[color:var(--muted)]">
-                Generate a one-time link to share on WhatsApp or elsewhere. When your friend (who is already a registered user) clicks it, they become a volunteer instantly. The link expires after one use.
+                Generate a one-time link to share on WhatsApp or elsewhere. Up to 2 volunteer invites per day. When your friend (who is already a registered user) clicks it, they become a volunteer instantly. The link expires after one use.
               </p>
 
               <button
@@ -269,7 +309,7 @@ export default function VolunteerRequestPage() {
                 <p className="mt-4 text-sm leading-7 text-[color:var(--muted)]">
                   {isVolunteerOrAdmin
                     ? 'Update your availability, interests, and experience so the team knows how to reach you.'
-                    : t('volunteer.body')}
+                    : 'Share your phone, city, areas of interest, and availability so admins can welcome you to the volunteer team — including Digital / Tech Support, App & Resource Management, and Approvals.'}
                 </p>
 
                 <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -298,6 +338,18 @@ export default function VolunteerRequestPage() {
                   </Field>
 
                   <Field label={t('volunteer.availability')}>
+                    <div className="mb-2 flex flex-wrap gap-2">
+                      {VOLUNTEER_AVAILABILITY_OPTIONS.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setForm((prev) => ({ ...prev, availability: opt }))}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${form.availability === opt ? 'bg-[color:var(--primary)] text-[color:var(--on-primary)]' : 'border border-[color:var(--border)] text-[color:var(--muted)]'}`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
                     <input className="admin-input" value={form.availability} onChange={(e) => setForm((prev) => ({ ...prev, availability: e.target.value }))} required placeholder={t('volunteer.availability_placeholder')} />
                   </Field>
 

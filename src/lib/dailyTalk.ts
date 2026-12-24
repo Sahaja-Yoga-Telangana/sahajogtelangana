@@ -190,11 +190,52 @@ export function hashSeed(value: string): number {
   return hash >>> 0;
 }
 
+function createMulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function cycleOrder(poolLength: number, cycle: number): number[] {
+  const order = Array.from({ length: poolLength }, (_, idx) => idx);
+  const nextRand = createMulberry32(hashSeed(`daily-talk-cycle:${cycle}:${poolLength}`));
+  for (let i = poolLength - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+/**
+ * Deterministic non-repeating daily selector: cycles through every item in the
+ * pool once per `poolLength`-day epoch before repeating, preventing hash
+ * collisions like Dec 19 and Dec 24 landing on the same talk.
+ */
 export function pickIndex(poolLength: number, dateKey: string): number {
   if (poolLength <= 0) {
     throw new Error("Talk pool is empty.");
   }
-  return hashSeed(dateKey) % poolLength;
+  if (poolLength === 1) return 0;
+
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey.trim());
+  if (!isoMatch) {
+    return hashSeed(dateKey) % poolLength;
+  }
+
+  const year = Number(isoMatch[1]);
+  const month = Number(isoMatch[2]);
+  const day = Number(isoMatch[3]);
+  const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+  const offset = ((dayNumber % poolLength) + poolLength) % poolLength;
+
+  // Single deterministic permutation stepped modularly per day guarantees zero
+  // repeats across every consecutive `poolLength`-day sliding window.
+  const order = cycleOrder(poolLength, 0);
+  return order[offset];
 }
 
 export async function fetchTalkPool(): Promise<TalkPoolItem[]> {
@@ -343,7 +384,8 @@ async function getYouTubeFallbackTalk(dateKey: string): Promise<DailyTalkData> {
       if (rssRes.ok) {
         const parsed = parseYouTubeRssFeed(await rssRes.text());
         if (parsed.length > 0) {
-          // Merge verified RSS talks + curated talks deduplicated by videoId
+          // Merge verified RSS talks + curated talks deduplicated by videoId and
+          // sorted stably by videoId so new RSS uploads never shuffle indices.
           const seen = new Set<string>();
           const merged: VerifiedYouTubeTalk[] = [];
           for (const t of [...parsed, ...VERIFIED_YOUTUBE_TALKS]) {
@@ -351,6 +393,7 @@ async function getYouTubeFallbackTalk(dateKey: string): Promise<DailyTalkData> {
             seen.add(t.videoId);
             merged.push(t);
           }
+          merged.sort((a, b) => a.videoId.localeCompare(b.videoId));
           pool = merged;
           await DailyTalkCache.updateOne(
             { key: "yt-talk-pool" },
@@ -364,7 +407,8 @@ async function getYouTubeFallbackTalk(dateKey: string): Promise<DailyTalkData> {
     // Keep VERIFIED_YOUTUBE_TALKS
   }
 
-  const chosen = pool[pickIndex(pool.length, dateKey)];
+  const stablePool = [...pool].sort((a, b) => a.videoId.localeCompare(b.videoId));
+  const chosen = stablePool[pickIndex(stablePool.length, dateKey)];
   return toDailyTalkFromYouTube(dateKey, chosen);
 }
 

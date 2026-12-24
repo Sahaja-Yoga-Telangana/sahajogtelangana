@@ -24,6 +24,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         phone: body.phone || "",
         city: body.city || "",
         gender: body.gender || "Unknown",
+        ...(Array.isArray(body.interests) ? { interests: body.interests } : {}),
         roles: Array.isArray(body.roles) ? body.roles : [],
         assignments: Array.isArray(body.assignments) ? body.assignments : [],
         availability: body.availability || "",

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FiUserPlus } from 'react-icons/fi';
 import CityPicker from '@/components/CityPicker';
 import EmptyState from '@/components/EmptyState';
+import { VOLUNTEER_SKILL_FILTERS, matchesVolunteerSkillFilter } from '@/constants/volunteer';
 
 type Volunteer = {
   _id: string;
@@ -12,6 +13,7 @@ type Volunteer = {
   phone?: string;
   city?: string;
   gender?: string;
+  interests?: string[];
   roles?: string[];
   assignments?: string[];
   availability?: string;
@@ -38,6 +40,7 @@ const emptyVolunteer = {
   phone: '',
   city: '',
   gender: 'Unknown',
+  interests: '',
   roles: '',
   assignments: '',
   availability: '',
@@ -53,6 +56,23 @@ export default function VolunteersPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [skillFilter, setSkillFilter] = useState<string>('all');
+
+  const filteredVolunteers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return volunteers.filter((v) => {
+      if (statusFilter === 'active' && v.isActive === false) return false;
+      if (statusFilter === 'inactive' && v.isActive !== false) return false;
+      if (skillFilter !== 'all' && !matchesVolunteerSkillFilter(v, skillFilter)) return false;
+      if (q) {
+        const hay = `${v.name} ${v.email} ${v.city || ''} ${(v.interests || []).join(' ')} ${(v.roles || []).join(' ')} ${v.staffingFocus || ''} ${v.notes || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [volunteers, statusFilter, skillFilter, search]);
 
   const fetchVolunteers = async () => {
     const [volunteersResponse, requestsResponse] = await Promise.all([
@@ -75,6 +95,7 @@ export default function VolunteersPage() {
     setSaving(true);
     const payload = {
       ...form,
+      interests: form.interests.split(',').map((item) => item.trim()).filter(Boolean),
       roles: form.roles.split(',').map((item) => item.trim()).filter(Boolean),
       assignments: form.assignments.split(',').map((item) => item.trim()).filter(Boolean),
     };
@@ -99,6 +120,7 @@ export default function VolunteersPage() {
       phone: volunteer.phone || '',
       city: volunteer.city || '',
       gender: volunteer.gender || 'Unknown',
+      interests: (volunteer.interests || []).join(', '),
       roles: (volunteer.roles || []).join(', '),
       assignments: (volunteer.assignments || []).join(', '),
       availability: volunteer.availability || '',
@@ -194,6 +216,7 @@ export default function VolunteersPage() {
               <option value="Unknown">Unknown</option>
             </select>
           </label>
+          <Input label="Interests / Skills" value={form.interests} onChange={(value) => setForm((prev) => ({ ...prev, interests: value }))} placeholder="Tech / IT Support, Digital Support, Follow-up" />
           <Input label="Roles" value={form.roles} onChange={(value) => setForm((prev) => ({ ...prev, roles: value }))} placeholder="Follow-up, Events, Music" />
           <Input label="Assignments" value={form.assignments} onChange={(value) => setForm((prev) => ({ ...prev, assignments: value }))} placeholder="Beginners, Center north, Event desk" />
           <Input label="Availability" value={form.availability} onChange={(value) => setForm((prev) => ({ ...prev, availability: value }))} />
@@ -225,18 +248,89 @@ export default function VolunteersPage() {
         </form>
       </section>
 
+      <section className="admin-card p-6 md:p-8 space-y-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-[color:var(--ink)]">Filter volunteers</h2>
+            <p className="text-xs text-[color:var(--muted)]">
+              Showing {filteredVolunteers.length} of {volunteers.length} volunteers
+            </p>
+          </div>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, city, or skill (e.g. Tech, IT, Music)..."
+            className="admin-input md:max-w-sm"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(['all', 'active', 'inactive'] as const).map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize ${
+                statusFilter === status
+                  ? 'bg-[color:var(--primary)] text-[color:var(--on-primary)]'
+                  : 'border border-[color:var(--border)] text-[color:var(--ink)]'
+              }`}
+            >
+              {status === 'all' ? `All (${volunteers.length})` : status}
+            </button>
+          ))}
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+            Filter by interest / skill
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setSkillFilter('all')}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                skillFilter === 'all'
+                  ? 'bg-[color:var(--primary)] text-[color:var(--on-primary)]'
+                  : 'border border-[color:var(--border)] text-[color:var(--ink)]'
+              }`}
+            >
+              All Skills
+            </button>
+            {VOLUNTEER_SKILL_FILTERS.map((f) => {
+              const count = volunteers.filter((v) => matchesVolunteerSkillFilter(v, f.key)).length;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setSkillFilter(skillFilter === f.key ? 'all' : f.key)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                    skillFilter === f.key
+                      ? 'bg-[color:var(--primary)] text-[color:var(--on-primary)]'
+                      : 'border border-[color:var(--border)] text-[color:var(--ink)]'
+                  }`}
+                >
+                  {f.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {loading ? (
           <div className="admin-card p-8 text-sm text-[color:var(--muted)]">Loading volunteers...</div>
-        ) : volunteers.length === 0 ? (
+        ) : filteredVolunteers.length === 0 ? (
           <div className="md:col-span-2 xl:col-span-3">
             <EmptyState
               icon={<FiUserPlus className="w-7 h-7 text-[color:var(--muted)]" />}
-              title="No volunteers yet"
-              message="Add volunteers using the form above."
+              title={volunteers.length === 0 ? 'No volunteers yet' : 'No volunteers match this filter'}
+              message={volunteers.length === 0 ? 'Add volunteers using the form above.' : 'Try clearing the skill filter or search box.'}
             />
           </div>
-        ) : volunteers.map((volunteer) => (
+        ) : filteredVolunteers.map((volunteer) => (
           <article key={volunteer._id} className="admin-card p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -250,6 +344,7 @@ export default function VolunteersPage() {
             </div>
             <div className="mt-4 space-y-2 text-sm text-[color:var(--muted)]">
               <p><span className="font-semibold text-[color:var(--ink)]">Gender:</span> {volunteer.gender || 'Not set'}</p>
+              <p><span className="font-semibold text-[color:var(--ink)]">Interests:</span> {(volunteer.interests || []).join(', ') || 'Not set'}</p>
               <p><span className="font-semibold text-[color:var(--ink)]">Roles:</span> {(volunteer.roles || []).join(', ') || 'Not set'}</p>
               <p><span className="font-semibold text-[color:var(--ink)]">Assignments:</span> {(volunteer.assignments || []).join(', ') || 'Not set'}</p>
               <p><span className="font-semibold text-[color:var(--ink)]">Availability:</span> {volunteer.availability || 'Not set'}</p>

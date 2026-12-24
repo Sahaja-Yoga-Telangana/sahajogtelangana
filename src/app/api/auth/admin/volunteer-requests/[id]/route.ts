@@ -39,9 +39,14 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
           email: normalizedEmail,
           phone: requestRecord.phone,
           city: requestRecord.city,
-          roles: requestRecord.interests,
+          ...(requestRecord.state ? { state: requestRecord.state } : {}),
+          ...(Array.isArray(requestRecord.languages) && requestRecord.languages.length > 0
+            ? { language: requestRecord.languages.join(", ") }
+            : {}),
+          interests: requestRecord.interests || [],
+          roles: requestRecord.interests || [],
           availability: requestRecord.availability,
-          staffingFocus: requestRecord.interests.join(", "),
+          staffingFocus: (requestRecord.interests || []).join(", "),
           notes: requestRecord.experience || "",
           isActive: true,
         },

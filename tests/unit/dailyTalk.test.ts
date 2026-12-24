@@ -28,11 +28,15 @@ describe("daily talk helpers", () => {
     expect(idx).toBeLessThan(poolLength);
   });
 
-  it("picks different talks on different dates (over a week)", () => {
-    const poolLength = 1033;
-    const dates = ["2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07"];
-    const indices = new Set(dates.map((d) => pickIndex(poolLength, d)));
-    expect(indices.size).toBeGreaterThan(1);
+  it("picks different talks on different dates without repeating within a pool cycle", () => {
+    const poolLength = 16;
+    const decDates = Array.from({ length: poolLength }, (_, i) => `2026-12-${String(i + 15).padStart(2, "0")}`);
+    const indices = decDates.map((d) => pickIndex(poolLength, d));
+    // Every day in a full 16-day cycle must pick a unique talk (no repeats like Dec 19 == Dec 24)
+    expect(new Set(indices).size).toBe(poolLength);
+    expect(pickIndex(poolLength, "2026-12-19")).not.toBe(pickIndex(poolLength, "2026-12-24"));
+    expect(pickIndex(poolLength, "2026-12-23")).not.toBe(pickIndex(poolLength, "2026-12-24"));
+    expect(pickIndex(poolLength, "2026-12-24")).not.toBe(pickIndex(poolLength, "2026-12-25"));
   });
 
   it("throws on an empty pool", () => {

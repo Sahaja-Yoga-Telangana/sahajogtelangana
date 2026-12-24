@@ -52,9 +52,15 @@ export async function GET(request: NextRequest) {
               city: profile.city || "",
               state: profile.state || "",
               language: profile.language || "",
-              interests: profile.interests || [],
+              interests: Array.isArray(profile.interests) && profile.interests.length > 0
+                ? profile.interests
+                : Array.isArray(profile.roles)
+                  ? profile.roles
+                  : [],
+              availability: profile.availability || "",
+              notes: profile.notes || "",
             }
-          : { phone: "", city: "", state: "", language: "", interests: [] },
+          : { phone: "", city: "", state: "", language: "", interests: [], availability: "", notes: "" },
       },
       { headers: corsHeaders() },
     );
@@ -83,7 +89,15 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Invalid request body." }, { status: 400, headers: corsHeaders() });
     }
 
-    let output: { phone: string; city: string; state?: string; language?: string; interests?: string[] };
+    let output: {
+      phone: string;
+      city: string;
+      state?: string;
+      language?: string;
+      interests?: string[];
+      availability?: string;
+      notes?: string;
+    };
     try {
       vine.errorReporter = () => new ErrorReporter();
       const validator = vine.compile(volunteerInviteAcceptSchema);
@@ -99,6 +113,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const user = await User.findOne({ email: exactEmailMatch(auth.email) }).lean();
+    const interests = output.interests || [];
     const profile = (await VolunteerProfile.findOneAndUpdate(
       { email: auth.email },
       {
@@ -109,7 +124,10 @@ export async function PUT(request: NextRequest) {
           city: output.city,
           state: output.state || "",
           language: output.language || "",
-          interests: output.interests || [],
+          interests,
+          ...(interests.length > 0 ? { staffingFocus: interests.join(", ") } : {}),
+          ...(output.availability !== undefined ? { availability: output.availability } : {}),
+          ...(output.notes !== undefined ? { notes: output.notes } : {}),
           isActive: true,
         },
       },
@@ -125,6 +143,8 @@ export async function PUT(request: NextRequest) {
           state: profile.state || "",
           language: profile.language || "",
           interests: profile.interests || [],
+          availability: profile.availability || "",
+          notes: profile.notes || "",
         },
       },
       { headers: corsHeaders() },

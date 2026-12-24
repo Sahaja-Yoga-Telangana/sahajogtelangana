@@ -7,8 +7,10 @@ import {
   generateInviteToken,
   hashInviteToken,
   isInviteExpired,
+  istDayUtcRange,
   INVITE_TTL_MS,
   MAX_ACTIVE_INVITES,
+  MAX_DAILY_INVITES,
 } from "@/lib/invites";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +59,30 @@ export async function GET(request: NextRequest) {
     expiresInMs: invite.expiresAt ? Math.max(0, new Date(invite.expiresAt).getTime() - now) : null,
   }));
 
-  return NextResponse.json({ invites: payload }, { status: 200 });
+  const { start: dayStart, end: dayEnd } = istDayUtcRange();
+  const [activeCount, todayCount] = await Promise.all([
+    YuvaInvite.countDocuments({
+      createdBy: actor.id,
+      status: "active",
+      expiresAt: { $gt: new Date() },
+    }),
+    YuvaInvite.countDocuments({
+      createdBy: actor.id,
+      createdAt: { $gte: dayStart, $lt: dayEnd },
+    }),
+  ]);
+
+  return NextResponse.json(
+    {
+      invites: payload,
+      activeCount,
+      maxActiveInvites: MAX_ACTIVE_INVITES,
+      todayCount,
+      dailyLimit: MAX_DAILY_INVITES,
+      dailyRemaining: Math.max(0, MAX_DAILY_INVITES - todayCount),
+    },
+    { status: 200 },
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -75,6 +100,21 @@ export async function POST(request: NextRequest) {
   }
 
   const now = new Date();
+  const { start: dayStart, end: dayEnd } = istDayUtcRange(now);
+  const todayCount = await YuvaInvite.countDocuments({
+    createdBy: actor.id,
+    createdAt: { $gte: dayStart, $lt: dayEnd },
+  });
+
+  if (todayCount >= MAX_DAILY_INVITES) {
+    return NextResponse.json(
+      {
+        error: `Daily limit reached: you can invite at most ${MAX_DAILY_INVITES} users per day. Please try again tomorrow.`,
+      },
+      { status: 429 },
+    );
+  }
+
   const activeCount = await YuvaInvite.countDocuments({
     createdBy: actor.id,
     status: "active",

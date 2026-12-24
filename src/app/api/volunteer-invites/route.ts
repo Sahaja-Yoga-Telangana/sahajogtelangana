@@ -8,8 +8,10 @@ import {
   generateInviteToken,
   hashInviteToken,
   isInviteExpired,
+  istDayUtcRange,
   INVITE_TTL_MS,
   MAX_ACTIVE_INVITES,
+  MAX_DAILY_INVITES,
 } from "@/lib/invites";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +68,21 @@ export async function GET(request: NextRequest) {
       expiresInMs: invite.expiresAt ? Math.max(0, invite.expiresAt.getTime() - now) : null,
     }));
 
-    return NextResponse.json({ invites: payload }, { headers: corsHeaders() });
+    const { start: dayStart, end: dayEnd } = istDayUtcRange();
+    const todayCount = await VolunteerInvite.countDocuments({
+      createdBy: session.id,
+      createdAt: { $gte: dayStart, $lt: dayEnd },
+    });
+
+    return NextResponse.json(
+      {
+        invites: payload,
+        todayCount,
+        dailyLimit: MAX_DAILY_INVITES,
+        dailyRemaining: Math.max(0, MAX_DAILY_INVITES - todayCount),
+      },
+      { headers: corsHeaders() },
+    );
   } catch (error: any) {
     console.error("Volunteer invite list error:", error);
     return NextResponse.json(
@@ -95,6 +111,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Only volunteers can generate invite links." },
         { status: 403, headers: corsHeaders() },
+      );
+    }
+
+    const { start: dayStart, end: dayEnd } = istDayUtcRange();
+    const todayCount = await VolunteerInvite.countDocuments({
+      createdBy: session.id,
+      createdAt: { $gte: dayStart, $lt: dayEnd },
+    });
+    if (todayCount >= MAX_DAILY_INVITES) {
+      return NextResponse.json(
+        {
+          error: `Daily limit reached: you can invite at most ${MAX_DAILY_INVITES} volunteers per day. Please try again tomorrow.`,
+        },
+        { status: 429, headers: corsHeaders() },
       );
     }
 

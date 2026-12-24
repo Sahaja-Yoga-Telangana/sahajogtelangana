@@ -27,6 +27,15 @@ const volunteerRequestSchema = new Schema({
     trim: true,
     default: "",
   },
+  state: {
+    type: Schema.Types.String,
+    trim: true,
+    default: "",
+  },
+  languages: {
+    type: [Schema.Types.String],
+    default: [],
+  },
   interests: {
     type: [Schema.Types.String],
     default: [],

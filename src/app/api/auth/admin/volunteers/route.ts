@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
     phone: body.phone || "",
     city: body.city || "",
     gender: body.gender || "Unknown",
+    interests: Array.isArray(body.interests) ? body.interests : [],
     roles: Array.isArray(body.roles) ? body.roles : [],
     assignments: Array.isArray(body.assignments) ? body.assignments : [],
     availability: body.availability || "",
