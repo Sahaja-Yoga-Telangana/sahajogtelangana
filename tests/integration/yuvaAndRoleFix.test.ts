@@ -701,4 +701,88 @@ describe('Volunteer promotion follow-up access, screening sync, private yuva sav
     const menteeNotifs = await (await getNotifications(new NextRequest('http://localhost:3000/api/notifications'))).json();
     expect(menteeNotifs.notifications.some((n: any) => n.type === 'mentorship_accepted')).toBe(true);
   });
+
+  it('excludes Established & Not Interested seekers permanently while Cycling Practicing Weekly after snooze', async () => {
+    const { User } = await import('@/models/User');
+    const { Seeker } = await import('@/models/Seeker');
+    const { VolunteerProfile } = await import('@/models/VolunteerProfile');
+    const { POST: claimFollowups, PATCH: updateFollowup } = await import('@/app/api/yogi-seeker-followups/route');
+
+    const volUser = await User.create({
+      name: 'Cycle Volunteer',
+      email: 'cycle.vol@example.com',
+      role: 'Volunteer',
+      city: 'Pune',
+      language: 'Hindi',
+    });
+    await VolunteerProfile.create({
+      userId: volUser._id,
+      name: 'Cycle Volunteer',
+      email: 'cycle.vol@example.com',
+      city: 'Pune',
+      language: 'Hindi',
+      gender: 'Female',
+      roles: ['Follow-up'],
+      isActive: true,
+    });
+
+    await Seeker.deleteMany({ city: 'Pune' });
+    const [established, notInterested, weekly] = await Seeker.create([
+      { name: 'Established Seeker', phone: '9111111101', city: 'Pune', preferredLanguage: 'Hindi', followUpStatus: 'Established', addedBy: 'seed@example.com' },
+      { name: 'Not Interested Seeker', phone: '9111111102', city: 'Pune', preferredLanguage: 'Hindi', followUpStatus: 'Not Interested', addedBy: 'seed@example.com' },
+      { name: 'Weekly Seeker', phone: '9111111103', city: 'Pune', preferredLanguage: 'Hindi', followUpStatus: 'New', addedBy: 'seed@example.com' },
+    ]);
+
+    mockRequiredSession = {
+      user: { id: String(volUser._id), email: 'cycle.vol@example.com', name: 'Cycle Volunteer', role: 'Volunteer' },
+    };
+
+    const claim1 = await (await claimFollowups(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'POST',
+        body: JSON.stringify({ count: 4 }),
+      })
+    )).json();
+    expect(claim1.claimed).toBe(1);
+    expect(claim1.data.map((s: any) => s.name)).toEqual(['Weekly Seeker']);
+
+    // Move weekly seeker to Practicing Weekly -> snoozed automatically (~14d) & unassigned
+    const patchRes = await updateFollowup(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'PATCH',
+        body: JSON.stringify({ seekerId: String(weekly._id), followUpStatus: 'Practicing Weekly' }),
+      })
+    );
+    expect(patchRes.status).toBe(200);
+    const updatedWeekly = await Seeker.findById(weekly._id).lean() as any;
+    expect(updatedWeekly.followUpStatus).toBe('Practicing Weekly');
+    expect(updatedWeekly.assignedVolunteer).toBe('');
+    expect(updatedWeekly.snoozedUntil).toBeTruthy();
+
+    // Immediately claiming again must find 0 (terminal ones ignored, weekly one still snoozed)
+    const claim2 = await (await claimFollowups(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'POST',
+        body: JSON.stringify({ count: 4 }),
+      })
+    )).json();
+    expect(claim2.claimed).toBe(0);
+
+    // Expire snoozedUntil -> Practicing Weekly seeker returns to queue; terminal ones still excluded
+    await Seeker.findByIdAndUpdate(weekly._id, { $set: { snoozedUntil: new Date(Date.now() - 60_000) } });
+    const claim3 = await (await claimFollowups(
+      new NextRequest('http://localhost:3000/api/yogi-seeker-followups', {
+        method: 'POST',
+        body: JSON.stringify({ count: 4 }),
+      })
+    )).json();
+    expect(claim3.claimed).toBe(1);
+    expect(claim3.data[0].name).toBe('Weekly Seeker');
+
+    // Verify terminal ids were never claimed
+    const estRow = await Seeker.findById(established._id).lean() as any;
+    const niRow = await Seeker.findById(notInterested._id).lean() as any;
+    expect(estRow.assignedVolunteer).toBe('');
+    expect(niRow.assignedVolunteer).toBe('');
+  });
 });

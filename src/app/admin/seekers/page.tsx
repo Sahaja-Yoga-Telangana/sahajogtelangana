@@ -29,7 +29,14 @@ type Volunteer = {
   name: string;
 };
 
-const statusOptions = ['New', 'Contacted', 'Follow-up scheduled', 'Converted', 'Dormant'];
+const statusOptions = [
+  'New',
+  'Contacted',
+  'Follow-up scheduled',
+  'Practicing Weekly',
+  'Established',
+  'Not Interested',
+];
 
 export default function SeekersPage() {
   const [seekers, setSeekers] = useState<Seeker[]>([]);
@@ -96,12 +103,15 @@ export default function SeekersPage() {
 
   const statusTone = (status: string | undefined) => {
     switch (status) {
+      case 'Established':
       case 'Converted':
         return 'bg-[color:color-mix(in_srgb,var(--success)_15%,transparent)] text-[color:var(--success)]';
       case 'Contacted':
+      case 'Practicing Weekly':
         return 'bg-[color:color-mix(in_srgb,var(--accent)_15%,transparent)] text-[color:var(--accent)]';
       case 'Follow-up scheduled':
         return 'bg-[color:color-mix(in_srgb,var(--primary)_15%,transparent)] text-[color:var(--primary)]';
+      case 'Not Interested':
       case 'Dormant':
         return 'bg-[color:color-mix(in_srgb,var(--muted)_15%,transparent)] text-[color:var(--muted)]';
       default:

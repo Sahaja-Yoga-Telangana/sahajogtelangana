@@ -3,25 +3,35 @@ import {
   isTerminalStatus,
   clampSnoozeDays,
   computeSnoozedUntil,
+  normalizeFollowUpStatus,
+  defaultSnoozeDaysForStatus,
 } from "@/lib/seeker-snooze";
 import {
   SNOOZE_DEFAULT_DAYS,
+  SNOOZE_WEEKLY_DAYS,
   SNOOZE_MIN_DAYS,
   SNOOZE_MAX_DAYS,
 } from "@/constants/snooze";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-describe("isTerminalStatus", () => {
-  it("flags Converted and Dormant as terminal", () => {
+describe("isTerminalStatus & lifecycle helpers", () => {
+  it("flags Established, Not Interested, and legacy aliases as terminal", () => {
+    expect(isTerminalStatus("Established")).toBe(true);
+    expect(isTerminalStatus("Not Interested")).toBe(true);
     expect(isTerminalStatus("Converted")).toBe(true);
     expect(isTerminalStatus("Dormant")).toBe(true);
   });
 
-  it("keeps actionable statuses non-terminal", () => {
+  it("keeps intermediate lifecycle statuses non-terminal and sets weekly cadence", () => {
     expect(isTerminalStatus("New")).toBe(false);
     expect(isTerminalStatus("Contacted")).toBe(false);
     expect(isTerminalStatus("Follow-up scheduled")).toBe(false);
+    expect(isTerminalStatus("Practicing Weekly")).toBe(false);
+    expect(defaultSnoozeDaysForStatus("Practicing Weekly")).toBe(SNOOZE_WEEKLY_DAYS);
+    expect(defaultSnoozeDaysForStatus("Contacted")).toBe(SNOOZE_DEFAULT_DAYS);
+    expect(normalizeFollowUpStatus("Converted")).toBe("Established");
+    expect(normalizeFollowUpStatus("Dormant")).toBe("Not Interested");
   });
 });
 

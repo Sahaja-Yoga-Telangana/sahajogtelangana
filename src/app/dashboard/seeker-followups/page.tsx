@@ -24,7 +24,14 @@ type Seeker = {
   notes?: string;
 };
 
-const statusOptions = ['New', 'Contacted', 'Follow-up scheduled', 'Converted', 'Dormant'];
+const statusOptions = [
+  'New',
+  'Contacted',
+  'Follow-up scheduled',
+  'Practicing Weekly',
+  'Established',
+  'Not Interested',
+];
 const languageOptions = ['English', 'Odia', 'Hindi', 'Telugu'];
 
 export default function SeekerFollowupsPage() {

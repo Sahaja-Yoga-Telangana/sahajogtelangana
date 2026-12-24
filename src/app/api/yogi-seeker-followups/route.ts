@@ -6,7 +6,13 @@ import { Seeker } from '@/models/Seeker';
 import { User } from '@/models/User';
 import { VolunteerProfile } from '@/models/VolunteerProfile';
 import { INDIAN_CITIES, NEIGHBORING_STATES, CityEntry } from '@/data/indian-districts';
-import { isTerminalStatus, computeSnoozedUntil } from '@/lib/seeker-snooze';
+import {
+  isTerminalStatus,
+  computeSnoozedUntil,
+  normalizeFollowUpStatus,
+  defaultSnoozeDaysForStatus,
+} from '@/lib/seeker-snooze';
+import { TERMINAL_STATUSES } from '@/constants/snooze';
 import { Gender, inferGender } from '@/lib/gender-inference';
 
 export const dynamic = 'force-dynamic';
@@ -155,7 +161,7 @@ export async function GET() {
       );
     }
 
-    const [seekers, eventAgg] = await Promise.all([
+    const [rawSeekers, eventAgg] = await Promise.all([
       Seeker.find({
         assignedVolunteer: volunteer.name,
         $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
@@ -166,6 +172,7 @@ export async function GET() {
             eventInterest: { $exists: true, $nin: ['', null] },
             $and: [
               { $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }] },
+              { $or: [{ followUpStatus: { $exists: false } }, { followUpStatus: { $nin: TERMINAL_STATUSES } }] },
               {
                 $or: [
                   { snoozedUntil: { $exists: false } },
@@ -181,6 +188,11 @@ export async function GET() {
         { $limit: 40 },
       ]),
     ]);
+
+    const seekers = (rawSeekers as any[]).map((s) => ({
+      ...s,
+      followUpStatus: normalizeFollowUpStatus(s.followUpStatus),
+    }));
 
     const availableEvents = eventAgg.map((row: any) => ({
       eventInterest: String(row._id),
@@ -246,6 +258,7 @@ export async function POST(request: NextRequest) {
       const filter: any = {
         $and: [
           { $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }] },
+          { $or: [{ followUpStatus: { $exists: false } }, { followUpStatus: { $nin: TERMINAL_STATUSES } }] },
           { $or: [
             { snoozedUntil: { $exists: false } },
             { snoozedUntil: null },
@@ -332,6 +345,7 @@ export async function POST(request: NextRequest) {
         {
           _id: candidate._id,
           $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }],
+          followUpStatus: { $nin: TERMINAL_STATUSES },
         },
         {
           $set: { assignedVolunteer: volunteer.name },
@@ -348,10 +362,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const seekers = await Seeker.find({
+    const rawClaimedSeekers = await Seeker.find({
       assignedVolunteer: volunteer.name,
       $or: [{ volunteerFollowUpCompletedAt: { $exists: false } }, { volunteerFollowUpCompletedAt: null }],
     }, seekerProjection()).sort({ addedAt: 1 }).limit(12).lean();
+
+    const seekers = (rawClaimedSeekers as any[]).map((s) => ({
+      ...s,
+      followUpStatus: normalizeFollowUpStatus(s.followUpStatus),
+    }));
 
     return NextResponse.json(
       {
@@ -388,7 +407,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Seeker ID is required.' }, { status: 400 });
     }
 
-    const status = String(body.followUpStatus || 'New').trim();
+    const status = normalizeFollowUpStatus(body.followUpStatus);
     const isCompletedOrFollowUp = status !== 'New';
 
     const update: any = {
@@ -406,7 +425,7 @@ export async function PATCH(request: NextRequest) {
     if (isCompletedOrFollowUp) {
       update.$set.assignedVolunteer = '';
       // Keep the volunteer's attribution on terminal statuses too, so per-volunteer
-      // dashboards can count "converted by me" / "dormant by me".
+      // dashboards can count established / not-interested outcomes cleanly.
       update.$set.volunteerFollowUpCompletedAt = new Date();
       update.$set.volunteerFollowUpCompletedBy = volunteer.name;
       if (isTerminalStatus(status)) {
@@ -416,7 +435,8 @@ export async function PATCH(request: NextRequest) {
           snoozeReason: '',
         };
       } else {
-        update.$set.snoozedUntil = computeSnoozedUntil(new Date(), body.snoozeDays);
+        const snoozeDays = body.snoozeDays ?? defaultSnoozeDaysForStatus(status);
+        update.$set.snoozedUntil = computeSnoozedUntil(new Date(), snoozeDays);
         update.$set.snoozedBy = volunteer.name;
         if (body.snoozeReason) {
           update.$set.snoozeReason = String(body.snoozeReason).trim();

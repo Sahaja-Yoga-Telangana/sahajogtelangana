@@ -61,8 +61,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Seeker ID is required' }, { status: 400 });
     }
 
+    const { normalizeFollowUpStatus } = await import('@/lib/seeker-snooze');
     const update = {
-      followUpStatus: body.followUpStatus || 'New',
+      followUpStatus: normalizeFollowUpStatus(body.followUpStatus),
       assignedVolunteer: body.assignedVolunteer || '',
       lastContactDate: body.lastContactDate ? new Date(body.lastContactDate) : undefined,
       source: body.source || 'Website',

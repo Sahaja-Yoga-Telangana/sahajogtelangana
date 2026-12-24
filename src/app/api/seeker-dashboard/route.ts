@@ -4,10 +4,18 @@ import { exactEmailMatch, getSessionFromRequest, normalizeEmail } from "@/lib/au
 import { User } from "@/models/User";
 import { Seeker } from "@/models/Seeker";
 import { VolunteerProfile } from "@/models/VolunteerProfile";
+import { normalizeFollowUpStatus } from "@/lib/seeker-snooze";
 
 export const dynamic = "force-dynamic";
 
-const FUNNEL_LABELS = ["New", "Contacted", "Follow-up scheduled", "Converted", "Dormant"];
+const FUNNEL_LABELS = [
+  "New",
+  "Contacted",
+  "Follow-up scheduled",
+  "Practicing Weekly",
+  "Established",
+  "Not Interested",
+];
 
 function corsHeaders() {
   return {
@@ -114,7 +122,7 @@ export async function GET(request: NextRequest) {
 
     const countByStatus: Record<string, number> = {};
     for (const row of funnelRaw as { _id: string; count: number }[]) {
-      const label = String(row._id || "").trim() || "New";
+      const label = normalizeFollowUpStatus(row._id);
       countByStatus[label] = (countByStatus[label] || 0) + row.count;
     }
 
@@ -128,7 +136,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const converted = countByStatus["Converted"] || 0;
+    const converted = countByStatus["Established"] || 0;
     const contacted = Math.max(0, totalMine - (countByStatus["New"] || 0));
 
     const sourceCount: Record<string, number> = {};
@@ -163,11 +171,12 @@ export async function GET(request: NextRequest) {
     }
 
     const recentActivity = (recentRaw as any[]).map((seeker) => {
-      const isNew = String(seeker.followUpStatus || "New").toLowerCase() === "new";
+      const normalized = normalizeFollowUpStatus(seeker.followUpStatus);
+      const isNew = normalized.toLowerCase() === "new";
       const ts = seeker.lastContactDate || seeker.addedAt;
       return {
         seekerName: seeker.name || "Seeker",
-        action: isNew ? "Added to the database" : `Marked as ${seeker.followUpStatus}`,
+        action: isNew ? "Added to the database" : `Marked as ${normalized}`,
         date: ts ? new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "",
       };
     });
