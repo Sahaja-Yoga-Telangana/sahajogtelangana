@@ -167,24 +167,64 @@ export function latinWords(text: string): string[] {
   return out;
 }
 
+let _edPrev = new Uint16Array(64);
+let _edCur = new Uint16Array(64);
+
 function editDistance(a: string, b: string, maxDist: number): number {
-  if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i];
+  const alen = a.length;
+  const blen = b.length;
+  if (Math.abs(alen - blen) > maxDist) return maxDist + 1;
+  if (blen + 1 > _edPrev.length) {
+    _edPrev = new Uint16Array(blen + 16);
+    _edCur = new Uint16Array(blen + 16);
+  }
+  let prev = _edPrev;
+  let cur = _edCur;
+  for (let j = 0; j <= blen; j++) prev[j] = j;
+
+  for (let i = 1; i <= alen; i++) {
+    cur[0] = i;
     let rowMin = i;
-    for (let j = 1; j <= b.length; j++) {
-      cur[j] = Math.min(
-        prev[j] + 1,
-        cur[j - 1] + 1,
-        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-      );
-      if (cur[j] < rowMin) rowMin = cur[j];
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= blen; j++) {
+      const del = prev[j] + 1;
+      const ins = cur[j - 1] + 1;
+      const sub = prev[j - 1] + (ca === b.charCodeAt(j - 1) ? 0 : 1);
+      const val = del < ins ? (del < sub ? del : sub) : ins < sub ? ins : sub;
+      cur[j] = val;
+      if (val < rowMin) rowMin = val;
     }
     if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev;
     prev = cur;
+    cur = tmp;
   }
-  return prev[b.length];
+  return prev[blen];
+}
+
+function singleTokenScore(
+  qWord: string,
+  qKey: string,
+  qLooseKey: string,
+  w: string,
+  k: string,
+  lk: string,
+  allowTwoCharPrefix: boolean,
+  allowFuzzy: boolean
+): number {
+  if (w === qWord) return 1.05;
+  if (k === qKey || (qLooseKey && lk === qLooseKey)) return 1;
+  let best = 0;
+  if (qWord.length >= 2 && w.startsWith(qWord)) {
+    best = 0.85;
+  } else if ((allowTwoCharPrefix ? qKey.length >= 2 : qKey.length >= 3) && k.startsWith(qKey)) {
+    best = 0.78;
+  } else if (allowFuzzy && qKey.length >= 4) {
+    const maxD = qKey.length >= 7 ? 2 : 1;
+    const d = editDistance(qKey, k, maxD);
+    if (d <= maxD) best = d === 1 ? 0.55 : 0.35;
+  }
+  return best;
 }
 
 function bestWordScore(
@@ -194,28 +234,41 @@ function bestWordScore(
   words: string[],
   keys: string[],
   looseKeys: string[],
-  allowTwoCharPrefix: boolean
+  allowTwoCharPrefix: boolean,
+  allowFuzzy = true,
+  exactSets?: { words: Set<string>; keys: Set<string>; looseKeys: Set<string> }
 ): number {
+  if (exactSets) {
+    if (exactSets.words.has(qWord)) return 1.05;
+    if (exactSets.keys.has(qKey) || (qLooseKey && exactSets.looseKeys.has(qLooseKey))) {
+      return 1;
+    }
+  }
   let best = 0;
+  const allowTwo = allowTwoCharPrefix ? qKey.length >= 2 : qKey.length >= 3;
+  const checkWordPrefix = qWord.length >= 2;
+  const checkFuzzy = allowFuzzy && qKey.length >= 4;
+  const maxD = qKey.length >= 7 ? 2 : 1;
+
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     const k = keys[i];
-    const lk = looseKeys[i];
-    if (w === qWord) return 1.05;
-    if (k === qKey || (qLooseKey && lk === qLooseKey)) {
-      best = Math.max(best, 1);
+    if (!exactSets) {
+      if (w === qWord) return 1.05;
+      if (k === qKey || (qLooseKey && looseKeys[i] === qLooseKey)) {
+        best = Math.max(best, 1);
+        continue;
+      }
+    }
+    if (checkWordPrefix && w.startsWith(qWord)) {
+      if (best < 0.85) best = 0.85;
       continue;
     }
-    if (qWord.length >= 2 && w.startsWith(qWord)) {
-      best = Math.max(best, 0.85);
+    if (allowTwo && k.startsWith(qKey)) {
+      if (best < 0.78) best = 0.78;
       continue;
     }
-    if ((allowTwoCharPrefix ? qKey.length >= 2 : qKey.length >= 3) && k.startsWith(qKey)) {
-      best = Math.max(best, 0.78);
-      continue;
-    }
-    if (qKey.length >= 4 && best < 0.55) {
-      const maxD = qKey.length >= 7 ? 2 : 1;
+    if (checkFuzzy && best < 0.55) {
       const d = editDistance(qKey, k, maxD);
       if (d <= maxD) best = Math.max(best, d === 1 ? 0.55 : 0.35);
     }
@@ -264,6 +317,11 @@ export type IndexedBhajan = {
   lyricWords: string[];
   lyricKeys: string[];
   lyricLooseKeys: string[];
+  lyricExactSets: {
+    words: Set<string>;
+    keys: Set<string>;
+    looseKeys: Set<string>;
+  };
   lyricSeq: string;
   lyricSeqL: string;
   lyricJoined: string;
@@ -320,6 +378,11 @@ export function indexBhajanDoc(doc: RawBhajanDoc): IndexedBhajan {
     lyricWords,
     lyricKeys,
     lyricLooseKeys,
+    lyricExactSets: {
+      words: new Set(lyricWords),
+      keys: new Set(lyricKeys),
+      looseKeys: new Set(lyricLooseKeys),
+    },
     lyricSeq: ` ${lyricKeys.join(" ")} `,
     lyricSeqL: ` ${lyricLooseKeys.join(" ")} `,
     lyricJoined: soundKey(lyricWords.join("")),
@@ -351,7 +414,7 @@ function bestLineCoverage(
           ? ln.keys[j] === qk || ln.looseKeys[j] === lq
             ? 1
             : 0
-          : bestWordScore(qw, qk, lq, [ln.words[j]], [ln.keys[j]], [ln.looseKeys[j]], false);
+          : singleTokenScore(qw, qk, lq, ln.words[j], ln.keys[j], ln.looseKeys[j], false, false);
         if (score >= 0.55) {
           got += wt * (score >= 0.78 ? 1 : 0.8);
           from = j + 1;
@@ -372,7 +435,7 @@ function bestLineCoverage(
 function firstMatchingLine(lines: IndexedLine[], qWords: string[], qKeys: string[], qLooseKeys: string[]): string {
   for (const ln of lines) {
     for (let i = 0; i < qKeys.length; i++) {
-      const s = bestWordScore(qWords[i] || "", qKeys[i], qLooseKeys[i] || "", ln.words, ln.keys, ln.looseKeys, true);
+      const s = bestWordScore(qWords[i] || "", qKeys[i], qLooseKeys[i] || "", ln.words, ln.keys, ln.looseKeys, true, false);
       if (s >= 0.78) return ln.text;
     }
   }
@@ -450,7 +513,17 @@ export function searchIndexedBhajans(
           }
         }
 
-        const lHit = bestWordScore(qw, qk, lq, entry.lyricWords, entry.lyricKeys, entry.lyricLooseKeys, false);
+        const lHit = bestWordScore(
+          qw,
+          qk,
+          lq,
+          entry.lyricWords,
+          entry.lyricKeys,
+          entry.lyricLooseKeys,
+          false,
+          false,
+          entry.lyricExactSets
+        );
         if (lHit > 0) {
           lyricMatchedCount++;
           lyricScore += lHit * 24;

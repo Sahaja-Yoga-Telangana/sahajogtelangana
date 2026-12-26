@@ -11,6 +11,7 @@ import {
   computeSnoozedUntil,
   normalizeFollowUpStatus,
   defaultSnoozeDaysForStatus,
+  releaseStaleAssignments,
 } from '@/lib/seeker-snooze';
 import { TERMINAL_STATUSES } from '@/constants/snooze';
 import { Gender, inferGender } from '@/lib/gender-inference';
@@ -135,6 +136,8 @@ function seekerProjection() {
     followUpStatus: 1,
     seekerPhase: 1,
     assignedVolunteer: 1,
+    assignedAt: 1,
+    releaseReason: 1,
     volunteerFollowUpCompletedAt: 1,
     volunteerFollowUpCompletedBy: 1,
     lastContactDate: 1,
@@ -161,6 +164,8 @@ export async function GET() {
       );
     }
 
+    await releaseStaleAssignments(Seeker);
+
     const [rawSeekers, eventAgg] = await Promise.all([
       Seeker.find({
         assignedVolunteer: volunteer.name,
@@ -173,6 +178,7 @@ export async function GET() {
             $and: [
               { $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }] },
               { $or: [{ followUpStatus: { $exists: false } }, { followUpStatus: { $nin: TERMINAL_STATUSES } }] },
+              { declinedByVolunteers: { $ne: volunteer.name } },
               {
                 $or: [
                   { snoozedUntil: { $exists: false } },
@@ -217,6 +223,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await releaseStaleAssignments(Seeker);
+
     const body = await request.json().catch(() => ({}));
     const eventInterest = String(body?.eventInterest || '').trim().slice(0, 140);
     const requestedCountRaw = Number(body?.count);
@@ -259,6 +267,7 @@ export async function POST(request: NextRequest) {
         $and: [
           { $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }] },
           { $or: [{ followUpStatus: { $exists: false } }, { followUpStatus: { $nin: TERMINAL_STATUSES } }] },
+          { declinedByVolunteers: { $ne: volunteer.name } },
           { $or: [
             { snoozedUntil: { $exists: false } },
             { snoozedUntil: null },
@@ -346,13 +355,15 @@ export async function POST(request: NextRequest) {
           _id: candidate._id,
           $or: [{ assignedVolunteer: { $in: ['', null] } }, { assignedVolunteer: { $exists: false } }],
           followUpStatus: { $nin: TERMINAL_STATUSES },
+          declinedByVolunteers: { $ne: volunteer.name },
         },
         {
-          $set: { assignedVolunteer: volunteer.name },
+          $set: { assignedVolunteer: volunteer.name, assignedAt: new Date() },
           $unset: {
             snoozedUntil: '',
             volunteerFollowUpCompletedAt: '',
             volunteerFollowUpCompletedBy: '',
+            releaseReason: '',
           },
         },
         { new: true, projection: { _id: 1 } }
@@ -407,6 +418,43 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Seeker ID is required.' }, { status: 400 });
     }
 
+    const action = String(body.action || '').trim().toLowerCase();
+    if (action === 'release') {
+      const releaseReason = String(body.releaseReason || '').trim().slice(0, 200);
+      const releaseUpdate: any = {
+        $set: {
+          assignedVolunteer: '',
+          ...(releaseReason ? { releaseReason } : {}),
+        },
+        $addToSet: {
+          declinedByVolunteers: volunteer.name,
+        },
+        $unset: {
+          assignedAt: '',
+          snoozedUntil: '',
+          snoozedBy: '',
+          snoozeReason: '',
+          volunteerFollowUpCompletedAt: '',
+          volunteerFollowUpCompletedBy: '',
+        },
+      };
+
+      const releasedSeeker = await Seeker.findOneAndUpdate(
+        {
+          _id: seekerId,
+          assignedVolunteer: volunteer.name,
+        },
+        releaseUpdate,
+        { new: true, projection: seekerProjection() }
+      );
+
+      if (!releasedSeeker) {
+        return NextResponse.json({ error: 'Seeker not found in your assigned batch.' }, { status: 404 });
+      }
+
+      return NextResponse.json({ data: releasedSeeker, released: true }, { status: 200 });
+    }
+
     const status = normalizeFollowUpStatus(body.followUpStatus);
     const isCompletedOrFollowUp = status !== 'New';
 
@@ -419,7 +467,10 @@ export async function PATCH(request: NextRequest) {
         eventInterest: String(body.eventInterest || '').trim(),
         centerInterest: String(body.centerInterest || '').trim(),
         notes: String(body.notes || '').trim(),
-      }
+      },
+      $unset: {
+        assignedAt: '',
+      },
     };
 
     if (isCompletedOrFollowUp) {
@@ -430,6 +481,7 @@ export async function PATCH(request: NextRequest) {
       update.$set.volunteerFollowUpCompletedBy = volunteer.name;
       if (isTerminalStatus(status)) {
         update.$unset = {
+          assignedAt: '',
           snoozedUntil: '',
           snoozedBy: '',
           snoozeReason: '',

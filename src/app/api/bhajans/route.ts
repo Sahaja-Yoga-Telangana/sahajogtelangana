@@ -66,10 +66,8 @@ function makePreview(lyrics?: string): string {
 
 export async function GET(request: NextRequest) {
   try {
-    await connect();
-    await ensureSeededBhajans();
-
     const { searchParams } = request.nextUrl;
+    const mode = searchParams.get("mode")?.trim() || "";
     const rawQuery = searchParams.get("q")?.trim() || "";
     const book = searchParams.get("book")?.trim() || "";
     const hasLyricsParam = searchParams.get("hasLyrics");
@@ -78,6 +76,66 @@ export async function GET(request: NextRequest) {
 
     const limit = Math.min(Math.max(Number.isFinite(limitParam) ? limitParam : 50, 1), 200);
     const offset = Math.max(Number.isFinite(offsetParam) ? offsetParam : 0, 0);
+
+    const hasWarmIndex =
+      cachedIndex &&
+      cachedBookCounts &&
+      Date.now() - cachedAt < CACHE_TTL_MS &&
+      process.env.NODE_ENV !== "test";
+
+    if (!hasWarmIndex) {
+      await connect();
+      await ensureSeededBhajans();
+    }
+
+    if (mode === "index") {
+      const { index, bookCounts } = await getBhajanSearchIndex();
+      const countMap = new Map(
+        bookCounts.map((b: any) => [b._id, { total: b.count, lyricsCount: b.lyricsCount }])
+      );
+      const books = BHAJAN_BOOKS.map((b) => ({
+        ...b,
+        totalCount: countMap.get(b.key)?.total ?? b.totalCount,
+        lyricsCount: countMap.get(b.key)?.lyricsCount ?? 0,
+      }));
+      const catalogItems = index.map(({ doc: b, defaultPreview }) => ({
+        id: b.songKey || String(b._id),
+        mongoId: String(b._id),
+        songKey: b.songKey,
+        bookKey: b.bookKey,
+        bookName: b.bookName,
+        bookShort: b.bookShort || b.bookName,
+        lang: b.lang,
+        priority: b.priority,
+        order: b.order ?? 0,
+        title: b.title,
+        altTitle: b.altTitle || "",
+        hasLyrics: !!b.hasLyrics,
+        lyrics: b.lyrics || "",
+        lyricsPreview: defaultPreview,
+        printedPage: b.printedPage ?? null,
+        pdfPageStart: b.pdfPageStart ?? null,
+        pdfPageEnd: b.pdfPageEnd ?? null,
+        groupId: b.groupId || null,
+      }));
+
+      return NextResponse.json(
+        {
+          status: 200,
+          mode: "index",
+          books,
+          total: catalogItems.length,
+          hasMore: false,
+          items: catalogItems,
+        },
+        {
+          status: 200,
+          headers: {
+            "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+          },
+        }
+      );
+    }
 
     let total = 0;
     let items: any[] = [];

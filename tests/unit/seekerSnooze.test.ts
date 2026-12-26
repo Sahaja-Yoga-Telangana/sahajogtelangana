@@ -3,6 +3,9 @@ import {
   isTerminalStatus,
   clampSnoozeDays,
   computeSnoozedUntil,
+  computeStaleAssignmentCutoff,
+  buildStaleAssignmentFilter,
+  releaseStaleAssignments,
   normalizeFollowUpStatus,
   defaultSnoozeDaysForStatus,
 } from "@/lib/seeker-snooze";
@@ -11,6 +14,7 @@ import {
   SNOOZE_WEEKLY_DAYS,
   SNOOZE_MIN_DAYS,
   SNOOZE_MAX_DAYS,
+  STALE_ASSIGNMENT_DAYS,
 } from "@/constants/snooze";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -67,5 +71,37 @@ describe("computeSnoozedUntil", () => {
     const now = new Date("2026-08-01T10:00:00Z");
     const until = computeSnoozedUntil(now, undefined);
     expect(until.getTime()).toBe(now.getTime() + SNOOZE_DEFAULT_DAYS * DAY_MS);
+  });
+});
+
+describe("stale 7-day auto-deassignment helpers", () => {
+  it("computes cutoff 7 days before now", () => {
+    const now = new Date("2026-08-10T10:00:00Z");
+    const cutoff = computeStaleAssignmentCutoff(now);
+    expect(STALE_ASSIGNMENT_DAYS).toBe(7);
+    expect(cutoff.getTime()).toBe(now.getTime() - 7 * DAY_MS);
+  });
+
+  it("calls updateMany with non-terminal, incomplete, 7-day cutoff filter and clears assignment fields", async () => {
+    const now = new Date("2026-08-10T10:00:00Z");
+    let capturedFilter: any;
+    let capturedUpdate: any;
+    const mockModel = {
+      updateMany: async (filter: any, update: any) => {
+        capturedFilter = filter;
+        capturedUpdate = update;
+        return { modifiedCount: 3 };
+      },
+    };
+
+    const count = await releaseStaleAssignments(mockModel, now);
+    expect(count).toBe(3);
+    expect(capturedFilter).toEqual(buildStaleAssignmentFilter(now));
+    expect(capturedUpdate.$set.assignedVolunteer).toBe("");
+    expect(capturedUpdate.$unset).toMatchObject({
+      assignedAt: "",
+      snoozedUntil: "",
+      volunteerFollowUpCompletedAt: "",
+    });
   });
 });

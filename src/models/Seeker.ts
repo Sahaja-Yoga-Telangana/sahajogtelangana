@@ -64,6 +64,19 @@ const seekerSchema = new Schema({
     trim: true,
     default: "",
   },
+  assignedAt: {
+    type: Date,
+    required: false,
+  },
+  declinedByVolunteers: {
+    type: [String],
+    default: [],
+  },
+  releaseReason: {
+    type: String,
+    trim: true,
+    default: "",
+  },
   volunteerFollowUpCompletedAt: {
     type: Date,
     required: false,
@@ -122,6 +135,7 @@ const seekerSchema = new Schema({
 seekerSchema.index({ addedAt: -1 });
 seekerSchema.index({ city: 1, followUpStatus: 1 });
 seekerSchema.index({ assignedVolunteer: 1, followUpStatus: 1 });
+seekerSchema.index({ assignedVolunteer: 1, assignedAt: 1 });
 seekerSchema.index({ assignedVolunteer: 1, volunteerFollowUpCompletedAt: 1 });
 seekerSchema.index({ snoozedUntil: 1 });
 
@@ -171,6 +185,19 @@ if (existingSeekerModel) {
       default: "New Seeker",
     },
     assignedVolunteer: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    assignedAt: {
+      type: Date,
+      required: false,
+    },
+    declinedByVolunteers: {
+      type: [String],
+      default: [],
+    },
+    releaseReason: {
       type: String,
       trim: true,
       default: "",

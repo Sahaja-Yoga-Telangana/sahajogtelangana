@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Seeker } from '@/models/Seeker';
 import { connect } from "@/database/mongo.config";
 import { requireAdminSession } from '@/lib/auth';
+import { normalizeFollowUpStatus, releaseStaleAssignments } from '@/lib/seeker-snooze';
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    connect();
+    await connect();
+    await releaseStaleAssignments(Seeker);
     const { searchParams } = request.nextUrl;
     const query: Record<string, any> = {};
     const city = searchParams.get('city');
@@ -53,7 +55,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    connect();
+    await connect();
     const body = await request.json();
     const seekerId = String(body.seekerId || '').trim();
 
@@ -61,10 +63,15 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Seeker ID is required' }, { status: 400 });
     }
 
-    const { normalizeFollowUpStatus } = await import('@/lib/seeker-snooze');
-    const update = {
+    const existing = await Seeker.findById(seekerId, { assignedVolunteer: 1, assignedAt: 1 }).lean() as any;
+    if (!existing) {
+      return NextResponse.json({ error: 'Seeker not found' }, { status: 404 });
+    }
+
+    const nextAssignedVolunteer = String(body.assignedVolunteer || '').trim();
+    const updateSet: Record<string, any> = {
       followUpStatus: normalizeFollowUpStatus(body.followUpStatus),
-      assignedVolunteer: body.assignedVolunteer || '',
+      assignedVolunteer: nextAssignedVolunteer,
       lastContactDate: body.lastContactDate ? new Date(body.lastContactDate) : undefined,
       source: body.source || 'Website',
       eventInterest: body.eventInterest || '',
@@ -72,8 +79,18 @@ export async function PATCH(request: NextRequest) {
       preferredLanguage: body.preferredLanguage || 'English',
       notes: body.notes || '',
     };
+    const updateQuery: Record<string, any> = { $set: updateSet };
 
-    const seeker = await Seeker.findByIdAndUpdate(seekerId, { $set: update }, { new: true });
+    if (nextAssignedVolunteer) {
+      if (nextAssignedVolunteer !== existing.assignedVolunteer || !existing.assignedAt) {
+        updateSet.assignedAt = new Date();
+      }
+      updateQuery.$unset = { releaseReason: '' };
+    } else {
+      updateQuery.$unset = { assignedAt: '' };
+    }
+
+    const seeker = await Seeker.findByIdAndUpdate(seekerId, updateQuery, { new: true });
     if (!seeker) {
       return NextResponse.json({ error: 'Seeker not found' }, { status: 404 });
     }

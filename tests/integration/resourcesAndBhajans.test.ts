@@ -179,5 +179,14 @@ describe("Resources & Bhajans API", () => {
     expect(detailJson.bhajan.songKey).toBe(firstKey);
     expect(detailJson.bhajan.lyrics.length).toBeGreaterThan(20);
     expect(Array.isArray(detailJson.relatedVersions)).toBe(true);
+
+    // mode=index serves full catalog + lyrics in one cacheable response for instant mobile search
+    const indexRes = await listBhajans(new NextRequest("http://localhost/api/bhajans?mode=index"));
+    expect(indexRes.status).toBe(200);
+    expect(indexRes.headers.get("Cache-Control")).toContain("s-maxage=86400");
+    const indexJson = await indexRes.json();
+    expect(indexJson.total).toBeGreaterThan(1700);
+    expect(indexJson.items.length).toBe(indexJson.total);
+    expect(typeof indexJson.items[0].lyrics).toBe("string");
   }, 20000);
 });

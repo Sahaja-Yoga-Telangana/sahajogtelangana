@@ -126,6 +126,30 @@ export default function SeekerFollowupsPage() {
     }
   };
 
+  const releaseSeeker = async (seekerId: string, releaseReason?: string) => {
+    try {
+      setSavingId(seekerId);
+      setError('');
+      const response = await fetch('/api/yogi-seeker-followups', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seekerId, action: 'release', releaseReason: releaseReason || '' }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Unable to release seeker.');
+      }
+
+      setSeekers((previous) => previous.filter((seeker) => seeker._id !== seekerId));
+      setMessage('Seeker released back to the shared pool for another Sahaja Yogi.');
+    } catch (releaseError: any) {
+      setError(releaseError.message || 'Unable to release seeker.');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const editLocal = (seekerId: string, payload: Partial<Seeker>) => {
     setSeekers((previous) => previous.map((seeker) => (seeker._id === seekerId ? { ...seeker, ...payload } : seeker)));
   };
@@ -278,15 +302,27 @@ export default function SeekerFollowupsPage() {
                   </Field>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => updateSeeker(seeker._id, {})}
-                  disabled={savingId === seeker._id}
-                  className="admin-btn-primary mt-5 inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {savingId === seeker._id ? <LoadingSpinner /> : <FiSave className="h-4 w-4" aria-hidden="true" />}
-                  {savingId === seeker._id ? 'Saving...' : 'Save follow-up'}
-                </button>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => updateSeeker(seeker._id, {})}
+                    disabled={savingId === seeker._id}
+                    className="admin-btn-primary inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {savingId === seeker._id ? <LoadingSpinner /> : <FiSave className="h-4 w-4" aria-hidden="true" />}
+                    {savingId === seeker._id ? 'Saving...' : 'Save follow-up'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => releaseSeeker(seeker._id, 'Requested reassignment to another yogi')}
+                    disabled={savingId === seeker._id}
+                    className="admin-btn-secondary inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    title="Return this seeker to the pool without changing their follow-up status"
+                  >
+                    <FiRefreshCw className="h-4 w-4" aria-hidden="true" />
+                    Release to another yogi
+                  </button>
+                </div>
               </article>
             );
           })}

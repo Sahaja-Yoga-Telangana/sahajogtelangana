@@ -4,7 +4,7 @@ import { exactEmailMatch, getSessionFromRequest, normalizeEmail } from "@/lib/au
 import { User } from "@/models/User";
 import { Seeker } from "@/models/Seeker";
 import { VolunteerProfile } from "@/models/VolunteerProfile";
-import { normalizeFollowUpStatus } from "@/lib/seeker-snooze";
+import { normalizeFollowUpStatus, releaseStaleAssignments } from "@/lib/seeker-snooze";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +85,8 @@ export async function GET(request: NextRequest) {
       { name: 1 },
     ).lean();
     const myName = (profile as any)?.name || (user as any)?.name || session.name || "";
+
+    await releaseStaleAssignments(Seeker);
 
     const mine = mineFilter(myName);
     const addedByMe = { addedBy: nameFilter(myName) };
