@@ -5,15 +5,21 @@ function resolveSmtpConfig() {
   const host = (process.env.SMTP_HOST || Env.SMTP_HOST || "").trim();
   const portRaw = (process.env.SMTP_PORT || Env.SMTP_PORT || "").trim();
   const port = Number(portRaw) || 587;
-  const user = (process.env.SMTP_USER || process.env.EMAIL_USER || Env.SMTP_USER || "").trim();
-  const pass = (process.env.SMTP_PASSWORD || process.env.EMAIL_PASSWORD || Env.SMTP_PASSWORD || "").trim();
+  // Prefer a matched (user, pass) pair so we never mix SMTP_USER with EMAIL_PASSWORD.
+  const smtpUser = (process.env.SMTP_USER || "").trim();
+  const smtpPass = (process.env.SMTP_PASSWORD || "").trim();
+  const emailUser = (process.env.EMAIL_USER || "").trim();
+  const emailPass = (process.env.EMAIL_PASSWORD || "").trim();
+  const hasSmtpPair = Boolean(smtpUser && smtpPass);
+  const hasEmailPair = Boolean(emailUser && emailPass);
+  const user = hasSmtpPair ? smtpUser : hasEmailPair ? emailUser : (smtpUser || emailUser);
+  const pass = hasSmtpPair ? smtpPass : hasEmailPair ? emailPass : (smtpPass || emailPass);
   const secureEnv = (process.env.SMTP_SECURE || Env.SMTP_SECURE || "").trim().toLowerCase();
   const secure = secureEnv === "true" ? true : secureEnv === "false" ? false : port === 465;
   const from = (process.env.EMAIL_FROM || Env.EMAIL_FROM || user).trim();
-  const usingFallbackUser = !process.env.SMTP_USER && Boolean(process.env.EMAIL_USER);
-  const usingFallbackPass = !process.env.SMTP_PASSWORD && Boolean(process.env.EMAIL_PASSWORD);
+  const usingFallback = !hasSmtpPair && hasEmailPair;
 
-  return { host, port, secure, user, pass, from, usingFallbackUser, usingFallbackPass };
+  return { host, port, secure, user, pass, from, usingFallback };
 }
 
 export function getMailConfigStatus() {
@@ -24,7 +30,7 @@ export function getMailConfigStatus() {
     userSet: Boolean(cfg.user),
     passSet: Boolean(cfg.pass),
     fromSet: Boolean(cfg.from),
-    usingFallback: cfg.usingFallbackUser || cfg.usingFallbackPass,
+    usingFallback: cfg.usingFallback,
     port: cfg.port,
     secure: cfg.secure,
   };

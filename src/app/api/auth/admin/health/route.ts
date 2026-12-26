@@ -121,7 +121,12 @@ export async function PATCH(request: NextRequest) {
 
   if (body?.action === "test_alert") {
     const result = await sendTestAlertEmail();
-    return NextResponse.json({ data: result }, { status: result.sent ? 200 : 500 });
+    // Always return 200 with structured result so the UI shows the exact SMTP reason
+    // instead of a generic "Request failed with status code 500".
+    return NextResponse.json(
+      { data: result, ...(result.sent ? {} : { error: result.reason }) },
+      { status: 200 }
+    );
   }
 
   const id = String(body?.id || "").trim();

@@ -254,10 +254,15 @@ export async function sendTestAlertEmail(): Promise<{ sent: boolean; recipient: 
     await sendEmail(recipient, "[Sadhak Monitor] Test Alert — Email Delivery OK", html);
     return { sent: true, recipient };
   } catch (error: any) {
+    const code = error?.code ? ` [${String(error.code)}]` : "";
+    const detail = sanitizeText(error?.message || "Failed to send test email", 240);
+    const meta = `port=${status.port}, secure=${status.secure}, fallback=${status.usingFallback}`;
+    const reason = `${detail}${code} (${meta})`;
+    console.error("[monitoring] Test alert email failed:", reason);
     return {
       sent: false,
       recipient,
-      reason: sanitizeText(error?.message || "Failed to send test email", 240),
+      reason,
     };
   }
 }
