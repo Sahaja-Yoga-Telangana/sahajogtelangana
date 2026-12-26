@@ -3,6 +3,7 @@ import { connect } from "@/database/mongo.config";
 import { getYuvaActor } from "@/lib/yuvaAccess";
 import { User } from "@/models/User";
 import { YuvaProfile } from "@/models/YuvaProfile";
+import { recordServerError } from "@/lib/monitoring";
 import {
   YUVA_AGE_GROUPS,
   YUVA_LIMITS,
@@ -271,6 +272,12 @@ export async function PUT(request: NextRequest) {
       }
     }
     console.error("Failed to save YuvaProfile:", error);
+    recordServerError(error, {
+      category: "db",
+      route: "/api/yuva-profile",
+      title: `Failed to save YuvaProfile: ${error?.codeName || error?.name || "Error"}`,
+      userKey: actor.id,
+    }).catch(() => {});
     return NextResponse.json(
       { message: "Couldn't save right now. Please try again." },
       { status: 500 }

@@ -9,6 +9,7 @@ import { Toaster } from 'react-hot-toast'
 import { defaultMetadata } from '@/lib/seo'
 import { Analytics } from "@vercel/analytics/react"
 import { getRequestLocale } from '@/lib/serverLocale'
+import MonitoringInit from '@/components/MonitoringInit'
 
 export const metadata: Metadata = defaultMetadata();
 
@@ -36,6 +37,7 @@ export default function RootLayout({
           <NextAuthSessionProvider>
             <div className="flex flex-col min-h-screen">
               <Toaster position="top-center" />
+              <MonitoringInit />
               <div aria-hidden className="grain-overlay" />
 
               <header className="sticky top-0 z-[90] [transform:translate3d(0,0,0)] will-change-transform">
