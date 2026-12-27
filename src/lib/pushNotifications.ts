@@ -32,6 +32,7 @@ export type NotificationPreferences = {
   quietHoursEnabled: boolean;
   quietHoursStart: string;
   quietHoursEnd: string;
+  timezone?: string;
 };
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
@@ -79,10 +80,22 @@ function normalizeTimeHHMM(value: unknown, fallback: string): string {
   return HHMM_REGEX.test(trimmed) ? trimmed : fallback;
 }
 
+function normalizeTimezone(value: unknown): string | undefined {
+  const trimmed = typeof value === "string" ? value.trim().slice(0, 64) : "";
+  if (!trimmed) return undefined;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: trimmed });
+    return trimmed;
+  } catch {
+    return undefined;
+  }
+}
+
 export function normalizeNotificationPreferences(raw: unknown): NotificationPreferences {
   const input = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const bool = (key: keyof NotificationPreferences, fallback: boolean) =>
     typeof input[key] === "boolean" ? (input[key] as boolean) : fallback;
+  const tz = normalizeTimezone(input.timezone);
 
   return {
     pushEnabled: bool("pushEnabled", DEFAULT_NOTIFICATION_PREFERENCES.pushEnabled),
@@ -127,6 +140,7 @@ export function normalizeNotificationPreferences(raw: unknown): NotificationPref
       input.quietHoursEnd,
       DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnd
     ),
+    ...(tz ? { timezone: tz } : {}),
   };
 }
 
@@ -210,6 +224,7 @@ function channelForType(type: NotificationType): string {
 type ExpoMessagePayload = {
   to: string;
   sound: "default";
+  priority?: "default" | "normal" | "high";
   title: string;
   body: string;
   channelId: string;
@@ -390,6 +405,7 @@ export async function sendPushToUserDetailed(
   const messages: ExpoMessagePayload[] = tokens.map((to) => ({
     to,
     sound: "default",
+    priority: "high",
     title,
     body,
     channelId: channelForType(params.type),
@@ -468,6 +484,7 @@ export async function notifyUsersByIds(
       pushMessages.push({
         to: token,
         sound: "default",
+        priority: "high",
         title,
         body,
         channelId,
@@ -604,4 +621,183 @@ export async function notifyUsersForEvent(event: {
       ...(event._id ? { eventId: String(event._id) } : {}),
     },
   });
+}
+
+export type DailyReminderSlot = "morning" | "evening" | "dailyTalk";
+
+const DAILY_REMINDER_SLOTS: Array<{
+  slot: DailyReminderSlot;
+  enabledKey: "meditationReminder" | "eveningMeditationReminder" | "dailyTalkReminder";
+  timeKey: "meditationReminderTime" | "eveningMeditationReminderTime" | "dailyTalkReminderTime";
+  fallbackTime: string;
+  tag: string;
+  title: string;
+  body: string;
+}> = [
+  {
+    slot: "morning",
+    enabledKey: "meditationReminder",
+    timeKey: "meditationReminderTime",
+    fallbackTime: "06:00",
+    tag: "meditation-reminder-morning",
+    title: "Morning Meditation Reminder",
+    body: "Time for morning meditation (4 AM–9 AM). Find quiet silence and raise your Kundalini.",
+  },
+  {
+    slot: "evening",
+    enabledKey: "eveningMeditationReminder",
+    timeKey: "eveningMeditationReminderTime",
+    fallbackTime: "18:00",
+    tag: "meditation-reminder-evening",
+    title: "Evening Meditation Reminder",
+    body: "Time for evening meditation (4 PM–8 PM). Clear the day in peaceful meditation.",
+  },
+  {
+    slot: "dailyTalk",
+    enabledKey: "dailyTalkReminder",
+    timeKey: "dailyTalkReminderTime",
+    fallbackTime: "08:00",
+    tag: "daily-talk-reminder",
+    title: "Shri Mataji's Talk of the Day",
+    body: "Today's talk from Shri Mataji is waiting on your Journey tab.",
+  },
+];
+
+export function getLocalClockInTimezone(
+  now: Date = new Date(),
+  timeZone: string = "Asia/Kolkata"
+): { dateKey: string; totalMinutes: number; timeZone: string } {
+  const safeTz = normalizeTimezone(timeZone) || "Asia/Kolkata";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: safeTz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const lookup = (type: string) => parts.find((p) => p.type === type)?.value || "00";
+  const hour = Number(lookup("hour")) % 24;
+  const minute = Number(lookup("minute")) % 60;
+  const dateKey = `${lookup("year")}-${lookup("month")}-${lookup("day")}`;
+  return { dateKey, totalMinutes: hour * 60 + minute, timeZone: safeTz };
+}
+
+function isWithinQuietHoursForMinutes(
+  prefs: NotificationPreferences,
+  currentMinutes: number
+): boolean {
+  if (!prefs.quietHoursEnabled) return false;
+  const start = toMinutes(normalizeTimeHHMM(prefs.quietHoursStart, "22:00"));
+  const end = toMinutes(normalizeTimeHHMM(prefs.quietHoursEnd, "05:00"));
+  if (start === end) return false;
+  if (start < end) {
+    return currentMinutes >= start && currentMinutes < end;
+  }
+  return currentMinutes >= start || currentMinutes < end;
+}
+
+export async function sendDueDailyReminders(
+  now: Date = new Date(),
+  windowMinutes: number = 30
+): Promise<{ checkedUsers: number; sentSlots: number; delivered: number; failed: number }> {
+  const users = (await User.find(
+    {
+      "expoPushTokens.0": { $exists: true },
+      "notificationPreferences.pushEnabled": { $ne: false },
+    },
+    {
+      _id: 1,
+      expoPushTokens: 1,
+      notificationPreferences: 1,
+      lastDailyReminderSent: 1,
+    }
+  ).lean()) as Array<{
+    _id: unknown;
+    expoPushTokens?: string[];
+    notificationPreferences?: unknown;
+    lastDailyReminderSent?: Record<string, string>;
+  }>;
+
+  const pushMessages: ExpoMessagePayload[] = [];
+  const notifDocs: Array<Record<string, unknown>> = [];
+  let sentSlots = 0;
+
+  for (const user of users) {
+    const prefs = normalizeNotificationPreferences(user.notificationPreferences);
+    if (!prefs.pushEnabled) continue;
+
+    const tokens = Array.from(
+      new Set((user.expoPushTokens || []).filter(isValidExpoPushToken).map((t) => t.trim()))
+    );
+    if (tokens.length === 0) continue;
+
+    const { dateKey, totalMinutes } = getLocalClockInTimezone(now, prefs.timezone || "Asia/Kolkata");
+    if (isWithinQuietHoursForMinutes(prefs, totalMinutes)) continue;
+
+    for (const def of DAILY_REMINDER_SLOTS) {
+      if (!prefs[def.enabledKey]) continue;
+      const targetMinutes = toMinutes(normalizeTimeHHMM(prefs[def.timeKey], def.fallbackTime));
+      if (totalMinutes < targetMinutes || totalMinutes >= targetMinutes + windowMinutes) {
+        continue;
+      }
+      if (user.lastDailyReminderSent?.[def.slot] === dateKey) {
+        continue;
+      }
+
+      const claimed = await User.findOneAndUpdate(
+        {
+          _id: user._id,
+          [`lastDailyReminderSent.${def.slot}`]: { $ne: dateKey },
+        },
+        {
+          $set: { [`lastDailyReminderSent.${def.slot}`]: dateKey },
+        },
+        { new: false, projection: { _id: 1 } }
+      );
+      if (!claimed) continue;
+
+      sentSlots += 1;
+      const payloadData = {
+        screen: "journey",
+        slot: def.slot,
+        tag: def.tag,
+        reminderDate: dateKey,
+        type: "streak_milestone",
+      };
+      notifDocs.push({
+        userId: user._id,
+        type: "streak_milestone",
+        title: def.title,
+        body: def.body,
+        data: payloadData,
+        read: false,
+      });
+      for (const token of tokens) {
+        pushMessages.push({
+          to: token,
+          sound: "default",
+          priority: "high",
+          title: def.title,
+          body: def.body,
+          channelId: "meditation",
+          data: payloadData,
+        });
+      }
+    }
+  }
+
+  if (notifDocs.length > 0) {
+    await AppNotification.insertMany(notifDocs, { ordered: false }).catch(() => {});
+  }
+
+  const batchResult = await sendExpoPushBatch(pushMessages);
+  return {
+    checkedUsers: users.length,
+    sentSlots,
+    delivered: batchResult.delivered,
+    failed: batchResult.failed,
+  };
 }

@@ -100,6 +100,10 @@ const userSchema = new Schema({
     type: Schema.Types.Mixed,
     default: undefined,
   },
+  lastDailyReminderSent: {
+    type: Schema.Types.Mixed,
+    default: undefined,
+  },
 });
 
 const existingUserModel = mongoose.models.User as any;
@@ -165,6 +169,10 @@ if (existingUserModel) {
       default: [],
     },
     notificationPreferences: {
+      type: Schema.Types.Mixed,
+      default: undefined,
+    },
+    lastDailyReminderSent: {
       type: Schema.Types.Mixed,
       default: undefined,
     },
