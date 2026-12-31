@@ -5,6 +5,7 @@ import { connect } from '@/database/mongo.config';
 import { exactEmailMatch, normalizeEmail, requireAdminSession } from '@/lib/auth';
 import { normalizeRole } from '@/lib/roles';
 import { computeAgeFromDob, formatDateOfBirthIso, hasYuvaAccess } from '@/lib/yuva';
+import { ensureYuvaProfileForUser } from '@/lib/yuvaDirectorySync';
 import { inferGender } from '@/lib/gender-inference';
 
 export const dynamic = "force-dynamic";
@@ -69,7 +70,7 @@ export async function PATCH(request: NextRequest) {
       userId,
       { $set: updateSet },
       { new: true }
-    ).select('name email role isYuvaShakti phone city language').lean()) as any;
+    ).select('name email role isYuvaShakti phone city language centerInterest avtar dateOfBirth').lean()) as any;
 
     if (!updatedUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
@@ -105,6 +106,10 @@ export async function PATCH(request: NextRequest) {
         },
         { upsert: true, new: true }
       );
+    }
+
+    if (updatedUser.isYuvaShakti) {
+      await ensureYuvaProfileForUser(updatedUser, { forcePublic: true }).catch(() => {});
     }
 
     return NextResponse.json(updatedUser, {

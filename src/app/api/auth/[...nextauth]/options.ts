@@ -41,8 +41,16 @@ export const authOptions: AuthOptions = {
 
         const findUser = await UserModel.findOne({ email: exactEmailMatch(normalizedEmail) });
         if (findUser) {
+          let dirty = false;
           if (findUser.email !== normalizedEmail) {
             findUser.email = normalizedEmail;
+            dirty = true;
+          }
+          if (findUser.seminarPreRegistered) {
+            findUser.seminarPreRegistered = false;
+            dirty = true;
+          }
+          if (dirty) {
             await findUser.save().catch(() => {});
           }
           return true;

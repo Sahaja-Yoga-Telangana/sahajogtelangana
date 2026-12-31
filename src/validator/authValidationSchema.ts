@@ -6,7 +6,7 @@ export const registerSchema = vine.object({
   password: vine.string().minLength(6).maxLength(20).confirmed(),
   // Optional profile details (the app asks for them at sign-up).
   city: vine.string().trim().maxLength(100).optional(),
-  language: vine.string().trim().maxLength(40).optional(),
+  language: vine.string().trim().maxLength(200).optional(),
   meditationExperienceLevel: vine.string().trim().maxLength(60).optional(),
   dateOfBirth: vine.string().trim().maxLength(32).optional(),
 });

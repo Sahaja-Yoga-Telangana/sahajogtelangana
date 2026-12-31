@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     try {
       const user = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
-      if (user) {
+      if (user && !user.seminarPreRegistered) {
         return NextResponse.json(
           {
             status: 400,
@@ -47,6 +47,22 @@ export async function POST(request: NextRequest) {
               email: "Email is already used.",
             },
           },
+          { status: 200 }
+        );
+      } else if (user && user.seminarPreRegistered) {
+        const salt = bcrypt.genSaltSync(10);
+        user.password = bcrypt.hashSync(output.password, salt);
+        user.seminarPreRegistered = false;
+        if (output.name) user.name = output.name;
+        if (output.city) user.city = output.city;
+        if (output.language) user.language = output.language;
+        if (output.meditationExperienceLevel) {
+          user.meditationExperienceLevel = output.meditationExperienceLevel;
+        }
+        if (parsedDob) user.dateOfBirth = parsedDob;
+        await user.save();
+        return NextResponse.json(
+          { status: 200, msg: "User Created successfully!" },
           { status: 200 }
         );
       } else {

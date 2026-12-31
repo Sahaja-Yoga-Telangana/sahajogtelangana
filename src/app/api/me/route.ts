@@ -70,7 +70,9 @@ export async function PATCH(request: NextRequest) {
   const updateSet: Record<string, any> = { name, city };
   const updateUnset: Record<string, any> = {};
   for (const key of ["language", "meditationExperienceLevel"] as const) {
-    if (typeof body[key] === "string") updateSet[key] = body[key].trim().slice(0, 60);
+    if (typeof body[key] === "string") {
+      updateSet[key] = body[key].trim().slice(0, key === "language" ? 200 : 60);
+    }
   }
 
   if (body.dateOfBirth !== undefined) {

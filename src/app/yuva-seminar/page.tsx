@@ -102,7 +102,7 @@ export default function YuvaSeminarPage() {
               {windowStatus.windowActive ? (
                 <>
                   <strong>Direct seminar access active ({windowStatus.windowLabel}):</strong>{' '}
-                  Submissions during this period grant immediate Yuva Shakti access.
+                  Submissions during this period grant immediate Yuva Shakti &amp; Volunteer access.
                 </>
               ) : (
                 <>
@@ -124,7 +124,7 @@ export default function YuvaSeminarPage() {
                   : 'bg-amber-100 text-amber-800'
               }`}
             >
-              {result.autoApproved ? 'Yuva Shakti Active' : 'Recorded for Review'}
+              {result.autoApproved ? 'Yuva Shakti & Volunteer Active' : 'Recorded for Review'}
             </div>
             <h2 className="mt-3 font-display text-xl font-bold text-[color:var(--ink)]">
               {result.autoApproved ? 'Welcome to Yuva Connect!' : 'Details Received'}

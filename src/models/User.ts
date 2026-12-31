@@ -92,6 +92,10 @@ const userSchema = new Schema({
     type: Schema.Types.Boolean,
     default: false,
   },
+  seminarPreRegistered: {
+    type: Schema.Types.Boolean,
+    default: false,
+  },
   expoPushTokens: {
     type: [Schema.Types.String],
     default: [],
@@ -161,6 +165,10 @@ if (existingUserModel) {
       required: false,
     },
     isYuvaShakti: {
+      type: Schema.Types.Boolean,
+      default: false,
+    },
+    seminarPreRegistered: {
       type: Schema.Types.Boolean,
       default: false,
     },

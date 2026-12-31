@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     }
 
     const existing = await User.findOne({ email: exactEmailMatch(normalizedEmail) });
-    if (existing) {
+    if (existing && !existing.seminarPreRegistered) {
       return NextResponse.json(
         { success: false, message: "Email is already registered." },
         { status: 409 }
@@ -39,19 +39,35 @@ export async function POST(request: NextRequest) {
     }
 
     const salt = bcrypt.genSaltSync(10);
-    output.password = bcrypt.hashSync(output.password, salt);
-    const createPayload: Record<string, any> = {
-      ...output,
-      email: normalizedEmail,
-    };
-    if (parsedDob) {
-      createPayload.dateOfBirth = parsedDob;
-    } else {
-      delete createPayload.dateOfBirth;
-    }
-    createPayload.isYuvaShakti = false;
+    const hashedPassword = bcrypt.hashSync(output.password, salt);
 
-    const newUser = await User.create(createPayload);
+    let newUser: any;
+    if (existing && existing.seminarPreRegistered) {
+      existing.password = hashedPassword;
+      existing.seminarPreRegistered = false;
+      if (output.name) existing.name = output.name;
+      if (output.city) existing.city = output.city;
+      if (output.language) existing.language = output.language;
+      if (output.meditationExperienceLevel) {
+        existing.meditationExperienceLevel = output.meditationExperienceLevel;
+      }
+      if (parsedDob) existing.dateOfBirth = parsedDob;
+      newUser = await existing.save();
+    } else {
+      output.password = hashedPassword;
+      const createPayload: Record<string, any> = {
+        ...output,
+        email: normalizedEmail,
+      };
+      if (parsedDob) {
+        createPayload.dateOfBirth = parsedDob;
+      } else {
+        delete createPayload.dateOfBirth;
+      }
+      createPayload.isYuvaShakti = false;
+
+      newUser = await User.create(createPayload);
+    }
 
     const token = signMobileToken({
       id: String(newUser._id),

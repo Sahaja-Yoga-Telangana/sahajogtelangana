@@ -5,6 +5,7 @@ import { requireAdminSession } from "@/lib/auth";
 import { User } from "@/models/User";
 import { YuvaApplication } from "@/models/YuvaApplication";
 import { notifyUser } from "@/lib/pushNotifications";
+import { ensureYuvaProfileForUser } from "@/lib/yuvaDirectorySync";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,19 @@ export async function PATCH(request: NextRequest) {
 
   if (action === "approve") {
     // Only grants independent Yuva Shakti flag; does NOT change Volunteer/User/Yogi role.
-    await User.findByIdAndUpdate(app.userId, { $set: { isYuvaShakti: true } });
+    const approvedUser = (await User.findByIdAndUpdate(
+      app.userId,
+      { $set: { isYuvaShakti: true } },
+      { new: true }
+    ).lean()) as any;
+    if (approvedUser) {
+      await ensureYuvaProfileForUser(approvedUser, {
+        center: app.center,
+        city: app.city,
+        phone: app.whatsappNumber,
+        forcePublic: true,
+      }).catch(() => {});
+    }
     app.status = "Approved";
   } else {
     app.status = "Rejected";

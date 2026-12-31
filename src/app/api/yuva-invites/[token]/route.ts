@@ -4,6 +4,7 @@ import { exactEmailMatch, getSessionFromRequest, normalizeEmail } from "@/lib/au
 import { User } from "@/models/User";
 import { YuvaInvite } from "@/models/YuvaInvite";
 import { hashInviteToken, isInviteExpired } from "@/lib/invites";
+import { ensureYuvaProfileForUser } from "@/lib/yuvaDirectorySync";
 
 export const dynamic = "force-dynamic";
 
@@ -86,10 +87,15 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   }
 
   // Only grants independent isYuvaShakti flag; keeps Volunteer/Yogi/User role unchanged.
-  await User.findOneAndUpdate(
+  const updatedUser = (await User.findOneAndUpdate(
     { email: exactEmailMatch(normalizedEmail) },
-    { $set: { isYuvaShakti: true } }
-  );
+    { $set: { isYuvaShakti: true } },
+    { new: true }
+  ).lean()) as any;
+
+  if (updatedUser) {
+    await ensureYuvaProfileForUser(updatedUser, { forcePublic: true }).catch(() => {});
+  }
 
   return NextResponse.json(
     {

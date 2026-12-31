@@ -3,7 +3,9 @@ import { connect } from "@/database/mongo.config";
 import { getYuvaActor } from "@/lib/yuvaAccess";
 import { enforceJourneyRateLimit } from "@/lib/journeySecurity";
 import { YuvaProfile } from "@/models/YuvaProfile";
+import { User } from "@/models/User";
 import { YUVA_LIMITS, YUVA_PUBLIC_SELECT, escapeRegex } from "@/lib/yuva";
+import { syncMatchingYuvaUsersToDirectory } from "@/lib/yuvaDirectorySync";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +54,8 @@ export async function GET(request: NextRequest) {
       searchRequired: true,
     });
   }
+
+  await syncMatchingYuvaUsersToDirectory(User, { q, city, language });
 
   const basePublicFilter: Record<string, any> = {
     isPublic: true,

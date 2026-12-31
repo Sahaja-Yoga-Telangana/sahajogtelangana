@@ -14,8 +14,14 @@ import {
   SEMINAR_YUVA_START,
 } from "@/lib/seminarOnboarding";
 import { User } from "@/models/User";
+import { VolunteerProfile } from "@/models/VolunteerProfile";
 import { YuvaApplication } from "@/models/YuvaApplication";
 import { sendAdminNotification } from "@/config/mail";
+import { inferGender } from "@/lib/gender-inference";
+import {
+  ensureYuvaProfileForUser,
+  parseVolunteerInterests,
+} from "@/lib/yuvaDirectorySync";
 
 export const dynamic = "force-dynamic";
 
@@ -122,6 +128,10 @@ export async function POST(request: NextRequest) {
     }
     if (autoApproved) {
       user.isYuvaShakti = true;
+      const currentRole = String(user.role || "").trim().toLowerCase();
+      if (currentRole !== "admin") {
+        user.role = "Volunteer";
+      }
     }
     await user.save();
   } else {
@@ -130,7 +140,8 @@ export async function POST(request: NextRequest) {
       name,
       email: normalizedEmail,
       password: randomPassword,
-      role: "User",
+      seminarPreRegistered: true,
+      role: autoApproved ? "Volunteer" : "User",
       city,
       centerInterest: center,
       isYuvaShakti: autoApproved,
@@ -142,6 +153,44 @@ export async function POST(request: NextRequest) {
       createPayload.phone = phoneValueToStore;
     }
     user = await User.create(createPayload);
+  }
+
+  if (autoApproved) {
+    const { interests: volunteerInterests, roles: volunteerRoles } =
+      parseVolunteerInterests(interests);
+    const resolvedGender = inferGender(name);
+    await VolunteerProfile.findOneAndUpdate(
+      { email: exactEmailMatch(normalizedEmail) },
+      {
+        $set: {
+          userId: user._id,
+          name,
+          email: normalizedEmail,
+          phone: phoneValueToStore || user.phone || "",
+          city,
+          gender: resolvedGender,
+          isActive: true,
+          ...(interests ? { notes: `Seminar interests: ${interests}` } : {}),
+        },
+        $addToSet: {
+          interests: { $each: volunteerInterests },
+          roles: { $each: volunteerRoles },
+        },
+      },
+      { upsert: true, new: true }
+    ).catch((err) => {
+      console.warn("Seminar VolunteerProfile upsert skipped:", err);
+    });
+
+    await ensureYuvaProfileForUser(user, {
+      interests,
+      center,
+      city,
+      phone: whatsapp,
+      forcePublic: true,
+    }).catch((err) => {
+      console.warn("Seminar YuvaProfile upsert skipped:", err);
+    });
   }
 
   const answers = [
@@ -242,8 +291,8 @@ export async function POST(request: NextRequest) {
       submittedAtIst,
       windowLabel: SEMINAR_WINDOW_LABEL,
       message: autoApproved
-        ? "Welcome to Sadhak Yuva Shakti! You are now onboarded directly. Open the Sadhak app and sign in with this email or mobile number to unlock Yuva Connect."
-        : "Thank you! Your submission and timestamp have been recorded. Our team will review it and confirm your Yuva Shakti access.",
+        ? "Welcome! Your Yuva Shakti & Volunteer access is now active. Install the Sadhak app and sign in with Google, Create Account, or Phone OTP using this email/phone to unlock Yuva Connect and Volunteer features right away."
+        : "Thank you! Your submission and timestamp have been recorded. Our team will review it and confirm your Yuva Shakti & Volunteer access.",
     },
     { status: 201 }
   );

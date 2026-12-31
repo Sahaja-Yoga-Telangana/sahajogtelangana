@@ -4,6 +4,7 @@ import { User as UserModel } from "@/models/User";
 import { encode } from "next-auth/jwt";
 export const dynamic = "force-dynamic";
 import { exactEmailMatch, normalizeEmail } from "@/lib/auth";
+import { formatDateOfBirthIso, hasYuvaAccess } from "@/lib/yuva";
 
 export async function POST(request: NextRequest) {
 	await connect();
@@ -50,6 +51,10 @@ export async function POST(request: NextRequest) {
 				role: "User",
 				avtar: picture || null,
 			});
+		} else if (user.seminarPreRegistered) {
+			user.seminarPreRegistered = false;
+			if (picture && !user.avtar) user.avtar = picture;
+			await user.save().catch(() => {});
 		}
 
 		const resolvedUser = {
@@ -57,6 +62,12 @@ export async function POST(request: NextRequest) {
 			name: user.name,
 			email: user.email || normalizedEmail,
 			role: user.role || "User",
+			isYuvaShakti: hasYuvaAccess({
+				role: user.role,
+				isYuvaShakti: user.isYuvaShakti,
+				dateOfBirth: user.dateOfBirth,
+			}),
+			dateOfBirth: formatDateOfBirthIso(user.dateOfBirth),
 			avatar: user.avtar || null,
 		};
 
@@ -85,6 +96,8 @@ export async function POST(request: NextRequest) {
 					email: user.email,
 					name: user.name,
 					role: user.role,
+					isYuvaShakti: resolvedUser.isYuvaShakti,
+					dateOfBirth: resolvedUser.dateOfBirth,
 					avatar: user.avtar,
 				},
 			},

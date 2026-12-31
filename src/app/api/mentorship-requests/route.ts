@@ -16,10 +16,14 @@ type CounterpartSummary = {
   avatarUrl: string;
   city: string;
   state: string;
+  ageGroup: string;
   center: string;
   studyingOrProfession: string;
   educationOrInstitution: string;
   skills: string[];
+  hobbies: string[];
+  languages: string[];
+  bio: string;
 };
 
 type SharedContact = {
@@ -33,16 +37,25 @@ function buildCounterpartSummary(
   user: any | undefined,
   fallbackUsername = ""
 ): CounterpartSummary {
+  const userLanguages = typeof user?.language === "string"
+    ? user.language.split(/[,/|]+/).map((s: string) => s.trim()).filter(Boolean)
+    : [];
+  const profileLanguages = Array.isArray(profile?.languages) ? profile.languages : [];
+
   return {
     fullName: profile?.fullName || user?.name || fallbackUsername || "Yuva Shakti",
-    username: profile?.isPublic ? profile.username || fallbackUsername : fallbackUsername,
+    username: profile?.username || fallbackUsername || "",
     avatarUrl: sanitizeAvatarUrl(profile?.avatarUrl || user?.avtar || ""),
     city: profile?.city || user?.city || "",
     state: profile?.state || "",
+    ageGroup: profile?.ageGroup || "",
     center: profile?.center || user?.centerInterest || "",
     studyingOrProfession: profile?.studyingOrProfession || "",
     educationOrInstitution: profile?.educationOrInstitution || "",
     skills: Array.isArray(profile?.skills) ? profile.skills : [],
+    hobbies: Array.isArray(profile?.hobbies) ? profile.hobbies : [],
+    languages: profileLanguages.length > 0 ? profileLanguages : userLanguages,
+    bio: profile?.bio || "",
   };
 }
 
@@ -103,6 +116,10 @@ export async function GET(request: NextRequest) {
             studyingOrProfession: 1,
             educationOrInstitution: 1,
             skills: 1,
+            hobbies: 1,
+            languages: 1,
+            bio: 1,
+            ageGroup: 1,
             isPublic: 1,
           }
         ).lean()
@@ -110,7 +127,7 @@ export async function GET(request: NextRequest) {
     allUserIds.length
       ? User.find(
           { _id: { $in: allUserIds } },
-          { name: 1, city: 1, avtar: 1, centerInterest: 1 }
+          { name: 1, city: 1, avtar: 1, centerInterest: 1, language: 1 }
         ).lean()
       : [],
     sharedContactUserIds.length
