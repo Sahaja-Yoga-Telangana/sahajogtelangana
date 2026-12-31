@@ -168,6 +168,14 @@ async function readApplicationMetadata(userId: string): Promise<{
   };
 }
 
+function isDupKeyField(err: any, field: string): boolean {
+  if (err?.code !== 11000) return false;
+  if (err?.keyPattern?.[field]) return true;
+  const errText = String(err?.message || "");
+  if (field === "email") return /email_1|dup key:.*email/i.test(errText);
+  return new RegExp(field, "i").test(errText);
+}
+
 export async function ensureYuvaProfileForUser(
   user: any,
   opts?: {
@@ -276,17 +284,35 @@ export async function ensureYuvaProfileForUser(
       existing.isPublic = true;
       changed = true;
     }
+    if (isMinor && opts?.forcePublic && !existing.isPublic) {
+      console.info("[yuvaDirectorySync] Skipping forcePublic for minor profile:", String(user._id), ageGroup, age);
+    }
     if (changed) {
-      await existing.save();
+      try {
+        await existing.save();
+      } catch (err: any) {
+        if (isDupKeyField(err, "email")) {
+          await YuvaProfile.collection.dropIndex("email_1").catch(() => null);
+          await existing.save();
+        } else if (isDupKeyField(err, "username")) {
+          existing.username = `yuva.${String(user._id).slice(-6)}.${Date.now().toString(36).slice(-4)}`;
+          await existing.save();
+        } else {
+          throw err;
+        }
+      }
     }
     return existing.toObject ? existing.toObject() : existing;
   }
 
-  const username = await generateUniqueYuvaUsername(fullName, String(user._id));
-  const created = await YuvaProfile.create({
+  if (isMinor && opts?.forcePublic) {
+    console.info("[yuvaDirectorySync] Creating private profile for minor user:", String(user._id), ageGroup, age);
+  }
+
+  const profilePayload = {
     userId: user._id,
     fullName,
-    username,
+    username: await generateUniqueYuvaUsername(fullName, String(user._id)),
     avatarUrl,
     city,
     state,
@@ -298,9 +324,28 @@ export async function ensureYuvaProfileForUser(
     bio: rawInterests.slice(0, YUVA_LIMITS.bio),
     isPublic: !isMinor,
     isModeratedHidden: false,
-  });
+  };
 
-  return created.toObject ? created.toObject() : created;
+  let created: any;
+  try {
+    created = await YuvaProfile.create(profilePayload);
+  } catch (err: any) {
+    if (isDupKeyField(err, "email")) {
+      await YuvaProfile.collection.dropIndex("email_1").catch(() => null);
+      created = await YuvaProfile.create(profilePayload);
+    } else if (isDupKeyField(err, "username")) {
+      created = await YuvaProfile.create({
+        ...profilePayload,
+        username: `yuva.${String(user._id).slice(-6)}.${Date.now().toString(36).slice(-4)}`,
+      });
+    } else if (isDupKeyField(err, "userId")) {
+      created = await YuvaProfile.findOne({ userId: user._id });
+    } else {
+      throw err;
+    }
+  }
+
+  return created?.toObject ? created.toObject() : created;
 }
 
 /**
@@ -357,8 +402,14 @@ export async function syncMatchingYuvaUsersToDirectory(
 
   for (const user of candidateUsers) {
     const existing = byUserId.get(String(user._id));
-    if (existing?.isModeratedHidden) continue;
+    if (existing?.isModeratedHidden) {
+      console.info("[yuvaDirectorySync] Skipping moderated hidden user:", String(user._id));
+      continue;
+    }
     if (existing?.isPublic && existing?.username) continue;
-    await ensureYuvaProfileForUser(user, { forcePublic: true }).catch(() => null);
+    await ensureYuvaProfileForUser(user, { forcePublic: true }).catch((err) => {
+      console.error("[yuvaDirectorySync] Failed to sync user:", String(user._id), err?.message || err);
+      return null;
+    });
   }
 }
