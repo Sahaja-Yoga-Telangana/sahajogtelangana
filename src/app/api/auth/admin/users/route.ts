@@ -108,7 +108,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    if (updatedUser.isYuvaShakti) {
+    if (hasYuvaAccess(updatedUser)) {
       await ensureYuvaProfileForUser(updatedUser, { forcePublic: true }).catch(() => {});
     }
 

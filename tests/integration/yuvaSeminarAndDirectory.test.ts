@@ -196,4 +196,26 @@ describe('Yuva Seminar form + Volunteer/Yuva Shakti auto-onboarding + Yuva Conne
     expect(listJson.incoming[0].counterpart.fullName).toBe('Manish Yogi');
     expect(listJson.incoming[0].counterpart.city).toBe('Raipur');
   });
+
+  it('syncs Admin users with isYuvaShakti=false into Yuva Connect search because Admin grants Yuva access', async () => {
+    const { GET: searchDirectory } = await import('@/app/api/yuva-shakti/route');
+    const adminYuva = await User.create({
+      name: 'Pranav Admin',
+      email: 'arceus.test@example.com',
+      role: 'Admin',
+      city: 'Hyderabad',
+      language: 'English',
+      isYuvaShakti: false,
+    });
+
+    mockSession = { id: String(adminYuva._id), email: adminYuva.email, name: adminYuva.name, role: 'Admin', isYuvaShakti: false };
+    const res = await searchDirectory(
+      new NextRequest('http://localhost:3000/api/yuva-shakti?searchOnly=1&q=Pranav')
+    );
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.items).toHaveLength(1);
+    expect(json.items[0].fullName).toBe('Pranav Admin');
+    expect(json.items[0].username).toBeTruthy();
+  });
 });

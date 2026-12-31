@@ -358,23 +358,30 @@ export async function syncMatchingYuvaUsersToDirectory(
   params: { q?: string; city?: string; language?: string; limit?: number }
 ): Promise<void> {
   const { q = "", city = "", language = "", limit = 25 } = params;
-  const userFilter: Record<string, any> = { isYuvaShakti: true };
+  const accessFilter: Record<string, any> = {
+    $or: [{ isYuvaShakti: true }, { role: /^admin$/i }],
+  };
+  const clauses: Record<string, any>[] = [accessFilter];
 
   if (city) {
-    userFilter.city = new RegExp(`^${escapeRegex(city)}$`, "i");
+    clauses.push({ city: new RegExp(`^${escapeRegex(city)}$`, "i") });
   }
   if (language) {
-    userFilter.language = new RegExp(escapeRegex(language), "i");
+    clauses.push({ language: new RegExp(escapeRegex(language), "i") });
   }
   if (q) {
     const pattern = new RegExp(escapeRegex(q), "i");
-    userFilter.$or = [
-      { name: pattern },
-      { city: pattern },
-      { centerInterest: pattern },
-      { language: pattern },
-    ];
+    clauses.push({
+      $or: [
+        { name: pattern },
+        { city: pattern },
+        { centerInterest: pattern },
+        { language: pattern },
+      ],
+    });
   }
+
+  const userFilter: Record<string, any> = clauses.length === 1 ? accessFilter : { $and: clauses };
 
   const candidateUsers = (await UserModel.find(userFilter, {
     _id: 1,
